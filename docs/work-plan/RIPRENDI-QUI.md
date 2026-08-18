@@ -116,67 +116,82 @@ Due step nuovi, richiesti dal committente e non ancora iniziati:
 
 ---
 
+---
+
 ## Prompt per la prossima sessione
 
-Da incollare all'inizio di una nuova sessione. Serve a ripartire senza ricostruire il contesto e
-soprattutto **senza fidarsi di questo documento**: i contatori invecchiano più in fretta del codice.
+Da incollare all'inizio di una nuova sessione. Non chiede un parere: chiede di chiudere.
 
 ```
-Progetto Truck Track. Prima di propormi qualsiasi cosa, verifica in che stato è davvero.
+Progetto Truck Track. Oggi si chiudono le pendenze e si rimette in ordine il piano. Lavora
+fino in fondo senza chiedermi il permesso a ogni passo: fermati solo se una decisione cambia
+davvero il prodotto, non per confermare che stai procedendo.
 
-## 1. Leggi
+Puoi usare un workflow con più agenti in parallelo, e su questo lavoro conviene: verificare
+quattordici file di piano contro il codice è esattamente il genere di cosa che si divide bene.
+Tieni gli agenti in SOLA LETTURA e scrivi tu, da solo, alla fine: due agenti che modificano gli
+stessi documenti si sovrascrivono. E non usare `git add -A` mentre un agente sta ancora
+scrivendo — è già successo che file finissero in un commit che non li riguardava. Stagia
+percorsi espliciti.
 
-CLAUDE.md alla radice (regole vincolanti, guardrail H1-H5 e S1-S6, soglie di revisione),
-docs/regole-codice.md, e tutto docs/work-plan/ — README.md, RIPRENDI-QUI.md,
-00-decisioni-tecniche.md e i file dei singoli step.
+## Leggi prima
+CLAUDE.md alla radice (guardrail H1-H5 e S1-S6, soglie di revisione multiagente),
+docs/regole-codice.md, e tutto docs/work-plan/.
 
-## 2. Verifica, non fidarti
+## 1. Allinea il piano alla realtà
+I contatori accanto agli step nel README ("16/21", "9/15"...) sono scritti a mano e sono
+vecchi. Verifica ogni step contro il codice e **correggi i documenti**, non limitarti a
+segnalare: spunta ciò che è fatto, togli la spunta a ciò che non lo è, aggiorna i contatori.
 
-I contatori accanto agli step nel README ("16/21", "9/15"...) sono stati scritti a mano e
-possono essere vecchi. Controlla ogni step contro il codice reale e dimmi dove il piano
-racconta una cosa e il codice ne racconta un'altra. Voglio sapere quali caselle sono spuntate
-senza esserlo davvero e quali sono fatte ma non spuntate.
+Esegui davvero invece di dedurre: `npm run build`, `npx vitest run`, e conta i file e le righe
+che citi. Se misuri nel browser, ricorda D13 in 00-decisioni-tecniche.md — a scheda nascosta non
+avanzano fotogrammi, animazioni né transizioni, e ha già prodotto tre falsi allarmi.
 
-Esegui davvero, non dedurre: `npm run build`, `npx vitest run`, e conta i file e le righe che
-citi. Se misuri qualcosa nel browser, tieni presente D13 in 00-decisioni-tecniche.md — a scheda
-nascosta non avanzano fotogrammi, animazioni né transizioni, e questo ha già prodotto tre falsi
-allarmi in passato.
+## 2. Chiudi i debiti meccanici
+Sono in fondo a questo documento. Quelli da fare in questa sessione, perché costano poco e
+sbloccano il resto:
 
-## 3. Riordina
+- **H4**: `src/services/backup.ts` e `cache.ts` importano `@/db/db` fuori da `src/db/`. È una
+  violazione dichiarata non discrezionale, e D09 colloca già il backup dentro `db/`. Sposta
+  `backup.ts` e `backupSchema.ts` (con i test) sotto `src/db/` e aggiorna gli import.
+- **ESLint e Prettier**: non configurati. Ora che ci sono 54 test, aggiungerli costa poco e
+  impedisce che le regole di CLAUDE.md restino solo buone intenzioni. Configura Prettier
+  coerente con lo stile esistente — virgolette singole, niente punto e virgola — altrimenti al
+  primo salvataggio riformatta tutto il progetto.
+- **Campo morto**: `color` su `Company` non ha più né interfaccia né effetto. Rimuovilo da
+  tipo, schema, seed e backup, oppure motiva perché resta.
 
-Poi propommi un ordine di lavoro nuovo, spostando gli step nel tempo dove conviene, con il
-motivo di ogni spostamento. Non voglio l'elenco riordinato per estetica: voglio sapere dove
-l'ordine attuale fa fare lavoro due volte.
+## 3. Riordina il resto, e riscrivi il piano
+Proponi un ordine nuovo per gli step rimasti, spostandoli nel tempo dove conviene, e **applica
+il riordino ai documenti**. Non voglio un elenco più bello: voglio che l'ordine tolga lavoro
+doppio. Per ogni spostamento scrivi il motivo in 00-decisioni-tecniche.md.
 
-Ipotesi mie, da confermare o smontare con le prove:
+Ipotesi da confermare o smontare con le prove, non da eseguire a scatola chiusa:
 
-- Lo **Step 16** (tablet e schermi piccoli) costa oggi molto meno di ieri, perché la base dei
-  componenti è chiusa. Farlo PRIMA di costruire schermate nuove eviterebbe di costruirle due
-  volte. Contro: non porta funzionalità nuove.
-- Lo **Step 15** (area personale) richiede di introdurre un proprietario esplicito nel modello
-  dati, e quella stessa modifica è ciò che serve allo **Step 13** (account e condivisione).
-  Farla una volta sola per due step potrebbe valere più che tenerli separati.
-- **ESLint e Prettier** non sono configurati. Ora che esistono dei test, aggiungerli costa poco
-  e vale come rete: valuta se metterli prima del resto o se sono cerimonia.
-- La violazione **H4** in `src/services/backup.ts` e `cache.ts` è meccanica da chiudere e tocca
-  il modello dati: conviene farla prima che lo Step 15 ci metta le mani sopra.
-- Lo **Step 07** (ripartizione automatica fra i mezzi) resta quello con più valore funzionale
-  rimasto, e le funzioni esistono già in `src/services/optimizer.ts` senza interfaccia.
+- Lo **Step 16** (tablet e schermi piccoli) costa oggi molto meno, perché la base dei componenti
+  è chiusa. Farlo prima di costruire schermate nuove eviterebbe di costruirle due volte: oggi a
+  375 px la mappa è larga 0 px. Contro: non porta funzionalità.
+- Lo **Step 15** (area personale) richiede un proprietario esplicito nel modello dati, ed è la
+  stessa modifica che serve allo **Step 13** (account e condivisione). Farla una volta per due
+  step può valere più che tenerli separati.
+- Lo **Step 07** (ripartizione fra i mezzi) è quello con più valore funzionale rimasto, e le
+  funzioni esistono già in `src/services/optimizer.ts` senza interfaccia.
 
-## 4. Come lavorare
+## 4. Poi comincia
+Chiuso il riordino, parti dal primo step della nuova sequenza e portalo avanti davvero, con la
+stessa disciplina di ieri: `supervisor` sul piano quando supera le soglie di CLAUDE.md, `critic`
+a fine implementazione. Il `critic` ieri ha trovato difetti veri che erano passati inosservati,
+fra cui un "Annulla" che non scartava le modifiche: non saltarlo, e correggi ciò che trova
+invece di archiviarlo.
 
-Rispetta le soglie di revisione multiagente scritte in CLAUDE.md: `supervisor` sul piano prima
-di implementare quando supera le tre soglie, `critic` a fine implementazione. In questa sessione
-il `critic` ha trovato difetti veri che erano passati inosservati, incluso un "Annulla" che non
-scartava le modifiche: non saltarlo.
+Committa e pusha ogni blocco compiuto, con messaggi che spieghino il perché e non il cosa.
 
-Se il lavoro lo richiede puoi usare un workflow con più agenti in parallelo. Una cosa imparata
-a mie spese: **non usare `git add -A` mentre un agente sta scrivendo file**, perché finiscono
-in un commit che non li riguarda. Stagia percorsi espliciti.
+## Cosa NON rifare
+Lo Step 14 è chiuso e verificato: libreria di componenti su Radix, interfaccia monocromatica,
+conferme proprie, form del mezzo su react-hook-form e Zod. Non ripartire da lì senza prove che
+qualcosa sia rotto.
 
-## 5. Cosa NON serve rifare
-
-Lo Step 14 è chiuso e verificato. Non ripartire da lì se non trovi prove che qualcosa sia rotto.
-
-Alla fine dimmi da cosa parti e perché, e aspetta il mio via prima di scrivere codice.
+## Fine sessione
+Aggiorna RIPRENDI-QUI.md con lo stato reale e sostituisci questo prompt con quello della
+sessione successiva.
 ```
