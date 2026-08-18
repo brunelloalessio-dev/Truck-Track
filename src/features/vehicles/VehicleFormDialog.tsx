@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { Button, Dialog, TabPanel, TabTrigger, Tabs, TabsList } from '@/components/ui'
 import { vehicleRepo } from '@/db/repositories'
 import { isVehicleFormTab, tabOfField, type VehicleFormTab } from './vehicleFormTabs'
-import { useVehicleForm } from './useVehicleForm'
+import { useVehicleForm, type VehicleDraft } from './useVehicleForm'
 import { VehicleFormCosts } from './VehicleFormCosts'
 import { VehicleFormIdentity } from './VehicleFormIdentity'
 import { VehicleFormTechnical } from './VehicleFormTechnical'
@@ -15,28 +16,41 @@ export interface VehicleFormDialogProps {
   vehicle?: Vehicle | null
 }
 
+/** Una scadenza lasciata in bianco è un'assenza, non una data vuota: in archivio non ci va. */
+function cleaned(draft: VehicleDraft): VehicleDraft {
+  return {
+    ...draft,
+    revisionDue: draft.revisionDue || undefined,
+    insuranceDue: draft.insuranceDue || undefined,
+  }
+}
+
 export function VehicleFormDialog({ open, onClose, companyId, vehicle }: VehicleFormDialogProps) {
   const form = useVehicleForm(vehicle)
   const [tab, setTab] = useState<VehicleFormTab>('identity')
 
-  // Il dialogo resta montato anche da chiuso: senza questo la scheda aperta l'ultima volta
-  // riapparirebbe alla riapertura successiva, magari su un mezzo diverso.
   useEffect(() => {
     if (open) setTab('identity')
   }, [open])
 
-  const save = async () => {
-    // Il messaggio d'errore vive dentro la scheda del campo, e le schede chiuse non sono
-    // montate: senza questo salto il pulsante resterebbe muto e nessun errore comparirebbe.
-    const invalid = form.validate()
-    if (invalid) {
-      setTab(tabOfField(invalid))
-      return
-    }
-    if (vehicle) await vehicleRepo.update(vehicle.id, form.draft)
-    else await vehicleRepo.create({ ...form.draft, companyId })
-    onClose()
-  }
+  const save = form.handleSubmit(
+    async (draft) => {
+      try {
+        if (vehicle) await vehicleRepo.update(vehicle.id, cleaned(draft))
+        else await vehicleRepo.create({ ...cleaned(draft), companyId })
+        toast.success(vehicle ? `"${draft.name}" aggiornato.` : `"${draft.name}" aggiunto alla flotta.`)
+        onClose()
+      } catch {
+        toast.error('Non è stato possibile salvare il mezzo.')
+      }
+    },
+    (errors) => {
+      // Il messaggio vive dentro la scheda del campo, e le schede chiuse non sono montate: senza
+      // questo salto il pulsante resterebbe muto e nessun errore comparirebbe.
+      const [first] = Object.keys(errors) as (keyof VehicleDraft)[]
+      if (first) setTab(tabOfField(first))
+    },
+  )
 
   return (
     <Dialog
@@ -48,7 +62,7 @@ export function VehicleFormDialog({ open, onClose, companyId, vehicle }: Vehicle
       footer={
         <>
           <Button onClick={onClose}>Annulla</Button>
-          <Button variant="primary" onClick={() => void save()}>
+          <Button variant="primary" onClick={() => void save()} disabled={form.formState.isSubmitting}>
             {vehicle ? 'Salva modifiche' : 'Crea mezzo'}
           </Button>
         </>

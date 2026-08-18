@@ -13,7 +13,10 @@ export interface FieldProps {
 }
 
 /**
- * Etichetta più un singolo controllo. Per un gruppo di bottoni o di caselle serve `FieldGroup`.
+ * Etichetta più **un solo** controllo. Il vincolo è reale, non stilistico: l'identificativo è uno
+ * e viene distribuito a tutti i figli, quindi due controlli dentro lo stesso `Field` riceverebbero
+ * lo stesso `id` e l'etichetta ne raggiungerebbe solo il primo. Per due campi affiancati servono
+ * due `Field`; per un gruppo di bottoni o di caselle serve `FieldGroup`.
  *
  * L'etichetta non avvolge più il controllo ma lo indica con `htmlFor`. La differenza si sente:
  * avvolgendo, il testo del suggerimento entrava nel *nome* del campo invece che nella sua

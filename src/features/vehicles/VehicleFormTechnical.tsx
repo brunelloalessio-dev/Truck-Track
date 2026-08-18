@@ -1,10 +1,11 @@
+import { Controller } from 'react-hook-form'
 import { Field, Input, Select, Switch } from '@/components/ui'
 import { FUEL_LABELS } from '@/entities/vehicleTypes'
-import type { VehicleFormState } from './useVehicleForm'
-import type { FuelType } from '@/entities/types'
+import type { VehicleFormApi } from './useVehicleForm'
 
-export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
-  const { draft, set, errors } = form
+export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
+  const { register, control, formState } = form
+  const { errors } = formState
 
   return (
     <div className="space-y-4">
@@ -13,17 +14,17 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
           Ingombri — usati per evitare strade non percorribili
         </p>
         <div className="grid grid-cols-4 gap-3">
-          <Field label="Lungh. (m)">
-            <Input type="number" step="0.1" value={draft.lengthM} onChange={(e) => set('lengthM', Number(e.target.value))} />
+          <Field label="Lungh. (m)" error={errors.lengthM?.message}>
+            <Input type="number" step="0.1" {...register('lengthM', { valueAsNumber: true })} />
           </Field>
-          <Field label="Largh. (m)">
-            <Input type="number" step="0.05" value={draft.widthM} onChange={(e) => set('widthM', Number(e.target.value))} />
+          <Field label="Largh. (m)" error={errors.widthM?.message}>
+            <Input type="number" step="0.05" {...register('widthM', { valueAsNumber: true })} />
           </Field>
-          <Field label="Altezza (m)" error={errors.heightM}>
-            <Input type="number" step="0.1" value={draft.heightM} onChange={(e) => set('heightM', Number(e.target.value))} />
+          <Field label="Altezza (m)" error={errors.heightM?.message}>
+            <Input type="number" step="0.1" {...register('heightM', { valueAsNumber: true })} />
           </Field>
-          <Field label="Assi">
-            <Input type="number" value={draft.axles} onChange={(e) => set('axles', Number(e.target.value))} />
+          <Field label="Assi" error={errors.axles?.message}>
+            <Input type="number" {...register('axles', { valueAsNumber: true })} />
           </Field>
         </div>
       </div>
@@ -31,14 +32,14 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
       <div>
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">Pesi e capacità</p>
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Massa compl. (t)">
-            <Input type="number" step="0.5" value={draft.grossWeightT} onChange={(e) => set('grossWeightT', Number(e.target.value))} />
+          <Field label="Massa compl. (t)" error={errors.grossWeightT?.message}>
+            <Input type="number" step="0.5" {...register('grossWeightT', { valueAsNumber: true })} />
           </Field>
-          <Field label="Portata (kg)" error={errors.capacityKg}>
-            <Input type="number" value={draft.capacityKg} onChange={(e) => set('capacityKg', Number(e.target.value))} />
+          <Field label="Portata (kg)" error={errors.capacityKg?.message}>
+            <Input type="number" {...register('capacityKg', { valueAsNumber: true })} />
           </Field>
-          <Field label="Volume (m³)">
-            <Input type="number" step="0.5" value={draft.capacityM3} onChange={(e) => set('capacityM3', Number(e.target.value))} />
+          <Field label="Volume (m³)" error={errors.capacityM3?.message}>
+            <Input type="number" step="0.5" {...register('capacityM3', { valueAsNumber: true })} />
           </Field>
         </div>
       </div>
@@ -47,25 +48,32 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">Alimentazione</p>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Carburante">
-            <Select value={draft.fuelType} onChange={(e) => set('fuelType', e.target.value as FuelType)}>
+            <Select {...register('fuelType')}>
               {Object.entries(FUEL_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </Select>
           </Field>
-          <Field label="Consumo (km/l)" error={errors.consumptionKmPerL}>
-            <Input type="number" step="0.1" value={draft.consumptionKmPerL} onChange={(e) => set('consumptionKmPerL', Number(e.target.value))} />
+          <Field label="Consumo (km/l)" error={errors.consumptionKmPerL?.message}>
+            <Input type="number" step="0.1" {...register('consumptionKmPerL', { valueAsNumber: true })} />
           </Field>
-          <Field label="Serbatoio (l)">
-            <Input type="number" value={draft.tankLiters} onChange={(e) => set('tankLiters', Number(e.target.value))} />
+          <Field label="Serbatoio (l)" error={errors.tankLiters?.message}>
+            <Input type="number" {...register('tankLiters', { valueAsNumber: true })} />
           </Field>
         </div>
       </div>
 
-      <Switch
-        checked={draft.hazmat}
-        onChange={(value) => set('hazmat', value)}
-        label="Abilitato al trasporto di merci pericolose (ADR)"
+      {/* L'interruttore non è un campo nativo: `Controller` gli fa da tramite verso il form. */}
+      <Controller
+        control={control}
+        name="hazmat"
+        render={({ field }) => (
+          <Switch
+            checked={field.value}
+            onChange={field.onChange}
+            label="Abilitato al trasporto di merci pericolose (ADR)"
+          />
+        )}
       />
     </div>
   )

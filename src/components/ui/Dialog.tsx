@@ -45,10 +45,15 @@ export function Dialog({
    * elemento — quindi il focus finirebbe sul corpo del documento, e chi naviga da tastiera
    * ripartirebbe dall'inizio della pagina ogni volta che chiude un dialogo.
    *
-   * L'elemento a cui tornare si cattura qui, durante il render in cui la finestra si apre: React
+   * L'elemento a cui tornare si cattura durante il render in cui la finestra si apre: React
    * renderizza il genitore prima di montare i figli, quindi in questo istante il focus è ancora
-   * dove l'ha lasciato l'utente. Non si usano gli eventi di focus perché non arrivano quando la
-   * finestra del browser non è in primo piano.
+   * dove l'ha lasciato l'utente. Un effetto non servirebbe, perché gli effetti dei figli girano
+   * prima di quelli del genitore e a quel punto Radix ha già spostato il focus dentro. Gli eventi
+   * di focus nemmeno: non arrivano quando la finestra del browser non è in primo piano.
+   *
+   * Scrivere su un riferimento durante il render regge finché questo sottoalbero resta sincrono.
+   * Se un domani finisse sotto `Suspense` o dentro una transizione, un render scartato potrebbe
+   * comunque aver scritto: in quel caso va rivisto.
    */
   if (open && !wasOpen.current) {
     lastFocusedOutside.current = document.activeElement as HTMLElement | null
@@ -67,13 +72,15 @@ export function Dialog({
 
         <RadixDialog.Content
           onCloseAutoFocus={(event) => {
-            // Il ripristino va rimandato: Radix smonta il proprio strato subito dopo questo
-            // gestore, e un focus dato prima verrebbe perso nello smontaggio. Il rinvio passa da
-            // `setTimeout` e non da `requestAnimationFrame`, che non viene eseguito quando la
-            // scheda è considerata nascosta — vedi D10 e D13 in 00-decisioni-tecniche.md.
+            // Il ripristino avviene qui e subito, senza rinviarlo ancora: `FocusScope` di Radix
+            // rimanda già di un tick la chiamata a questo gestore, e aggiungerne un secondo
+            // allargherebbe soltanto la finestra in cui l'elemento può sparire. Succede davvero:
+            // creando un viaggio si chiude il dialogo e si cambia pagina nello stesso istante, e
+            // un focus rimandato arriverebbe su un nodo ormai staccato — dove non fa nulla, in
+            // silenzio.
             event.preventDefault()
             const target = lastFocusedOutside.current
-            setTimeout(() => target?.focus(), 0)
+            if (target?.isConnected) target.focus()
           }}
           // Con una descrizione è Radix a collegarla da sé. Senza, va detto esplicitamente che non
           // c'è: la chiave presente e vuota è il modo con cui Radix distingue "nessuna descrizione"

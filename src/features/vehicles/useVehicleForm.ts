@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { useForm, type UseFormReturn } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { vehicleType } from '@/entities/vehicleTypes'
+import { vehicleDraftSchema, type VehicleDraft } from './vehicleFormSchema'
 import type { Vehicle, VehicleTypeId } from '@/entities/types'
 
-export type VehicleDraft = Omit<Vehicle, 'id' | 'companyId' | 'createdAt' | 'updatedAt'>
+export type { VehicleDraft }
 
 export function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
   const defaults = vehicleType(typeId).defaults
@@ -36,83 +39,67 @@ export function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
   }
 }
 
-export interface VehicleFormState {
-  draft: VehicleDraft
-  set: <K extends keyof VehicleDraft>(key: K, value: VehicleDraft[K]) => void
+/** I campi che la scelta della tipologia riscrive, quando l'utente non li ha ancora toccati. */
+const TECHNICAL_KEYS = [
+  'lengthM',
+  'widthM',
+  'heightM',
+  'grossWeightT',
+  'axles',
+  'capacityKg',
+  'capacityM3',
+  'consumptionKmPerL',
+  'tankLiters',
+  'costPerKmExtra',
+  'fuelType',
+] as const satisfies readonly (keyof VehicleDraft)[]
+
+export interface VehicleFormApi extends UseFormReturn<VehicleDraft, unknown, VehicleDraft> {
   changeType: (typeId: VehicleTypeId) => void
-  errors: Partial<Record<keyof VehicleDraft, string>>
-  /**
-   * Restituisce il primo campo non valido, oppure `null` se il form è a posto. Non un semplice
-   * booleano: chi salva deve sapere *dove* sta l'errore, perché il messaggio potrebbe trovarsi
-   * su una scheda che in quel momento non è nemmeno montata.
-   */
-  validate: () => keyof VehicleDraft | null
 }
 
 /**
- * Stato del form mezzo. Cambiando tipologia si riapplicano i valori predefiniti ai soli
- * campi tecnici: quelli già compilati a mano dall'utente non vengono sovrascritti.
+ * Stato del form mezzo.
+ *
+ * La validazione arriva dallo stesso schema del dominio, così le regole non vivono in due posti
+ * che possono divergere: quello che il form rifiuta è esattamente quello che il database
+ * rifiuterebbe.
+ *
+ * Cambiando tipologia si riapplicano i valori predefiniti ai soli campi tecnici, e solo finché
+ * l'utente non li ha toccati a mano: chi ha corretto l'altezza del proprio mezzo non se la vede
+ * sovrascrivere scegliendo un'altra tipologia.
  */
-export function useVehicleForm(initial?: Vehicle | null): VehicleFormState {
-  const [draft, setDraft] = useState<VehicleDraft>(() =>
-    initial ? toDraft(initial) : emptyDraft(),
-  )
-  const [errors, setErrors] = useState<Partial<Record<keyof VehicleDraft, string>>>({})
-  const [touchedTechnical, setTouchedTechnical] = useState(false)
+export function useVehicleForm(initial?: Vehicle | null): VehicleFormApi {
+  const form = useForm<VehicleDraft, unknown, VehicleDraft>({
+    resolver: zodResolver(vehicleDraftSchema),
+    defaultValues: initial ? toDraft(initial) : emptyDraft(),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  })
+
+  const touchedTechnical = useRef(Boolean(initial))
 
   useEffect(() => {
-    setDraft(initial ? toDraft(initial) : emptyDraft())
-    setErrors({})
-    setTouchedTechnical(Boolean(initial))
-  }, [initial])
+    form.reset(initial ? toDraft(initial) : emptyDraft())
+    touchedTechnical.current = Boolean(initial)
+  }, [initial, form])
 
-  const set: VehicleFormState['set'] = (key, value) => {
-    if (TECHNICAL_KEYS.includes(key as string)) setTouchedTechnical(true)
-    setDraft((current) => ({ ...current, [key]: value }))
-    setErrors((current) => ({ ...current, [key]: undefined }))
-  }
-
+  // `dirtyFields` è la fonte giusta: dice quali campi ha davvero modificato la persona, e non si
+  // sporca quando è `changeType` a riscriverli, perché lì si passa `shouldDirty: false`.
   const changeType = (typeId: VehicleTypeId) => {
+    form.setValue('typeId', typeId, { shouldDirty: true })
+    const dirty = form.formState.dirtyFields
+    if (TECHNICAL_KEYS.some((key) => dirty[key])) touchedTechnical.current = true
+    if (touchedTechnical.current) return
+
     const defaults = vehicleType(typeId).defaults
-    setDraft((current) => ({
-      ...current,
-      typeId,
-      ...(touchedTechnical
-        ? {}
-        : {
-            lengthM: defaults.lengthM,
-            widthM: defaults.widthM,
-            heightM: defaults.heightM,
-            grossWeightT: defaults.grossWeightT,
-            axles: defaults.axles,
-            capacityKg: defaults.capacityKg,
-            capacityM3: defaults.capacityM3,
-            consumptionKmPerL: defaults.consumptionKmPerL,
-            tankLiters: defaults.tankLiters,
-            costPerKmExtra: defaults.costPerKmExtra,
-            fuelType: defaults.fuelType,
-          }),
-    }))
+    for (const key of TECHNICAL_KEYS) {
+      form.setValue(key, defaults[key], { shouldDirty: false })
+    }
   }
 
-  const validate = () => {
-    const next: Partial<Record<keyof VehicleDraft, string>> = {}
-    if (!draft.name.trim()) next.name = 'Il nome è obbligatorio'
-    if (draft.consumptionKmPerL <= 0) next.consumptionKmPerL = 'Il consumo deve essere maggiore di zero'
-    if (draft.capacityKg < 0) next.capacityKg = 'La portata non può essere negativa'
-    if (draft.heightM <= 0) next.heightM = 'L\'altezza serve per il calcolo del percorso'
-    setErrors(next)
-    const [firstInvalid] = Object.keys(next) as (keyof VehicleDraft)[]
-    return firstInvalid ?? null
-  }
-
-  return { draft, set, changeType, errors, validate }
+  return Object.assign(form, { changeType })
 }
-
-const TECHNICAL_KEYS = [
-  'lengthM', 'widthM', 'heightM', 'grossWeightT', 'axles',
-  'capacityKg', 'capacityM3', 'consumptionKmPerL', 'tankLiters', 'costPerKmExtra',
-]
 
 function toDraft(vehicle: Vehicle): VehicleDraft {
   const { id: _id, companyId: _companyId, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = vehicle

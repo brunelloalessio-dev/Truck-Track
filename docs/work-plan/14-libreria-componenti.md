@@ -1,6 +1,6 @@
 # Step 14 — Libreria di componenti e identità visiva
 
-> Stato: **[~] In corso** · Taglia: **L** · Decisione presa il 18 agosto 2026
+> Stato: **[x] Completato** · Taglia: **L** · Chiuso il 18 agosto 2026
 
 ## Le due decisioni
 
@@ -107,12 +107,22 @@ a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
       dell'applicazione, e un segno invertito lì significa cancellare senza aver chiesto
 - [x] Ognuno dei cinque ha ora un `try/catch`, che prima non aveva nessuno
 
-### Lotto 4 — Form e validazione · **[ ]**
+### Lotto 4 — Form e validazione · **[x] fatto**
 
-- [ ] `react-hook-form` più `zod` sul **solo** form mezzo: azienda e viaggio non ripagano
-- [ ] Lo stesso schema Zod valida l'import dei backup, che oggi sostituisce tutti i dati senza
-      controllare nulla
-- [ ] Attenzione all'incrocio con la riapplicazione a cascata dei valori predefiniti per tipologia
+- [x] Schemi Zod del dominio in `src/entities/schemas.ts`, con **51 test**: i primi del progetto
+- [x] `react-hook-form` più `zod` sul **solo** form mezzo: azienda e viaggio non ripagano
+- [x] Lo schema del form estende quello di dominio invece di duplicarlo, e ne riscrive solo i
+      messaggi: le regole restano in un posto solo e non possono divergere
+- [x] Lo stesso schema valida l'import dei backup **prima** di aprire la transazione, e ora
+      l'importazione chiede conferma dicendo data e numero di elementi
+- [x] La riapplicazione a cascata dei valori predefiniti per tipologia regge in entrambe le
+      direzioni, verificato: cambiando tipologia i predefiniti si riapplicano, ma un valore
+      corretto a mano non viene più sovrascritto
+- [x] Un campo numerico svuotato non diventa più zero in silenzio: produce un messaggio
+- [x] Il campo `notes` del mezzo, che esisteva nel modello dati senza interfaccia, ora ce l'ha
+
+**Cambio di comportamento da conoscere:** la targa è ora obbligatoria, perché lo è nello schema di
+dominio. Prima si poteva salvare un mezzo senza targa.
 
 ## Da non fare
 

@@ -3,7 +3,7 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotti 0-3 chiusi
+**Ultimo aggiornamento:** 18 agosto 2026 · **Step 14 completato**
 
 ---
 
@@ -48,7 +48,9 @@ Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
 4. **[x] Lotto 3 — conferme e notifiche.** Chiuso. La conferma è imperativa e restituisce una
    promessa, così i cinque punti hanno mantenuto la forma `if (!confermato) return` e nessuna
    condizione è stata riscritta.
-5. **[ ] Lotto 4 — form e validazione** con react-hook-form e Zod. È l'ultimo dello Step 14.
+5. **[x] Lotto 4 — form e validazione.** Chiuso. Lo schema del form estende quello di dominio
+   invece di duplicarlo, quindi le regole vivono in un posto solo. L'import dei backup viene
+   validato prima di toccare il database.
 
 Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta
 quello con più valore rimasto.
@@ -83,9 +85,10 @@ Due step nuovi, richiesti dal committente e non ancora iniziati:
 
 ## Debiti tecnici aperti, in ordine di urgenza
 
-1. ESLint, Prettier e Vitest non sono configurati e non esiste alcun test.
-2. Zod è installato ma non usato: i form validano a mano e l'import dei backup non è
-   validato affatto.
+1. ESLint e Prettier non sono configurati. Vitest sì: 51 test sugli schemi di dominio, nessuno
+   sulla UI e nessuno sul calcolo costi, che invece ne meriterebbe.
+2. Solo il form del mezzo usa react-hook-form e Zod. Quelli di azienda e viaggio validano ancora
+   a mano — è stata una scelta, hanno 6 e 5 campi.
 3. I campi della tappa (carico, tempo di sosta, finestra oraria, tipologia di mezzo
    richiesta) esistono nel modello dati ma non sono modificabili dall'interfaccia.
 4. Il riordino delle tappe usa le frecce invece del trascinamento.
