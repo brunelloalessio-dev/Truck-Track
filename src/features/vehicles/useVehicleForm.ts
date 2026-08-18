@@ -41,7 +41,12 @@ export interface VehicleFormState {
   set: <K extends keyof VehicleDraft>(key: K, value: VehicleDraft[K]) => void
   changeType: (typeId: VehicleTypeId) => void
   errors: Partial<Record<keyof VehicleDraft, string>>
-  validate: () => boolean
+  /**
+   * Restituisce il primo campo non valido, oppure `null` se il form è a posto. Non un semplice
+   * booleano: chi salva deve sapere *dove* sta l'errore, perché il messaggio potrebbe trovarsi
+   * su una scheda che in quel momento non è nemmeno montata.
+   */
+  validate: () => keyof VehicleDraft | null
 }
 
 /**
@@ -97,7 +102,8 @@ export function useVehicleForm(initial?: Vehicle | null): VehicleFormState {
     if (draft.capacityKg < 0) next.capacityKg = 'La portata non può essere negativa'
     if (draft.heightM <= 0) next.heightM = 'L\'altezza serve per il calcolo del percorso'
     setErrors(next)
-    return Object.keys(next).length === 0
+    const [firstInvalid] = Object.keys(next) as (keyof VehicleDraft)[]
+    return firstInvalid ?? null
   }
 
   return { draft, set, changeType, errors, validate }

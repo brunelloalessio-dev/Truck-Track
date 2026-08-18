@@ -50,7 +50,9 @@ export function StopItem({
         </p>
       </div>
 
-      <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      {/* I controlli compaiono al passaggio del mouse, ma restano nell'ordine di tabulazione:
+          senza `focus-within` si finirebbe dentro bottoni invisibili. */}
+      <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
         <button
           type="button"
           onClick={(event) => { event.stopPropagation(); onMove(-1) }}
@@ -76,7 +78,7 @@ export function StopItem({
         size="icon-sm"
         onClick={(event) => { event.stopPropagation(); onRemove() }}
         aria-label="Rimuovi tappa"
-        className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-danger"
+        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
       >
         <Trash2 size={14} />
       </Button>

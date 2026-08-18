@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Dialog, Field, Input } from '@/components/ui'
+import { Button, Dialog, Field, FieldGroup, Input } from '@/components/ui'
 import { companyRepo } from '@/db/repositories'
 import { cn } from '@/lib/cn'
 import type { Company } from '@/entities/types'
@@ -70,13 +70,14 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
         <Field label="Email">
           <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </Field>
-        <Field label="Colore identificativo">
+        <FieldGroup label="Colore identificativo">
           <div className="flex gap-2">
             {COLORS.map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => setColor(option)}
+                aria-pressed={color === option}
                 className={cn(
                   'h-8 w-8 rounded-lg border-2 transition-transform',
                   color === option ? 'border-fg scale-110' : 'border-transparent',
@@ -86,7 +87,7 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
               />
             ))}
           </div>
-        </Field>
+        </FieldGroup>
       </div>
     </Dialog>
   )

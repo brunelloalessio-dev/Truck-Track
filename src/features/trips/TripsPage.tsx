@@ -41,7 +41,12 @@ export function TripsPage() {
         }
         actions={
           <>
-            <Select value={status} onChange={(event) => setStatus(event.target.value)} className="w-40">
+            <Select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              aria-label="Filtra per stato"
+              className="w-40"
+            >
               <option value="">Tutti gli stati</option>
               {Object.entries(TRIP_STATUS_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>

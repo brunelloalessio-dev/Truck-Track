@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
+import { FIELD_HINT_CLASS, FIELD_LABEL_CLASS } from './fieldClass'
 
 export interface FieldProps {
   label?: ReactNode
@@ -8,16 +9,16 @@ export interface FieldProps {
   className?: string
 }
 
+/**
+ * Etichetta più un singolo controllo. Per un gruppo di bottoni o di caselle serve `FieldGroup`:
+ * un `<label>` si associa sempre a un solo controllo, e con più figli attivabili ne sceglie uno.
+ */
 export function Field({ label, hint, children, className }: FieldProps) {
   return (
     <label className={cn('block', className)}>
-      {label && (
-        <span className="block text-[11px] font-medium text-muted uppercase tracking-wide mb-1.5">
-          {label}
-        </span>
-      )}
+      {label && <span className={FIELD_LABEL_CLASS}>{label}</span>}
       {children}
-      {hint && <span className="block text-[11px] text-subtle mt-1">{hint}</span>}
+      {hint && <span className={FIELD_HINT_CLASS}>{hint}</span>}
     </label>
   )
 }

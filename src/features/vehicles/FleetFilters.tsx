@@ -27,16 +27,27 @@ export function FleetFilters({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
           placeholder="Cerca per nome, targa, marca o autista"
+          aria-label="Cerca nella flotta"
           className="pl-9"
         />
       </div>
-      <Select value={typeId} onChange={(event) => onTypeId(event.target.value)} className="w-44">
+      <Select
+        value={typeId}
+        onChange={(event) => onTypeId(event.target.value)}
+        aria-label="Filtra per tipologia"
+        className="w-44"
+      >
         <option value="">Tutte le tipologie</option>
         {VEHICLE_TYPES.map((type) => (
           <option key={type.id} value={type.id}>{type.label}</option>
         ))}
       </Select>
-      <Select value={status} onChange={(event) => onStatus(event.target.value)} className="w-40">
+      <Select
+        value={status}
+        onChange={(event) => onStatus(event.target.value)}
+        aria-label="Filtra per stato"
+        className="w-40"
+      >
         <option value="">Tutti gli stati</option>
         {Object.entries(VEHICLE_STATUS_LABELS).map(([value, label]) => (
           <option key={value} value={value}>{label}</option>

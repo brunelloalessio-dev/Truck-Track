@@ -18,6 +18,7 @@ export function VehicleTypePicker({ value, onChange }: VehicleTypePickerProps) {
             key={type.id}
             type="button"
             onClick={() => onChange(type.id)}
+            aria-pressed={selected}
             className={cn(
               'flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition-colors',
               selected

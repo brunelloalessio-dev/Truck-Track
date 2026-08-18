@@ -1,4 +1,4 @@
-import { Field, Input, Select } from '@/components/ui'
+import { Field, FieldGroup, Input, Select } from '@/components/ui'
 import { VEHICLE_STATUS_LABELS } from '@/entities/vehicleTypes'
 import { VehicleTypePicker } from './VehicleTypePicker'
 import type { VehicleFormState } from './useVehicleForm'
@@ -9,9 +9,9 @@ export function VehicleFormIdentity({ form }: { form: VehicleFormState }) {
 
   return (
     <div className="space-y-4">
-      <Field label="Tipologia" hint="Determina i valori tecnici predefiniti e il profilo di calcolo del percorso">
+      <FieldGroup label="Tipologia" hint="Determina i valori tecnici predefiniti e il profilo di calcolo del percorso">
         <VehicleTypePicker value={draft.typeId} onChange={changeType} />
-      </Field>
+      </FieldGroup>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Nome" hint={errors.name}>

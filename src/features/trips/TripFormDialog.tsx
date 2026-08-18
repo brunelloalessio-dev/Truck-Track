@@ -21,6 +21,13 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
   const [depotId, setDepotId] = useState('')
   const [vehicleId, setVehicleId] = useState('')
   const [returnToDepot, setReturnToDepot] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Il dialogo resta montato anche da chiuso: senza questo l'errore del tentativo precedente
+  // sarebbe già lì alla riapertura, prima ancora che l'utente provi qualcosa.
+  useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   useEffect(() => {
     if (!depotId && depots.length > 0) setDepotId(depots.find((d) => d.isDefault)?.id ?? depots[0].id)
@@ -32,17 +39,31 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
 
   const create = async () => {
     if (!depotId) return
-    const trip = await tripRepo.create({
-      companyId,
-      name: name.trim() || 'Nuovo viaggio',
-      date: new Date(date).toISOString(),
-      status: 'draft',
-      depotId,
-      vehicleIds: vehicleId ? [vehicleId] : [],
-      returnToDepot,
-    })
-    onClose()
-    navigate(`/trips/${trip.id}`)
+
+    // Un campo data svuotato produce una data non valida, e `toISOString` su una data non valida
+    // solleva: senza questa guardia il pulsante si limitava a non fare nulla.
+    const parsedDate = new Date(date)
+    if (Number.isNaN(parsedDate.getTime())) {
+      setError('Inserisci una data valida.')
+      return
+    }
+
+    try {
+      setError(null)
+      const trip = await tripRepo.create({
+        companyId,
+        name: name.trim() || 'Nuovo viaggio',
+        date: parsedDate.toISOString(),
+        status: 'draft',
+        depotId,
+        vehicleIds: vehicleId ? [vehicleId] : [],
+        returnToDepot,
+      })
+      onClose()
+      navigate(`/trips/${trip.id}`)
+    } catch {
+      setError('Non è stato possibile creare il viaggio. Riprova.')
+    }
   }
 
   return (
@@ -92,6 +113,12 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
           </Select>
         </Field>
         <Switch checked={returnToDepot} onChange={setReturnToDepot} label="Ritorno alla sede a fine giro" />
+
+        {error && (
+          <p role="alert" className="text-[12px] text-danger">
+            {error}
+          </p>
+        )}
       </div>
     </Dialog>
   )

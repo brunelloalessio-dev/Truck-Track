@@ -27,7 +27,7 @@ export function PlaceRow({ place }: { place: Place }) {
         size="icon-sm"
         onClick={() => void remove()}
         aria-label="Rimuovi luogo"
-        className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-danger"
+        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
       >
         <Trash2 size={14} />
       </Button>
