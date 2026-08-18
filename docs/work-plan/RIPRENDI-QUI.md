@@ -113,3 +113,70 @@ Due step nuovi, richiesti dal committente e non ancora iniziati:
 - **Step 13:** se e quando introdurre account e aziende condivise. La valutazione è già
   scritta: non è realizzabile restando in locale, e la strada consigliata è Supabase, ma
   solo dopo aver chiuso gli step 3-8.
+
+---
+
+## Prompt per la prossima sessione
+
+Da incollare all'inizio di una nuova sessione. Serve a ripartire senza ricostruire il contesto e
+soprattutto **senza fidarsi di questo documento**: i contatori invecchiano più in fretta del codice.
+
+```
+Progetto Truck Track. Prima di propormi qualsiasi cosa, verifica in che stato è davvero.
+
+## 1. Leggi
+
+CLAUDE.md alla radice (regole vincolanti, guardrail H1-H5 e S1-S6, soglie di revisione),
+docs/regole-codice.md, e tutto docs/work-plan/ — README.md, RIPRENDI-QUI.md,
+00-decisioni-tecniche.md e i file dei singoli step.
+
+## 2. Verifica, non fidarti
+
+I contatori accanto agli step nel README ("16/21", "9/15"...) sono stati scritti a mano e
+possono essere vecchi. Controlla ogni step contro il codice reale e dimmi dove il piano
+racconta una cosa e il codice ne racconta un'altra. Voglio sapere quali caselle sono spuntate
+senza esserlo davvero e quali sono fatte ma non spuntate.
+
+Esegui davvero, non dedurre: `npm run build`, `npx vitest run`, e conta i file e le righe che
+citi. Se misuri qualcosa nel browser, tieni presente D13 in 00-decisioni-tecniche.md — a scheda
+nascosta non avanzano fotogrammi, animazioni né transizioni, e questo ha già prodotto tre falsi
+allarmi in passato.
+
+## 3. Riordina
+
+Poi propommi un ordine di lavoro nuovo, spostando gli step nel tempo dove conviene, con il
+motivo di ogni spostamento. Non voglio l'elenco riordinato per estetica: voglio sapere dove
+l'ordine attuale fa fare lavoro due volte.
+
+Ipotesi mie, da confermare o smontare con le prove:
+
+- Lo **Step 16** (tablet e schermi piccoli) costa oggi molto meno di ieri, perché la base dei
+  componenti è chiusa. Farlo PRIMA di costruire schermate nuove eviterebbe di costruirle due
+  volte. Contro: non porta funzionalità nuove.
+- Lo **Step 15** (area personale) richiede di introdurre un proprietario esplicito nel modello
+  dati, e quella stessa modifica è ciò che serve allo **Step 13** (account e condivisione).
+  Farla una volta sola per due step potrebbe valere più che tenerli separati.
+- **ESLint e Prettier** non sono configurati. Ora che esistono dei test, aggiungerli costa poco
+  e vale come rete: valuta se metterli prima del resto o se sono cerimonia.
+- La violazione **H4** in `src/services/backup.ts` e `cache.ts` è meccanica da chiudere e tocca
+  il modello dati: conviene farla prima che lo Step 15 ci metta le mani sopra.
+- Lo **Step 07** (ripartizione automatica fra i mezzi) resta quello con più valore funzionale
+  rimasto, e le funzioni esistono già in `src/services/optimizer.ts` senza interfaccia.
+
+## 4. Come lavorare
+
+Rispetta le soglie di revisione multiagente scritte in CLAUDE.md: `supervisor` sul piano prima
+di implementare quando supera le tre soglie, `critic` a fine implementazione. In questa sessione
+il `critic` ha trovato difetti veri che erano passati inosservati, incluso un "Annulla" che non
+scartava le modifiche: non saltarlo.
+
+Se il lavoro lo richiede puoi usare un workflow con più agenti in parallelo. Una cosa imparata
+a mie spese: **non usare `git add -A` mentre un agente sta scrivendo file**, perché finiscono
+in un commit che non li riguarda. Stagia percorsi espliciti.
+
+## 5. Cosa NON serve rifare
+
+Lo Step 14 è chiuso e verificato. Non ripartire da lì se non trovi prove che qualcosa sia rotto.
+
+Alla fine dimmi da cosa parti e perché, e aspetta il mio via prima di scrivere codice.
+```
