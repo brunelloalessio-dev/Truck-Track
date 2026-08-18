@@ -13,13 +13,13 @@ funziona affatto. E non è una questione di rifinitura: **è rotta**, con numeri
 
 ## Cosa succede davvero, misurato a 375 px
 
-| Rilievo | Misura |
-|---|---|
-| Sbordo orizzontale della pagina | **113 px** — il contenuto è largo 488 px su un riquadro da 375 |
-| Barra laterale | **228 px fissi**, sempre visibile: al contenuto restano **147 px** |
-| Mappa nel pianificatore | **larghezza 0 px**: scompare del tutto |
-| Colonna delle tappe | tiene i suoi **380 px** e spinge fuori tutto il resto |
-| Utility responsive in tutto `src/` | **24** vere, su 13 file: 12 `lg:`, 7 `sm:`, 5 `md:`, 0 `xl:` |
+| Rilievo                            | Misura                                                             |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| Sbordo orizzontale della pagina    | **113 px** — il contenuto è largo 488 px su un riquadro da 375     |
+| Barra laterale                     | **228 px fissi**, sempre visibile: al contenuto restano **147 px** |
+| Mappa nel pianificatore            | **larghezza 0 px**: scompare del tutto                             |
+| Colonna delle tappe                | tiene i suoi **380 px** e spinge fuori tutto il resto              |
+| Utility responsive in tutto `src/` | **24** vere, su 13 file: 12 `lg:`, 7 `sm:`, 5 `md:`, 0 `xl:`       |
 
 Le misure sono state **rifatte il 18 agosto 2026** nel browser, a scheda attiva, e reggono tutte:
 sbordo 113 px, barra laterale 228 px, colonna tappe 380 px, mappa 0 px. A 768 px non c'è sbordo ma la
@@ -46,9 +46,9 @@ Non sono classi da aggiustare, sono decisioni di impaginazione:
 - **`TripPlannerHeader.tsx`** allinea controlli da `w-64`, `w-40` e `w-56` su una riga sola.
 - **La pseudo-tabella dei viaggi** (`TripsPage` + `TripRow`) ha le larghezze di colonna scritte
   **due volte**, nell'intestazione e nella riga. Su schermo stretto va ripensata come schede, e la
-  duplicazione va tolta prima, altrimenti si sbaglia in due punti. *Correzione del 18 agosto: la
+  duplicazione va tolta prima, altrimenti si sbaglia in due punti. _Correzione del 18 agosto: la
   rubrica luoghi non ha alcuna riga di intestazione, quindi lì la duplicazione non esiste. Il
-  documento diceva "le due pseudo-tabelle": ne vale una.*
+  documento diceva "le due pseudo-tabelle": ne vale una._
 - **`PageContainer.tsx`** ha `px-5` fisso e `max-w-[1400px]`: manca il caso opposto, quello stretto.
 - **Il form del mezzo** ha 25 controlli su tre schede, in griglie `grid-cols-2` non condizionate.
 
@@ -93,14 +93,14 @@ pianificatore si sa già come ci si comporta.
 
 ### Le misure a lavoro finito, rifatte nel browser
 
-| Misura | Prima | Dopo |
-|---|---|---|
-| Sbordo orizzontale a 375 px | 113 px | **0**, su tutte e sette le pagine |
-| Sbordo a 768 e 1024 px | 0 | **0** |
-| Barra laterale a 375 px | 228 px fissi | **assente**, sostituita dal pannello |
-| Bersagli sotto i 44 px | diversi, il più piccolo 20 px | **nessuno** a 375 e a 768 px |
-| Utility responsive | 24 su 13 file, con tre vocabolari | **94 su 37 file**, con uno solo |
-| Prefissi `sm:`/`md:`/`lg:` rimasti | 24 | **0** |
+| Misura                             | Prima                             | Dopo                                 |
+| ---------------------------------- | --------------------------------- | ------------------------------------ |
+| Sbordo orizzontale a 375 px        | 113 px                            | **0**, su tutte e sette le pagine    |
+| Sbordo a 768 e 1024 px             | 0                                 | **0**                                |
+| Barra laterale a 375 px            | 228 px fissi                      | **assente**, sostituita dal pannello |
+| Bersagli sotto i 44 px             | diversi, il più piccolo 20 px     | **nessuno** a 375 e a 768 px         |
+| Utility responsive                 | 24 su 13 file, con tre vocabolari | **94 su 37 file**, con uno solo      |
+| Prefissi `sm:`/`md:`/`lg:` rimasti | 24                                | **0**                                |
 
 I bersagli sono stati contati includendo le aree allargate con pseudo-elemento, che un semplice
 `getBoundingClientRect` non vede: si misura che cosa risponde davvero al tocco, con
@@ -109,7 +109,7 @@ I bersagli sono stati contati includendo le aree allargate con pseudo-elemento, 
 **Una cosa non è verificabile nel browser automatico** e va saputa: il pannello si chiude da solo
 quando la larghezza supera la soglia, e quella chiusura si appoggia a un `ResizeObserver`. A scheda
 considerata nascosta nessuna notifica di ridimensionamento viene consegnata — vedi il punto 4 di
-[D13](00-decisioni-tecniche.md). Il *predicato* è stato verificato (a 900 px il pulsante che apre
+[D13](00-decisioni-tecniche.md). Il _predicato_ è stato verificato (a 900 px il pulsante che apre
 il pannello ha `offsetParent` nullo); resta non misurata la sola consegna dell'evento.
 
 ## 16B — Il pianificatore · blocco 6 bis, dopo i blocchi 3 e 6

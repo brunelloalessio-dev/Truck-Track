@@ -19,16 +19,16 @@ scheda del mezzo giusto è una scadenza che si scopre in ritardo.
 
 ## Cosa esiste già, e perché non basta
 
-| Pezzo | Dove | Perché non basta |
-|---|---|---|
-| `Vehicle.revisionDue`, `Vehicle.insuranceDue` | `src/entities/types.ts` | Due date sul mezzo, **senza storia e senza importo**. Il bollo non ha dove stare, un cambio gomme nemmeno. Quando la revisione viene fatta, la data va riscritta a mano e quella vecchia si perde |
-| `worstExpiry` e i suoi livelli | `src/features/vehicles/expiry.ts` | La logica di stato — a posto, in scadenza, scaduta — **c'è già ed è giusta**: le manca il dato su cui girare. È il pezzo che si riusa, non si riscrive |
-| Pastiglia di scadenza sulla scheda del mezzo | `VehicleCard.tsx` | Si vede solo aprendo la flotta, un mezzo alla volta |
-| `MaintenanceRecord` | **nessuna parte** | È nella tabella delle entità di questo piano dal primo giorno e non è mai stato scritto |
+| Pezzo                                         | Dove                              | Perché non basta                                                                                                                                                                                  |
+| --------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Vehicle.revisionDue`, `Vehicle.insuranceDue` | `src/entities/types.ts`           | Due date sul mezzo, **senza storia e senza importo**. Il bollo non ha dove stare, un cambio gomme nemmeno. Quando la revisione viene fatta, la data va riscritta a mano e quella vecchia si perde |
+| `worstExpiry` e i suoi livelli                | `src/features/vehicles/expiry.ts` | La logica di stato — a posto, in scadenza, scaduta — **c'è già ed è giusta**: le manca il dato su cui girare. È il pezzo che si riusa, non si riscrive                                            |
+| Pastiglia di scadenza sulla scheda del mezzo  | `VehicleCard.tsx`                 | Si vede solo aprendo la flotta, un mezzo alla volta                                                                                                                                               |
+| `MaintenanceRecord`                           | **nessuna parte**                 | È nella tabella delle entità di questo piano dal primo giorno e non è mai stato scritto                                                                                                           |
 
 **Due caselle arrivano qui da altri step**, per non contare due volte lo stesso lavoro come impone
 il criterio di [D14](00-decisioni-tecniche.md): «Registro interventi e scadenze» e «Avvisi:
-scadenze in arrivo», che stavano nello [Step 04](04-cruscotto-mezzo.md). Lì resta la *scheda* del
+scadenze in arrivo», che stavano nello [Step 04](04-cruscotto-mezzo.md). Lì resta la _scheda_ del
 mezzo, che mostrerà lo storico; qui sta il modello che lo produce.
 
 ## Il modello: due tabelle e una regola
@@ -47,11 +47,11 @@ somma e in ogni report.
 
 ### Le scadenze non sono tutte della stessa specie
 
-| Specie | Esempio | Cosa serve |
-|---|---|---|
-| Ricorrente a tempo | assicurazione, bollo, revisione | una cadenza in mesi |
-| Ricorrente a chilometri | tagliando ogni 30.000 km | l'odometro del mezzo, che esiste già (`Vehicle.odometerKm`) |
-| Una volta sola | un pagamento rateale, una pratica | nessuna cadenza: alla chiusura la riga si esaurisce |
+| Specie                  | Esempio                           | Cosa serve                                                  |
+| ----------------------- | --------------------------------- | ----------------------------------------------------------- |
+| Ricorrente a tempo      | assicurazione, bollo, revisione   | una cadenza in mesi                                         |
+| Ricorrente a chilometri | tagliando ogni 30.000 km          | l'odometro del mezzo, che esiste già (`Vehicle.odometerKm`) |
+| Una volta sola          | un pagamento rateale, una pratica | nessuna cadenza: alla chiusura la riga si esaurisce         |
 
 Le tre specie stanno nella stessa tabella con la cadenza opzionale. Quella a chilometri è l'unica
 che richiede un dato che oggi nessuno aggiorna con regolarità: va **prevista nel modello e

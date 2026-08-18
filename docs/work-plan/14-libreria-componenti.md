@@ -6,7 +6,7 @@
 
 **Base dei componenti: Radix Primitives dentro i wrapper esistenti.** Non la CLI di shadcn/ui.
 Il perché sta in [D11](00-decisioni-tecniche.md), con i sei motivi verificati sul codice. In breve:
-l'accessibilità di shadcn *è* Radix, e `src/components/ui/` è già il confine giusto — sostituire
+l'accessibilità di shadcn _è_ Radix, e `src/components/ui/` è già il confine giusto — sostituire
 l'interno di `Dialog`, `Tabs` e `Switch` costa **zero call site** su 233.
 
 **Identità visiva monocromatica.** Bianco e nero ovunque; il colore resta solo per gli stati.
@@ -22,16 +22,16 @@ due sistemi.
 
 Numeri misurati sul codice, non stime. Servono a spiegare l'ordine dei lotti.
 
-| Rilievo | Misura |
-|---|---|
-| Call site che passano da `src/components/ui/` | 233 su 43 file |
-| Costo di sostituire `Dialog`, `Tabs`, `Switch` con Radix | **0 call site** |
-| Chiamate a `.focus()` in tutto `src/` | **0** — nessun focus trap, nessuna restituzione del focus |
-| Occorrenze di `focus-within` | **0** — controlli focalizzabili ma invisibili |
-| `window.confirm` su azioni irreversibili | 5, nessuna con gestione dell'errore (i punti di conferma sono poi diventati 6: il Lotto 4 ne ha aggiunto uno per l'import dei backup) |
-| Import di `zod` in `src/` | **0**, pur essendo in `package.json` |
-| Dimensioni tipografiche arbitrarie contro scala nominata | 93 contro 8 |
-| Nomi di file in collisione con shadcn su filesystem case-insensitive | 9 su 21 |
+| Rilievo                                                              | Misura                                                                                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Call site che passano da `src/components/ui/`                        | 233 su 43 file                                                                                                                        |
+| Costo di sostituire `Dialog`, `Tabs`, `Switch` con Radix             | **0 call site**                                                                                                                       |
+| Chiamate a `.focus()` in tutto `src/`                                | **0** — nessun focus trap, nessuna restituzione del focus                                                                             |
+| Occorrenze di `focus-within`                                         | **0** — controlli focalizzabili ma invisibili                                                                                         |
+| `window.confirm` su azioni irreversibili                             | 5, nessuna con gestione dell'errore (i punti di conferma sono poi diventati 6: il Lotto 4 ne ha aggiunto uno per l'import dei backup) |
+| Import di `zod` in `src/`                                            | **0**, pur essendo in `package.json`                                                                                                  |
+| Dimensioni tipografiche arbitrarie contro scala nominata             | 93 contro 8                                                                                                                           |
+| Nomi di file in collisione con shadcn su filesystem case-insensitive | 9 su 21                                                                                                                               |
 
 Da tastiera, oggi, **cambiare azienda attiva e aggiungere una tappa a un viaggio sono impossibili**,
 non difficili: entrambi i controlli chiudono l'elenco con `onBlur` + `setTimeout` e selezionano con
@@ -154,14 +154,14 @@ valori-stencil di una maschera SVG.
 
 Valutate e scartate, con il motivo:
 
-| Proposta | Perché no |
-|---|---|
-| CLI di shadcn/ui | [D11](00-decisioni-tecniche.md): sei motivi, il più concreto è che su macOS sovrascriverebbe `Button.tsx` |
-| TanStack Table | Due sole tabelle vere, di poche decine di righe. Ordinamento e filtro si scrivono in poche righe senza dipendenze |
-| Aceternity UI | Materiale da sito vetrina: in un gestionale usato otto ore al giorno l'animazione è un costo |
-| Contatore animato di Magic UI | Porta con sé `motion`, che tira dentro `framer-motion`: 45 kB compressi per un solo contatore |
-| Palette comandi | Ha senso con decine di comandi. Qui le sezioni sono una manciata |
-| Migrare `Select` a Radix | 9 call site riscritti e 5 valori sentinella, per perdere il selettore nativo |
+| Proposta                      | Perché no                                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| CLI di shadcn/ui              | [D11](00-decisioni-tecniche.md): sei motivi, il più concreto è che su macOS sovrascriverebbe `Button.tsx`         |
+| TanStack Table                | Due sole tabelle vere, di poche decine di righe. Ordinamento e filtro si scrivono in poche righe senza dipendenze |
+| Aceternity UI                 | Materiale da sito vetrina: in un gestionale usato otto ore al giorno l'animazione è un costo                      |
+| Contatore animato di Magic UI | Porta con sé `motion`, che tira dentro `framer-motion`: 45 kB compressi per un solo contatore                     |
+| Palette comandi               | Ha senso con decine di comandi. Qui le sezioni sono una manciata                                                  |
+| Migrare `Select` a Radix      | 9 call site riscritti e 5 valori sentinella, per perdere il selettore nativo                                      |
 
 ## Criterio di completamento
 

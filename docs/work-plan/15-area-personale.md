@@ -21,14 +21,14 @@ Sono le uniche parti non meccaniche. Vanno registrate in
 Oggi il modello è `Company → Vehicle`: ogni mezzo appartiene a un'azienda. Un'automobile personale
 non appartiene a nessuna azienda. Le strade sono tre e non si equivalgono:
 
-| Strada | Costo | Prezzo nascosto |
-|---|---|---|
-| Un'azienda speciale "Personale" | quasi nullo | l'area personale comparirebbe nel selettore aziende, nei report aziendali e nei backup come se fosse un cliente. Il trucco si vede |
-| Un campo `scope: 'business' \| 'personal'` su `Vehicle` | basso | ogni query esistente per azienda va rivista, e chi ne dimentica una mescola i mezzi personali alla flotta |
-| Un proprietario esplicito, con l'azienda come uno dei possibili proprietari | medio | è il modello corretto, e richiede una migrazione Dexie |
+| Strada                                                                      | Costo       | Prezzo nascosto                                                                                                                    |
+| --------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Un'azienda speciale "Personale"                                             | quasi nullo | l'area personale comparirebbe nel selettore aziende, nei report aziendali e nei backup come se fosse un cliente. Il trucco si vede |
+| Un campo `scope: 'business' \| 'personal'` su `Vehicle`                     | basso       | ogni query esistente per azienda va rivista, e chi ne dimentica una mescola i mezzi personali alla flotta                          |
+| Un proprietario esplicito, con l'azienda come uno dei possibili proprietari | medio       | è il modello corretto, e richiede una migrazione Dexie                                                                             |
 
 La terza è quella che regge nel tempo, ed è anche quella che rende possibile lo Step 13 (account e
-condivisione) senza rifare tutto: un mezzo appartiene a *qualcuno*, che può essere un'azienda o una
+condivisione) senza rifare tutto: un mezzo appartiene a _qualcuno_, che può essere un'azienda o una
 persona.
 
 ### 2. I costi personali non sono i costi aziendali
@@ -52,15 +52,17 @@ quello lo modelliamo noi.
 ## Task
 
 ### Anagrafica personale
+
 - [ ] Proprietario esplicito nel modello dati, con migrazione Dexie
 - [~] Tipologie nuove: **motociclo e scooter**, con le rispettive icone. L'automobile esiste già,
-      con la sua icona: la casella prometteva più lavoro di quanto ne resti
+  con la sua icona: la casella prometteva più lavoro di quanto ne resti
 - [ ] Scheda del mezzo personale: targa, marca, modello, anno, motorizzazione, consumo reale,
       capacità del serbatoio o della batteria
 - [ ] Consumo reale invece di quello dichiarato: chi tiene i pieni sa che sono due numeri diversi
 - [ ] Sezione separata nella navigazione, che non si mescola alla flotta aziendale
 
 ### Comparatore
+
 - [ ] Dato un itinerario, calcolare il costo con **ogni** mezzo personale disponibile
 - [ ] L'itinerario si calcola **una volta sola**: cambia il mezzo, non il percorso. La distanza e la
       durata si riusano, e la chiamata esterna resta una — vedi H5 e `src/services/cache.ts`
@@ -74,6 +76,7 @@ quello lo modelliamo noi.
       caso in cui il comparatore serve di più, ed è anche l'unico che richiede il modello a due tratti
 
 ### Pianificazione personale
+
 - [ ] Viaggio personale con tappe, come quello aziendale ma senza carico, finestre orarie e autista
 - [ ] Andata e ritorno, che nell'uso personale è la norma e non l'eccezione
 - [ ] Storico dei viaggi personali, separato da quello aziendale

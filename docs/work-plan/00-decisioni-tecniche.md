@@ -2,8 +2,8 @@
 
 > Stato: **[x] Completato** — decisioni prese e confermate.
 
-Questo documento è l'ADR (Architecture Decision Record) del progetto: registra *cosa* è
-stato scelto e soprattutto *perché*, così tra sei mesi non si rimette in discussione tutto
+Questo documento è l'ADR (Architecture Decision Record) del progetto: registra _cosa_ è
+stato scelto e soprattutto _perché_, così tra sei mesi non si rimette in discussione tutto
 da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ---
@@ -27,6 +27,7 @@ wrapper, così il porting a Electron non richiede riscritture.
 distanze. **MapLibre GL JS** per il rendering della mappa.
 
 **Perché:**
+
 - È tra i pochi servizi gratuiti a esporre il profilo `driving-hgv` (mezzi pesanti), con
   parametri reali di peso, altezza, larghezza, lunghezza, numero assi e merci pericolose.
   Senza questo, un route planner per camion calcola percorsi che un camion non può fare.
@@ -55,7 +56,7 @@ dell'app; la chiave viene salvata in locale e **non** finisce mai nel repository
 **Scelta:** partenza con tiles raster OpenStreetMap standard in sviluppo, con astrazione
 per cambiare provider dalle impostazioni.
 
-**Attenzione:** i tile server pubblici di OSM hanno una *tile usage policy* che vieta
+**Attenzione:** i tile server pubblici di OSM hanno una _tile usage policy_ che vieta
 l'uso applicativo pesante. Prima di qualsiasi distribuzione reale va sostituito con
 MapTiler, Carto o Protomaps (tutti con free tier adeguato). Registrato come rischio in
 [rischi-e-note.md](rischi-e-note.md).
@@ -67,6 +68,7 @@ MapTiler, Carto o Protomaps (tutti con free tier adeguato). Registrato come risc
 **Scelta:** **IndexedDB tramite Dexie**, dietro un layer **Repository**.
 
 **Perché:**
+
 - Funziona in modo identico nel browser e dentro Electron, senza moduli nativi da
   ricompilare per Mac e Windows separatamente.
 - Dexie offre `useLiveQuery`, che rende la UI reattiva ai cambiamenti del database senza
@@ -133,7 +135,7 @@ La dipendenza da i18next è stata rimossa: si reintroduce quando servirà una se
 interfaccia (company attiva, selezione sulla mappa, pannelli aperti, preferenze di vista).
 
 **Perché:** non serve un client HTTP cache come TanStack Query finché i dati sono locali;
-il database *è* la fonte di verità e Dexie la espone già in modo reattivo. Zustand copre il
+il database _è_ la fonte di verità e Dexie la espone già in modo reattivo. Zustand copre il
 resto con pochissimo boilerplate.
 
 ---
@@ -181,7 +183,7 @@ cartella riduce drasticamente il salto tra file.
 **Scelta:** `maplibre-gl` bloccato alla **5.24**, non alla 6.
 
 **Perché:** la 6 è un major appena uscito che ha rifatto la gestione interna delle sorgenti.
-In fase di realizzazione produceva l'errore interno *"There is no tile manager with ID..."*
+In fase di realizzazione produceva l'errore interno _"There is no tile manager with ID..."_
 anche su uno stile raster minimo creato fuori dall'applicazione. La 5.24 è la linea stabile
 con anni di utilizzo sul campo. Si valuterà il passaggio alla 6 quando sarà assestata; le
 API che usiamo sono le stesse.
@@ -198,7 +200,7 @@ il primo controllo è che il ciclo di animazione stia effettivamente girando.
 
 ## D11 — Libreria di componenti: Radix Primitives, non la CLI di shadcn
 
-**Scelta:** i primitivi **Radix UI** installati come normali dipendenze npm e usati *dentro* i
+**Scelta:** i primitivi **Radix UI** installati come normali dipendenze npm e usati _dentro_ i
 wrapper già esistenti in `src/components/ui/`. Il codice di shadcn/ui resta un riferimento da
 leggere, mai da incollare.
 
@@ -206,7 +208,7 @@ leggere, mai da incollare.
 raccomandazione originale poggiava sulla premessa che «i token colore già definiti si riusano senza
 modifiche»: alla verifica quella premessa è risultata falsa. Le ragioni, tutte misurate sul codice:
 
-1. **L'accessibilità di shadcn *è* Radix.** Lo strato di stili non aggiunge nulla su quel fronte, e
+1. **L'accessibilità di shadcn _è_ Radix.** Lo strato di stili non aggiunge nulla su quel fronte, e
    gli stili vengono comunque riscritti dalla ripittura monocromatica (D12).
 2. **`src/components/ui/` è già il confine giusto.** Sostituire l'interno di `Dialog`, `Tabs` e
    `Switch` con Radix costa **zero call site modificati** su 233 distribuiti in 43 file. È lo stesso
@@ -295,13 +297,13 @@ clone è corretto e l'originale no, non c'è nulla da correggere nel codice.
 
 ## D14 — Il piano si ordina per lavoro, non per numero
 
-**Scelta:** gli step restano numerati come sono — sono unità di *argomento* e i numeri sono
+**Scelta:** gli step restano numerati come sono — sono unità di _argomento_ e i numeri sono
 citati ovunque — ma il lavoro si esegue in **blocchi**, che li attraversano. La sequenza sta
 in [README.md](README.md); qui c'è il motivo di ogni spostamento.
 
 **Il criterio è uno solo: togliere lavoro doppio.** Non "raggruppare per affinità", non
-"prima le cose facili". Ogni riga qui sotto risponde alla domanda *che cosa verrebbe fatto
-due volte se lasciassimo l'ordine di prima?*
+"prima le cose facili". Ogni riga qui sotto risponde alla domanda _che cosa verrebbe fatto
+due volte se lasciassimo l'ordine di prima?_
 
 ### Gli spostamenti, con la prova
 
@@ -364,7 +366,7 @@ Step 15 cambia lo schema Dexie locale — `Vehicle.companyId` obbligatorio diven
 proprietario polimorfo, con `version(2)` e `upgrade`, e con esso vanno rivisti gli schemi
 Zod, il backup, tutti i repository e i tredici accessi diretti degli hook di lettura. Lo
 Step 13 introduce un archivio **remoto** con tabelle `profiles` e `memberships`. Sono due
-modifiche diverse. Quello che condividono è il concetto di *titolare di un dato*, ed è
+modifiche diverse. Quello che condividono è il concetto di _titolare di un dato_, ed è
 sufficiente a fissarne l'ordine: **prima il proprietario esplicito in locale, poi la
 membership remota che vi si appoggia.** L'ordine inverso migra due volte lo stesso schema.
 
@@ -394,7 +396,7 @@ riesportare Dexie con un altro nome. Spostare il file mette il codice dalla part
 confine in cui già opera.
 
 **Effetto collaterale che ripaga da solo:** `backupSchema.ts` duplicava a mano l'elenco delle
-tabelle di `backup.ts` *proprio per non violare H4*, con un commento che avvertiva di
+tabelle di `backup.ts` _proprio per non violare H4_, con un commento che avvertiva di
 tenerli allineati. Con entrambi i file dentro `src/db/` la duplicazione non serve più:
 l'elenco torna a essere uno solo.
 
@@ -435,7 +437,7 @@ nome che dice cosa è.
 **Costo verificato prima di procedere:** otto punti, nessuna migrazione Dexie. Gli indici
 dichiarati (`companies: 'id, name'`) non citano `color`, e IndexedDB salva l'oggetto intero:
 togliere una proprietà non indicizzata non cambia lo schema del database. `SCHEMA_VERSION`
-non si tocca — è la versione del *file di backup*, e i backup vecchi che contengono `color`
+non si tocca — è la versione del _file di backup_, e i backup vecchi che contengono `color`
 continuano a validare, perché Zod scarta di default le chiavi ignote. Le righe già in
 IndexedDB conserveranno un `color` orfano finché non vengono riscritte: innocuo, perché
 nessuno lo legge.
@@ -465,7 +467,7 @@ entrambe `typescript: >=4.8.4 <6.1.0`.
 
 La strada affiancata suggerita da Microsoft — tenere l'API di TypeScript 6 accanto alla 7 — **non
 è esprimibile in `package.json`**. È stata provata: npm non annida un pacchetto che esiste già in
-radice quando è dichiarato come *peer*, quindi le `overrides` lasciano l'albero a 7.0.2 e si
+radice quando è dichiarato come _peer_, quindi le `overrides` lasciano l'albero a 7.0.2 e si
 limitano a marcarlo `invalid`. Restava installare a mano un secondo compilatore dentro
 `node_modules`, che non sopravvive a `npm ci`.
 
@@ -492,27 +494,27 @@ urgente: le regole che qui servono sono coperte.
 Un formattatore introdotto con i valori predefiniti riformatta l'intero progetto al primo
 salvataggio e seppellisce ogni diff futuro sotto il rumore. I numeri, presi su tutto `src/`:
 
-| Impostazione | Misura sul codice | Valore |
-|---|---|---|
-| Virgolette | 463 import con `'`, **0** con `"` | `singleQuote: true` |
-| Virgolette JSX | 766 attributi con `"`, **0** con `'` | `jsxSingleQuote: false` |
-| Punto e virgola | **0** statement terminati con `;` (le 8 righe trovate sono dentro un template CSS) | `semi: false` |
-| Indentazione | 2 spazi, zero tab in tutto il progetto | `tabWidth: 2` |
-| Virgola finale | 195 chiusure multilinea precedute da virgola | `trailingComma: 'all'` |
-| Parentesi arrow | 160 con parentesi, 0 senza | `arrowParens: 'always'` |
+| Impostazione    | Misura sul codice                                                                  | Valore                  |
+| --------------- | ---------------------------------------------------------------------------------- | ----------------------- |
+| Virgolette      | 463 import con `'`, **0** con `"`                                                  | `singleQuote: true`     |
+| Virgolette JSX  | 766 attributi con `"`, **0** con `'`                                               | `jsxSingleQuote: false` |
+| Punto e virgola | **0** statement terminati con `;` (le 8 righe trovate sono dentro un template CSS) | `semi: false`           |
+| Indentazione    | 2 spazi, zero tab in tutto il progetto                                             | `tabWidth: 2`           |
+| Virgola finale  | 195 chiusure multilinea precedute da virgola                                       | `trailingComma: 'all'`  |
+| Parentesi arrow | 160 con parentesi, 0 senza                                                         | `arrowParens: 'always'` |
 
 **Sulla larghezza la misura ha smentito la scelta ovvia**, ed è il motivo per cui vale la pena
-scriverla. Contando le righe *oltre* una soglia si sarebbe concluso che 100 è il valore naturale:
+scriverla. Contando le righe _oltre_ una soglia si sarebbe concluso che 100 è il valore naturale:
 843 righe superano gli 80 caratteri, solo 162 superano i 100. Ma la domanda giusta non è quante
 righe sono lunghe: è **quante righe Prettier riscriverebbe**, che include anche quelle che unisce
 perché ci stanno. Misurate davvero, riformattando quattro copie del progetto:
 
 | `printWidth` | Righe riscritte | File toccati |
-|---|---|---|
-| 90 | 1832 | 81 |
-| **100** | **1042** | **65** |
-| 110 | 859 | 59 |
-| 120 | 1025 | 67 |
+| ------------ | --------------- | ------------ |
+| 90           | 1832            | 81           |
+| **100**      | **1042**        | **65**       |
+| 110          | 859             | 59           |
+| 120          | 1025            | 67           |
 
 Il minimo è a 110, non a 100. **Resta 100 lo stesso**, e la ragione è che i 183 righe di
 differenza si pagano una volta sola, in un commit meccanico, mentre la larghezza resta addosso al
@@ -529,7 +531,6 @@ logica: è l'unico modo perché resti leggibile il giorno in cui qualcuno cerca 
 dall'altra — ma il punto vale in generale: quando un file si avvicina alle 350 righe, il margine
 va contato al netto di ciò che il formattatore potrebbe aggiungere.
 
-
 ## D18 — Due soglie sole, e i nomi di Tailwind si rimuovono
 
 **Scelta:** le soglie di impaginazione sono **due**, `tablet` a 768 px e `desktop` a 1024 px,
@@ -542,7 +543,7 @@ telefono, tablet, scrivania — e coincidono con le misure su cui lo Step 16 chi
 375, 768, 1024.
 
 **Perché cancellare gli altri nomi invece di lasciarli.** È la stessa regola già scritta per la
-tipografia: *la scala è una sola.* Con `sm:` ancora valido accanto a `tablet:`, la stessa soglia si
+tipografia: _la scala è una sola._ Con `sm:` ancora valido accanto a `tablet:`, la stessa soglia si
 scriverebbe in due modi e nessuno saprebbe quale sia quella giusta.
 
 **Il prezzo, che va conosciuto.** Una `md:` rimasta in giro non è un errore di compilazione: è una
@@ -634,23 +635,23 @@ blocco dei report su numeri ormai storicizzati. Farli prima significa farli due 
 
 ## Changelog delle decisioni
 
-| Data | Decisione | Modifica |
-|---|---|---|
-| 2026-08-18 | D01-D09 | Versione iniziale, confermata con il committente |
-| 2026-08-18 | D06 | i18next sostituito da vocabolario centralizzato, dipendenza rimossa |
-| 2026-08-18 | D10 | MapLibre bloccato alla 5.24 dopo problemi con la 6 |
-| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui |
-| 2026-08-18 | D11 | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati |
-| 2026-08-18 | D12 | Identità visiva monocromatica, colore riservato allo stato |
-| 2026-08-18 | D13 | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni |
-| 2026-08-18 | D14 | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo |
-| 2026-08-18 | D14 | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13 |
-| 2026-08-18 | D15 | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts` |
-| 2026-08-18 | D16 | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica |
-| 2026-08-18 | D17 | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto |
-| 2026-08-18 | D08, D17 | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7 |
-| 2026-08-18 | D13 | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso |
-| 2026-08-18 | D18 | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli |
-| 2026-08-18 | D19 | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area |
-| 2026-08-18 | D20 | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo |
-| 2026-08-18 | D21 | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno |
+| Data       | Decisione    | Modifica                                                                                                                                  |
+| ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                          |
+| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                       |
+| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                        |
+| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                              |
+| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                  |
+| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                |
+| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                      |
+| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                               |
+| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                             |
+| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                              |
+| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                      |
+| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                            |
+| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                      |
+| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso        |
+| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                       |
+| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                           |
+| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                    |
+| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno |

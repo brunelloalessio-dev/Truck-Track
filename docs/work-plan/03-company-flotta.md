@@ -5,12 +5,14 @@
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5.
 
 ## Obiettivo
+
 Poter creare aziende e popolarle di mezzi, con una griglia della flotta immediatamente
 leggibile grazie alle icone per tipologia.
 
 ## Task
 
 ### Company
+
 - [~] Elenco company con indicatori sintetici: numero mezzi, viaggi del mese, costo del mese
 - [~] Creazione e modifica: ragione sociale, partita IVA, sede, contatti, logo
 - [x] Selettore di company attiva nell'intestazione, con persistenza della scelta
@@ -18,11 +20,13 @@ leggibile grazie alle icone per tipologia.
 - [x] Eliminazione con conferma esplicita e riepilogo di cosa verrà eliminato a cascata
 
 ### Tipi di mezzo
+
 - [x] Set di icone SVG coerenti per ogni tipologia standard
 - [x] Valori predefiniti per tipologia: capacità, dimensioni, consumo medio, profilo di routing
 - [x] Selettore visuale della tipologia in fase di creazione mezzo
 
 ### Mezzi
+
 - [x] Griglia della flotta a schede, con icona, targa, nome e stato
 - [~] Filtri per tipologia, stato e disponibilità; ricerca testuale
 - [x] Creazione mezzo con form a sezioni:
@@ -54,10 +58,12 @@ cinque valori esistenti:
 - [ ] Filtro della flotta per motorizzazione, accanto a quelli per tipologia e stato
 
 ### Manutenzione
+
 - [~] Registro scadenze per mezzo: revisione, assicurazione, bollo, tagliando
 - [x] Segnalazione visiva delle scadenze imminenti o superate nella griglia flotta
 
 ## Definizione di completato
+
 Si creano due company con mezzi diversi, la griglia li mostra correttamente con le icone
 giuste, i filtri funzionano, e cambiando company attiva l'elenco cambia di conseguenza.
 
@@ -79,6 +85,7 @@ lavoro della casella "Gestione sedi" è quindi solo di interfaccia, ed è la dip
 "sede base" del mezzo.
 
 ## Note
+
 I campi tecnici (altezza, peso, assi) non sono decorativi: alimentano direttamente il
 profilo `driving-hgv` di OpenRouteService allo Step 06. Un camion alto 4 metri deve
 ricevere un itinerario che eviti i sottopassi bassi.

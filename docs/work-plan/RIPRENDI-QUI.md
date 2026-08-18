@@ -18,11 +18,11 @@ il pianificatore, che è deliberatamente rimasto indietro e ha il suo motivo.
 L'avanzamento puntuale è in [README.md](README.md), la sequenza di lavoro pure. La sequenza è
 cambiata: c'è un blocco nuovo, il 4 — vedi più sotto.
 
-| Comando | Esito, il 18 agosto 2026 |
-|---|---|
-| `npm run build` | verde |
-| `npx vitest run` | 108 test verdi su 4 file |
-| `npm run lint` | esce con 0 — avvisi sì, errori nessuno |
+| Comando                | Esito, il 18 agosto 2026                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run build`        | verde                                                                                                   |
+| `npx vitest run`       | 108 test verdi su 4 file                                                                                |
+| `npm run lint`         | esce con 0 — avvisi sì, errori nessuno                                                                  |
 | `npm run format:check` | verde, **dopo** essere stato rimesso in riga: era rosso su 26 file di documentazione e non lo si sapeva |
 
 ## Che cosa ha chiuso il blocco 2
@@ -83,7 +83,7 @@ che esistono spese che non si misurano in chilometri.
 
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe,
   niente `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna passa da
-  `src/services/cache.ts`. **Nuovo da oggi:** la sezione *Soglie e schermi stretti* nelle Regole
+  `src/services/cache.ts`. **Nuovo da oggi:** la sezione _Soglie e schermi stretti_ nelle Regole
   grafiche, con le due soglie, la variante `touch:`, la convenzione delle griglie e la regola dei
   44 px. Ogni schermata nuova nasce già così, e non ha più bisogno di inventare nulla.
 - **Si scrive prima il telefono.** La classe senza prefisso è il caso stretto; `tablet:` e

@@ -36,12 +36,12 @@ npm run dev
 
 L'applicazione si apre su `http://localhost:5173`.
 
-| Comando | Cosa fa |
-|---|---|
-| `npm run dev` | Avvia in sviluppo |
-| `npm run build` | Compila per la produzione |
-| `npm run preview` | Serve la build compilata |
-| `npm run test` | Esegue i test |
+| Comando           | Cosa fa                   |
+| ----------------- | ------------------------- |
+| `npm run dev`     | Avvia in sviluppo         |
+| `npm run build`   | Compila per la produzione |
+| `npm run preview` | Serve la build compilata  |
+| `npm run test`    | Esegue i test             |
 
 ## Servizio di calcolo itinerari
 
@@ -58,14 +58,14 @@ consumo effettivo e le chiamate risparmiate sono visibili nelle impostazioni.
 
 ## Stack
 
-| Ambito | Scelta |
-|---|---|
-| Interfaccia | React 19, TypeScript strict, Vite |
-| Grafica | Tailwind CSS v4, componenti propri, tema chiaro e scuro |
-| Dati | Dexie (IndexedDB) dietro un layer Repository |
-| Mappa | MapLibre GL JS, basemap CARTO |
-| Itinerari | OpenRouteService, profilo mezzi pesanti |
-| Grafici | Recharts |
+| Ambito      | Scelta                                                  |
+| ----------- | ------------------------------------------------------- |
+| Interfaccia | React 19, TypeScript strict, Vite                       |
+| Grafica     | Tailwind CSS v4, componenti propri, tema chiaro e scuro |
+| Dati        | Dexie (IndexedDB) dietro un layer Repository            |
+| Mappa       | MapLibre GL JS, basemap CARTO                           |
+| Itinerari   | OpenRouteService, profilo mezzi pesanti                 |
+| Grafici     | Recharts                                                |
 
 ## Struttura
 
@@ -82,12 +82,12 @@ src/
 
 ## Documentazione
 
-| Documento | Contenuto |
-|---|---|
-| [docs/work-plan/](docs/work-plan/) | Piano di lavoro completo, diviso in step spuntabili |
-| [docs/work-plan/00-decisioni-tecniche.md](docs/work-plan/00-decisioni-tecniche.md) | Scelte architetturali e relative motivazioni |
-| [docs/regole-codice.md](docs/regole-codice.md) | Regole operative di codice |
-| [CLAUDE.md](CLAUDE.md) | Convenzioni vincolanti e guardrail |
+| Documento                                                                          | Contenuto                                           |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------- |
+| [docs/work-plan/](docs/work-plan/)                                                 | Piano di lavoro completo, diviso in step spuntabili |
+| [docs/work-plan/00-decisioni-tecniche.md](docs/work-plan/00-decisioni-tecniche.md) | Scelte architetturali e relative motivazioni        |
+| [docs/regole-codice.md](docs/regole-codice.md)                                     | Regole operative di codice                          |
+| [CLAUDE.md](CLAUDE.md)                                                             | Convenzioni vincolanti e guardrail                  |
 
 ## Dove sta andando
 

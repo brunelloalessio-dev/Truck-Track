@@ -24,7 +24,7 @@ Anche l'autenticazione da sola richiede un server:
   qualcuno ha fatto login sul proprio computer: non protegge nulla e non abilita nessuna
   condivisione.
 - **Apple Sign In su web** richiede obbligatoriamente un backend: serve un dominio
-  verificato e un *client secret* che è un JWT firmato con una chiave privata, la quale non
+  verificato e un _client secret_ che è un JWT firmato con una chiave privata, la quale non
   può stare nel browser. Richiede inoltre l'iscrizione all'Apple Developer Program, circa
   99 $ l'anno.
 
@@ -34,7 +34,7 @@ prima.
 
 ## Le tre strade possibili
 
-### A. Supabase come backend gestito — *la più conveniente*
+### A. Supabase come backend gestito — _la più conveniente_
 
 Un servizio gestito che fornisce Postgres, autenticazione e permessi a livello di riga.
 

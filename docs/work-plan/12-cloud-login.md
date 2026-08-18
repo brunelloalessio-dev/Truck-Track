@@ -5,12 +5,14 @@
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12.
 
 ## Obiettivo
+
 Passare da applicazione locale a servizio accessibile da più utenti su un dominio proprio,
 con dati condivisi.
 
 ## Task
 
 ### Server
+
 - [ ] Scelta della tecnologia lato server e del database relazionale
 - [ ] Traduzione dello schema Dexie in schema relazionale, con vincoli di integrità
 - [ ] API REST rispecchiate sulle interfacce dei repository esistenti
@@ -18,6 +20,7 @@ con dati condivisi.
 - [ ] Validazione lato server con gli stessi schemi Zod già scritti
 
 ### Autenticazione e autorizzazioni
+
 - [ ] Registrazione, accesso, recupero password
 - [ ] Sessioni sicure con token di aggiornamento
 - [ ] Ruoli: amministratore, gestore flotta, pianificatore, autista in sola lettura
@@ -25,6 +28,7 @@ con dati condivisi.
 - [ ] Registro delle modifiche: chi ha cambiato cosa e quando
 
 ### Sincronizzazione
+
 - [ ] Implementazione `HttpRepository` conforme all'interfaccia esistente
 - [ ] Selettore della modalità: locale, remota, ibrida con cache offline
 - [ ] Coda delle modifiche effettuate offline, riprodotte alla riconnessione
@@ -32,6 +36,7 @@ con dati condivisi.
 - [ ] Migrazione guidata dei dati locali verso il server
 
 ### Infrastruttura
+
 - [ ] Dominio, certificato HTTPS, ambienti di prova e produzione
 - [ ] Backup automatici del database con verifica periodica del ripristino
 - [ ] Registro eventi e monitoraggio degli errori
@@ -39,11 +44,13 @@ con dati condivisi.
 - [ ] Adeguamento GDPR: informativa, conservazione dei dati, cancellazione su richiesta
 
 ## Definizione di completato
+
 Due utenti diversi accedono da postazioni diverse, vedono i dati della propria company e
 solo quelli, e le modifiche di uno sono visibili all'altro. L'applicazione desktop può
 funzionare sia in locale sia collegata al server.
 
 ## Note
+
 Spostare la chiave API lato server non è un dettaglio: in una versione web pubblica, una
 chiave nel client è visibile a chiunque apra gli strumenti per sviluppatori e può essere
 consumata da terzi.

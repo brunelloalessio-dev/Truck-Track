@@ -12,7 +12,10 @@
     "eqeqeq": "error",
     "no-console": "warn",
 
-    "eslint/no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "eslint/no-unused-vars": [
+      "error",
+      { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
+    ],
 
     "react/rules-of-hooks": "error",
     "react/exhaustive-effect-dependencies": "warn",

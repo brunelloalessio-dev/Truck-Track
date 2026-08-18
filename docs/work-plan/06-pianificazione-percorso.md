@@ -5,29 +5,33 @@
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3.
 
 ## Obiettivo
+
 Il cuore dell'applicazione: creare un viaggio, aggiungere tappe, ottenere l'itinerario reale
 calcolato sul profilo del mezzo scelto.
 
 ## Task
 
 ### Gestione viaggi
+
 - [~] Elenco viaggi della company con filtri per stato, data e mezzo
 - [~] Creazione viaggio: nome, data, mezzo assegnato, sede di partenza e di arrivo
 - [x] Stati del viaggio: bozza, pianificato, in corso, completato, annullato
 - [~] Duplicazione di un viaggio (le consegne ricorrenti sono la norma)
 
 ### Editor delle tappe
+
 - [x] Interfaccia a due pannelli: elenco tappe a sinistra, mappa a destra, in sincronia
 - [x] Aggiunta tappa da ricerca indirizzo, da rubrica o con clic diretto sulla mappa
 - [~] Riordino delle tappe con trascinamento
 - [~] Dettaglio tappa: carico in kg e m³, tempo di servizio, finestra oraria, priorità, note.
-      **`timeWindow` e `priority` non esistono nemmeno nel modello dati**: vanno aggiunti qui,
-      insieme al dialogo, altrimenti li scopre lo Step 07 a lavoro iniziato
+  **`timeWindow` e `priority` non esistono nemmeno nel modello dati**: vanno aggiunti qui,
+  insieme al dialogo, altrimenti li scopre lo Step 07 a lavoro iniziato
 - [~] Campo "tipologia di mezzo richiesta" sulla singola tappa (usato nello Step 07)
 - [x] Selezione incrociata: evidenziare una tappa nell'elenco la evidenzia sulla mappa
 - [~] Eliminazione tappa con possibilità di annullare
 
 ### Calcolo dell'itinerario
+
 - [x] Client di routing con interfaccia astratta e implementazione OpenRouteService
 - [x] Costruzione del profilo veicolo dai dati del mezzo: peso, altezza, larghezza, lunghezza, assi, merci pericolose
 - [x] Chiamata al profilo mezzi pesanti con i vincoli corretti
@@ -40,6 +44,7 @@ calcolato sul profilo del mezzo scelto.
 - [x] Salvataggio del percorso calcolato per non ricalcolarlo a ogni apertura
 
 ## Definizione di completato
+
 Si crea un viaggio con cinque tappe reali, si assegna un camion, e l'applicazione mostra
 l'itinerario percorribile con distanza e durata credibili. Riaprendo il viaggio, il percorso
 è già lì senza nuove chiamate al servizio.
@@ -72,6 +77,7 @@ automatica dell'ordine. Il trascinamento richiede una dipendenza nuova e va reso
 al tocco. Vale la pena chiedersi se serve davvero prima di prenderlo.
 
 ## Note
+
 Questo è il primo momento in cui l'applicazione è realmente utile. Vale la pena fermarsi qui
 e usarla su casi veri prima di procedere: gli step successivi sono molto più solidi se
 costruiti su un modulo di pianificazione già collaudato sul campo.

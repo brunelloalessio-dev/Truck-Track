@@ -5,6 +5,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Task
 ---
 
 Contesto git precaricato (vuoto se il progetto non è ancora un repository):
+
 - stato: !`git status --porcelain 2>/dev/null`
 - modificati: !`git diff --name-only HEAD 2>/dev/null`
 
@@ -14,7 +15,7 @@ Contesto git precaricato (vuoto se il progetto non è ancora un repository):
    - i percorsi passati in `$ARGUMENTS`, se ci sono;
    - altrimenti i file del contesto git qui sopra (modificati + untracked);
    - altrimenti i file che hai toccato in questo turno di conversazione.
-   Se non ne risulta nessuno, dillo e fermati.
+     Se non ne risulta nessuno, dillo e fermati.
 
 2. **Lancia il subagent `critic` con il Task tool.** NON eseguire la review nel contesto
    principale: tutto il valore sta nel contesto isolato. Passagli:
