@@ -100,6 +100,10 @@ rumore che si paga tutti i giorni.
 - Durate fra 150 e 250 ms. Oltre, si nota di essere in attesa.
 - `transition-colors` per gli stati al passaggio del mouse, `.animate-in` per ciò che entra in scena.
 - Niente animazioni al caricamento di dati che erano già a schermo.
+- **Su un componente Radix che compare e scompare, l'animazione va agganciata allo stato aperto**
+  (`data-[state=open]:animate-in`), mai applicata sempre. Radix aspetta la fine dell'animazione
+  prima di smontare l'elemento: un'animazione con `fill-mode: both` che resta attiva anche da
+  chiuso lo lascia nel documento per sempre, invisibile all'uso ma presente.
 
 ### Le due eccezioni dichiarate
 

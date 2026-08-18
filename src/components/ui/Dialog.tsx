@@ -83,7 +83,8 @@ export function Dialog({
             'fixed z-[1000] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
             'w-[calc(100vw-2rem)] sm:w-[calc(100vw-3rem)] flex flex-col',
             'max-h-[calc(100dvh-3rem)]',
-            'bg-surface border border-border rounded-2xl shadow-[var(--shadow-lg)] animate-in',
+            'bg-surface border border-border rounded-2xl shadow-[var(--shadow-lg)]',
+            'data-[state=open]:animate-in',
             wide ? 'max-w-3xl' : 'max-w-lg',
           )}
         >
