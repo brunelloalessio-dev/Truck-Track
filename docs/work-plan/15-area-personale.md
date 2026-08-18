@@ -1,6 +1,6 @@
 # Step 15 — Area personale e comparatore di mezzi
 
-> Stato: **[ ] Da fare — 0/16, 1 a metà** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi e modello a due fonti di energia)
+> Stato: **[ ] Da fare — 0/17, 1 a metà** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi e modello a due fonti di energia)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 9.
 
@@ -11,25 +11,40 @@ consumi, e pianificare un viaggio scegliendo **quale mezzo conviene davvero**. I
 non è l'anagrafica: è il confronto. Dato un itinerario, l'applicazione ha già tutto per rispondere
 alla domanda "con quale ci vado", e oggi non la fa.
 
-## Tre decisioni da prendere prima di scrivere codice
+## Le decisioni da prendere prima di scrivere codice
 
 Sono le uniche parti non meccaniche. Vanno registrate in
-[00-decisioni-tecniche.md](00-decisioni-tecniche.md) prima di iniziare.
+[00-decisioni-tecniche.md](00-decisioni-tecniche.md) prima di iniziare. **La prima è stata presa
+dal committente il 18 agosto 2026** ed è qui sotto con il suo esito; le altre due restano aperte.
 
 ### 1. Dove vivono i mezzi personali
 
 Oggi il modello è `Company → Vehicle`: ogni mezzo appartiene a un'azienda. Un'automobile personale
 non appartiene a nessuna azienda. Le strade sono tre e non si equivalgono:
 
-| Strada                                                                      | Costo       | Prezzo nascosto                                                                                                                    |
-| --------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Un'azienda speciale "Personale"                                             | quasi nullo | l'area personale comparirebbe nel selettore aziende, nei report aziendali e nei backup come se fosse un cliente. Il trucco si vede |
-| Un campo `scope: 'business' \| 'personal'` su `Vehicle`                     | basso       | ogni query esistente per azienda va rivista, e chi ne dimentica una mescola i mezzi personali alla flotta                          |
-| Un proprietario esplicito, con l'azienda come uno dei possibili proprietari | medio       | è il modello corretto, e richiede una migrazione Dexie                                                                             |
+| Strada                                                                      | Costo       | Prezzo nascosto                                                                                                                          |
+| --------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Un'azienda speciale "Personale"                                             | quasi nullo | l'area personale comparirebbe nel selettore aziende, nei report aziendali e nei backup come se fosse un cliente. Il trucco si vede       |
+| Un campo `scope: 'business' \| 'personal'` su `Vehicle`                     | basso       | ogni query esistente per azienda va rivista, e chi ne dimentica una mescola i mezzi personali alla flotta                                |
+| Un proprietario esplicito, con l'azienda come uno dei possibili proprietari | medio       | ~~è il modello corretto~~ — **cancellata**: descrive due specie di titolare dove ce n'è una sola, e costa una migrazione Dexie per dirlo |
 
-La terza è quella che regge nel tempo, ed è anche quella che rende possibile lo Step 13 (account e
-condivisione) senza rifare tutto: un mezzo appartiene a _qualcuno_, che può essere un'azienda o una
-persona.
+**Decisa dal committente il 18 agosto 2026: la prima strada, e la terza è cancellata.** Registrata
+in [D23](00-decisioni-tecniche.md). Le parole erano «una cosa unica, alla fine hanno la stessa
+logica», e chiudono la questione più di quanto sembri: un proprietario polimorfo è per definizione
+di **due specie**, quindi «una cosa sola» lo esclude. Il garage personale non è un'altra specie di
+titolare: **è un titolare, come lo è un'azienda**, e possiede mezzi, manutenzioni, scadenze e costi
+esattamente con la stessa struttura.
+
+Il «prezzo nascosto» che questa tabella attribuiva alla prima strada va quindi riletto: non è un
+prezzo, è il modello. Che il garage compaia nel selettore accanto alle aziende è corretto — è lì
+che si passa dal lavoro al proprio — e non un trucco che si vede. Resta una cosa vera e diventa una
+regola di interfaccia invece che un problema di modello: **il garage personale non entra nelle
+somme aziendali.** I report di un'azienda sono di quell'azienda, e il confronto fra i due mondi, se
+mai servirà, è una funzione dichiarata e non un effetto collaterale.
+
+`Company` prende quindi un contrassegno che dice di che specie è. **Non viene aggiunto adesso**:
+un campo scritto e mai letto è esattamente l'errore che [D16](00-decisioni-tecniche.md) ha appena
+finito di togliere con `Company.color`. Nasce qui, dove qualcuno lo legge.
 
 ### 2. I costi personali non sono i costi aziendali
 
@@ -53,7 +68,12 @@ quello lo modelliamo noi.
 
 ### Anagrafica personale
 
-- [ ] Proprietario esplicito nel modello dati, con migrazione Dexie
+- [ ] Contrassegno di specie su `Company` — azienda o garage personale — con la sua migrazione. È
+      un campo solo, additivo: la migrazione costosa del proprietario polimorfo è stata **cancellata**
+      dal committente, vedi [D23](00-decisioni-tecniche.md)
+- [ ] Il garage personale **non entra nelle somme aziendali**: report, KPI e confronti fra mezzi
+      restano dentro il proprio titolare. È la sola conseguenza vera della scelta, ed è una regola
+      di interfaccia da verificare una per una, non una proprietà che il modello garantisce da sé
 - [~] Tipologie nuove: **motociclo e scooter**, con le rispettive icone. L'automobile esiste già,
   con la sua icona: la casella prometteva più lavoro di quanto ne resti
 - [ ] Scheda del mezzo personale: targa, marca, modello, anno, motorizzazione, consumo reale,

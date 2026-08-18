@@ -45,10 +45,10 @@ lavoro doppio. Ogni spostamento ha il suo motivo in [D14](00-decisioni-tecniche.
 | **6 bis** | **Pianificatore responsive** | 16B                                        | Dopo che 3 e 6 ne hanno fissato la forma                                                                                                                                                                                                |
 | **7**     | **Anagrafiche e cruscotti**  | 03, 04, 05 residui                         | Sedi, scheda del mezzo, rubrica: lavoro ampio e senza dipendenze                                                                                                                                                                        |
 | **8**     | **Report**                   | 09, più i report di manutenzione dello 17B | Su numeri ormai storicizzati dai blocchi 4 e 5                                                                                                                                                                                          |
-| **9**     | **Area personale**           | 15                                         | Il proprietario esplicito nel modello dati                                                                                                                                                                                              |
+| **9**     | **Area personale**           | 15                                         | Il comparatore vive sul modello dei costi del blocco 5; il garage è un titolare come gli altri (D23)                                                                                                                                    |
 | **10**    | **Export**                   | 10, più l'esportazione dello 09            | CSV e PDF scritti una volta sola                                                                                                                                                                                                        |
 | **11**    | **Desktop**                  | 11                                         |                                                                                                                                                                                                                                         |
-| **12**    | **Cloud e account**          | 12, 13                                     | Dopo il proprietario esplicito del blocco 9, altrimenti si migra due volte                                                                                                                                                              |
+| **12**    | **Cloud e account**          | 12, 13                                     | Per ultimo perché dipende da una decisione del committente e da uno schema locale ormai fermo. Il vincolo della doppia migrazione è caduto con D23                                                                                      |
 
 ```
 1 ─> 2 ─> 3 ─> 4 ─> 5 ─> 6 ─┬─> 6bis
@@ -95,7 +95,7 @@ lavoro doppio. Ogni spostamento ha il suo motivo in [D14](00-decisioni-tecniche.
 
 - [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · _0/12_ · _blocco 12, dopo il 9_
 - [x] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · _34/34_ · **chiuso**
-- [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · _0/16, 1 a metà_ · _blocco 9_
+- [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · _0/17, 1 a metà_ · _blocco 9_
 - [~] **Step 16 — [Tablet e schermi piccoli](16-tablet-e-mobile.md)** · L · _8/10, 16A chiuso_ · _16B → blocco 6 bis_
 - [ ] **Step 17 — [Manutenzioni, scadenze e incombenze](17-manutenzioni-scadenze.md)** · L · _0/22_ · _17A → blocco 4 · 17B → blocco 8_
 

@@ -109,19 +109,24 @@ mostrata come stima**, non come una data certa.
 - [ ] Le serie usano i prezzi e le date **registrate**, non quelle di oggi: è lo stesso difetto che
       il blocco 5 corregge sul carburante, e va evitato qui alla nascita invece che corretto dopo
 
-## Decisioni da prendere prima di scrivere codice
+## Decisioni prese, e quella che resta
 
-1. **I due campi sul mezzo spariscono?** La raccomandazione è **sì**, con migrazione: due date
-   sganciate dal registro tornerebbero a divergere da esso al primo intervento. Il costo è una
-   `version(2)` e una ventina di punti nel codice.
-2. **Il garage personale.** Il committente lo descrive come «un'azienda personale, in sostanza il
-   suo garage». Lo [Step 15](15-area-personale.md), nella sua prima decisione, ha già pesato
-   quella strada e ne ha segnalato il prezzo nascosto: un'azienda finta compare nel selettore, nei
-   report e nei backup come se fosse un cliente. **Questo step non ha bisogno che la questione sia
-   risolta**: le incombenze si leggono su tutte le aziende dell'utente, quindi il garage funziona
-   già oggi se è un'azienda, e continuerà a funzionare quando lo Step 15 renderà il proprietario
-   esplicito. Va però deciso lì, e non qui.
-3. **La manutenzione entra nel costo al chilometro?** Oggi `costPerKmExtra` è un valore scritto a
+Le prime due sono state **decise dal committente il 18 agosto 2026** e registrate in
+[D23](00-decisioni-tecniche.md). Si entra nel blocco senza domande aperte sul modello.
+
+1. **I due campi sul mezzo spariscono — sì**, con migrazione. `revisionDue` e `insuranceDue`
+   diventano due `MaintenanceSchedule` e se ne vanno da `Vehicle`. Due date sganciate dal registro
+   tornerebbero a divergere da esso al primo intervento: si fa la revisione, nasce il movimento, e
+   il campo sul mezzo resta indietro a mentire. Il costo è una `version(2)` e una ventina di punti
+   nel codice. **`expiry.ts` non si riscrive:** la sua logica di stato è giusta, le cambia solo la
+   provenienza delle date.
+2. **Il garage personale è un titolare come l'azienda** — «una cosa unica, alla fine hanno la stessa
+   logica». Il proprietario polimorfo dello Step 15 è **cancellato**: `Company` resta l'unico
+   titolare e prenderà un contrassegno di specie nel blocco 9, dove qualcuno lo legge. Per questo
+   step non cambia nulla di quanto era già scritto — le incombenze si leggono su tutte le aziende —
+   ma cambia qualcosa per chi lo scriverà: **il registro non va progettato per due mondi.** Ce n'è
+   uno, e un garage è un titolare che possiede mezzi come qualsiasi altro.
+3. **Resta aperta: la manutenzione entra nel costo al chilometro?** Oggi `costPerKmExtra` è un valore scritto a
    mano che vuole dire «gomme, usura, manutenzione». Con le spese vere a disposizione, quel numero
    può diventare **calcolato**. È la ragione per cui questo step precede il modello dei costi
    ([D21](00-decisioni-tecniche.md)), ma la scelta fra «lo sostituisce» e «gli si affianca come

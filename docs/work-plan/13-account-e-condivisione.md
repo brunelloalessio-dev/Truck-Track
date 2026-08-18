@@ -1,6 +1,6 @@
 # Step 13 — Account, inviti e condivisione delle aziende
 
-> Stato: **[ ] Da valutare — 0/12** · Taglia: **L** · Dipende da: una decisione del committente, e dal proprietario esplicito dello Step 15
+> Stato: **[ ] Da valutare — 0/12** · Taglia: **L** · Dipende da: una decisione del committente. La dipendenza dal proprietario esplicito dello Step 15 **è caduta**: quel proprietario è stato cancellato, vedi [D23](00-decisioni-tecniche.md)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12, dopo il blocco 9.
 

@@ -370,6 +370,11 @@ modifiche diverse. Quello che condividono è il concetto di _titolare di un dato
 sufficiente a fissarne l'ordine: **prima il proprietario esplicito in locale, poi la
 membership remota che vi si appoggia.** L'ordine inverso migra due volte lo stesso schema.
 
+> **Superato da [D23](00-decisioni-tecniche.md), il 18 agosto 2026.** Il committente ha cancellato
+> il proprietario polimorfo: `Company` resta l'unico titolare. Senza quella migrazione, il motivo
+> scritto qui sopra — «l'ordine inverso migra due volte lo stesso schema» — non esiste più. I due
+> step restano in quest'ordine perché non c'è ragione di cambiarlo, ma non sono più legati.
+
 **03, 04 e 05 residui scendono al blocco 7.** Non è una retrocessione: sono il lavoro più
 ampio rimasto e non bloccano nessuno. Con una sola eccezione da tenere d'occhio — la
 **gestione delle sedi**, che è la dipendenza della "sede base" del mezzo ed è il punto di
@@ -666,26 +671,79 @@ invece di archiviarla si va a guardare.
 
 ---
 
-## Changelog delle decisioni
+## D23 — Un titolare solo, e le scadenze del mezzo diventano scadenze vere
 
-| Data       | Decisione    | Modifica                                                                                                                                  |
-| ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                          |
-| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                       |
-| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                        |
-| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                              |
-| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                  |
-| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                |
-| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                      |
-| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                               |
-| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                             |
-| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                              |
-| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                      |
-| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                            |
-| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                      |
-| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso        |
-| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                       |
-| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                           |
-| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                    |
-| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno |
-| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                               |
+Due decisioni prese dal committente il 18 agosto 2026, a valle dello [Step 17](17-manutenzioni-scadenze.md).
+Vanno insieme perché sono la stessa domanda vista da due lati: **dove vive un dato che riguarda un
+mezzo, e di chi è quel mezzo.**
+
+### `revisionDue` e `insuranceDue` spariscono da `Vehicle`
+
+**Scelta:** i due campi diventano due righe di `MaintenanceSchedule` e vengono rimossi dal mezzo,
+con migrazione.
+
+**Perché:** due date sganciate dal registro tornerebbero a divergere dal registro al primo
+intervento — si fa la revisione, si scrive il movimento, e il campo sul mezzo resta indietro a
+mentire. Un dato che esiste in due posti è un dato che prima o poi ne ha due valori. Il costo è una
+`version(2)` e una ventina di punti fra tipi, schemi Zod, fixture, seed, form del mezzo e scheda: è
+anche il motivo per cui il blocco arriva presto invece che tardi, perché quei punti aumentano.
+
+**Conseguenza da non perdere di vista:** `worstExpiry` e i suoi livelli in
+`src/features/vehicles/expiry.ts` restano e non si riscrivono. La logica di stato è giusta, cambia
+soltanto da dove le arrivano le date.
+
+### Il garage personale è un titolare come l'azienda, non un'altra specie di titolare
+
+**Scelta:** **non** si introduce il proprietario polimorfo. `Company` resta l'unico titolare di
+mezzi, e prende un contrassegno che dice se è un'azienda o un garage personale. La terza strada
+della prima decisione dello [Step 15](15-area-personale.md) è **cancellata**.
+
+**Perché:** le parole del committente sono state «una cosa unica, alla fine hanno la stessa logica»,
+e la seconda metà spiega la prima. Un proprietario polimorfo è per costruzione di **due specie** —
+un'azienda oppure una persona — quindi «una cosa sola» lo esclude, non lo sceglie. E la premessa è
+verificabile: un garage possiede mezzi, manutenzioni, scadenze, viaggi e costi con esattamente la
+stessa struttura di un'azienda. Una struttura sola che descrive due casi non è una semplificazione
+di comodo: è l'osservazione che i due casi erano uno.
+
+**Che cosa cambia rispetto a quanto era scritto.** Lo Step 15 attribuiva alla strada dell'azienda
+speciale un prezzo nascosto: comparirebbe nel selettore, nei report e nei backup «come se fosse un
+cliente». Riletta alla luce della scelta, quella frase descrive il modello e non un difetto — che
+il garage stia nel selettore accanto alle aziende è il punto in cui si passa dal lavoro al proprio.
+**Una cosa però resta vera e va trattata:** il garage non deve entrare nelle somme aziendali. Non è
+più un problema di modello, è una regola di interfaccia, e come tutte le regole di interfaccia va
+verificata una schermata alla volta invece che data per garantita.
+
+**Il contrassegno non si aggiunge adesso.** Nasce nel blocco 9, dove qualcuno lo legge. Un campo
+scritto e mai letto è precisamente l'errore che [D16](00-decisioni-tecniche.md) ha appena finito di
+rimuovere con `Company.color`, e non vale la pena rifarlo mentre l'inchiostro è ancora fresco.
+
+**Un effetto sulla sequenza, che va detto invece che scoperto dopo.** [D14](00-decisioni-tecniche.md)
+ordinava lo Step 15 prima dello Step 13 con questo motivo: «l'ordine inverso migra due volte lo
+stesso schema». Senza il proprietario polimorfo quella migrazione non esiste più, e il motivo cade.
+I due step restano nell'ordine attuale perché non c'è ragione di cambiarlo — lo Step 13 è comunque
+l'ultimo blocco e dipende da decisioni non ancora prese — ma **non è più un vincolo**, ed è
+un'informazione che serve a chi un domani volesse spostarli.
+
+| Data       | Decisione    | Modifica                                                                                                                                                                   |
+| ---------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                           |
+| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                        |
+| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                         |
+| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                               |
+| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                   |
+| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                                                 |
+| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                       |
+| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                |
+| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                              |
+| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                               |
+| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                       |
+| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                             |
+| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                       |
+| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                         |
+| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                        |
+| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                            |
+| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                     |
+| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                  |
+| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                |
+| 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato |
+| 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                     |

@@ -141,20 +141,31 @@ che esistono spese che non si misurano in chilometri.
     0 px. È lo [Step 16B](16-tablet-e-mobile.md), blocco 6 bis, e va **dopo** i blocchi 3 e 6 che
     devono riscriverlo.
 
-## Decisioni che aspettano il committente
+## Decisioni prese il 18 agosto 2026
 
-- **Step 17, i due campi sul mezzo.** `revisionDue` e `insuranceDue` spariscono da `Vehicle` e
-  diventano scadenze vere, con migrazione. La raccomandazione è sì; il costo è una `version(2)` e
-  una ventina di punti nel codice.
-- **Step 17, il garage personale.** Il committente lo descrive come «un'azienda personale». Lo
-  [Step 15](15-area-personale.md) aveva già pesato quella strada e ne aveva segnalato il prezzo: un
-  cliente finto nel selettore, nei report e nei backup. **Il blocco 4 non ha bisogno che la
-  questione sia risolta** — le incombenze si leggono su tutte le aziende — ma lo Step 15 sì.
-- **Step 13:** se e quando introdurre account e aziende condivise. La raccomandazione è Supabase,
-  e va **dopo** il proprietario esplicito dello Step 15, altrimenti si migra due volte lo stesso
-  schema.
-- **Step 15:** le tre decisioni scritte nel documento sono ancora tutte aperte, e vanno prese
-  prima di scrivere codice.
+Entrambe dal committente, registrate in [D23](00-decisioni-tecniche.md). **Il blocco 4 entra senza
+domande aperte sul modello.**
+
+- **I due campi di scadenza spariscono da `Vehicle`**, con migrazione: diventano due
+  `MaintenanceSchedule`. Due date sganciate dal registro tornerebbero a divergerne al primo
+  intervento. `expiry.ts` non si riscrive, cambia solo da dove le arrivano le date.
+- **Il garage personale è un titolare come l'azienda, non un'altra specie di titolare.** Il
+  proprietario polimorfo dello Step 15 è **cancellato**: `Company` resta l'unico titolare e prende
+  un contrassegno di specie nel blocco 9, dove qualcuno lo legge — non prima, perché un campo
+  scritto e mai letto è l'errore che [D16](00-decisioni-tecniche.md) ha appena finito di togliere.
+  Resta una conseguenza vera da presidiare: **il garage non entra nelle somme aziendali**, e ora è
+  una regola di interfaccia invece che una proprietà del modello.
+
+## Decisioni che aspettano ancora il committente
+
+- **Step 13:** se e quando introdurre account e aziende condivise. La raccomandazione è Supabase.
+  Attenzione: il motivo che lo teneva **dopo** lo Step 15 era la doppia migrazione dello stesso
+  schema, e con il proprietario polimorfo cancellato quel motivo è caduto. L'ordine resta, il
+  vincolo no.
+- **Step 15:** restano aperte la seconda e la terza decisione del documento — le voci di costo
+  attive su un viaggio personale, e il profilo di percorso per i motocicli.
+- **Step 17:** se la manutenzione registrata **sostituisce** `costPerKmExtra` o gli si affianca
+  come confronto. Spetta al blocco 5, non al 4.
 - **Step 06:** se il riordino delle tappe a trascinamento serva davvero. Le frecce sono già
   accessibili da tastiera e c'è l'ottimizzazione automatica; il trascinamento costa una dipendenza
   e va reso utilizzabile anche al tocco.

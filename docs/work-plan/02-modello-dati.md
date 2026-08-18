@@ -70,8 +70,11 @@ esattamente lo stato precedente.
   punto dichiarato del layer — senza un tipo che una futura `HttpRepository` possa implementare, la
   promessa di [D04](00-decisioni-tecniche.md) resta verbale.
 - **Le migrazioni non esistono.** C'è solo `SCHEMA_VERSION` e il rifiuto dei backup più nuovi:
-  nessun `db.version(n).upgrade()`. La prima migrazione vera arriva con il proprietario esplicito
-  dello Step 15.
+  nessun `db.version(n).upgrade()`. La prima migrazione vera arriva con il **blocco 4**, lo
+  [Step 17](17-manutenzioni-scadenze.md): due tabelle nuove, e i due campi di scadenza che lasciano
+  `Vehicle` per diventare scadenze vere ([D23](00-decisioni-tecniche.md)). Il documento diceva
+  «arriva con il proprietario esplicito dello Step 15»: quel proprietario è stato cancellato, e la
+  prima migrazione è ora molto più vicina di quanto qui si prevedesse.
 - **`src/app/data.ts` interroga Dexie direttamente**, in tredici punti, senza passare dai repository.
   Vedi [D15](00-decisioni-tecniche.md): è la terza violazione H4, e non era censita.
 - **I test mancano tutti e tre**, e prima ancora manca l'infrastruttura: nessun `fake-indexeddb`,
