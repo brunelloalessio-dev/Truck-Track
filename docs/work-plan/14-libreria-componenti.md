@@ -109,7 +109,7 @@ a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
 
 ### Lotto 4 — Form e validazione · **[x] fatto**
 
-- [x] Schemi Zod del dominio in `src/entities/schemas.ts`, con **51 test**: i primi del progetto
+- [x] Schemi Zod del dominio in `src/entities/schemas.ts`, con **54 test**: i primi del progetto
 - [x] `react-hook-form` più `zod` sul **solo** form mezzo: azienda e viaggio non ripagano
 - [x] Lo schema del form estende quello di dominio invece di duplicarlo, e ne riscrive solo i
       messaggi: le regole restano in un posto solo e non possono divergere

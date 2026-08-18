@@ -22,6 +22,7 @@ const COST_FIELDS = new Set<keyof VehicleDraft>([
   'driverCostPerHour',
   'revisionDue',
   'insuranceDue',
+  'notes',
 ])
 
 /**

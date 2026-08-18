@@ -106,6 +106,11 @@ describe('vehicleSchema', () => {
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), consumptionKmPerL: 0 }).success).toBe(false)
   })
 
+  it('accetta un serbatoio da zero litri: un mezzo elettrico non ne ha uno', () => {
+    const electric = { ...sampleVehicle(), fuelType: 'electric', tankLiters: 0 }
+    expect(vehicleSchema.safeParse(electric).success).toBe(true)
+  })
+
   it('rifiuta quantità e costi negativi', () => {
     const result = vehicleSchema.safeParse({ ...sampleVehicle(), capacityKg: -1 })
     expect(result.success).toBe(false)
@@ -140,6 +145,17 @@ describe('placeSchema', () => {
       false,
     )
   })
+
+  it('rifiuta un luogo senza etichetta o senza indirizzo', () => {
+    const { label, ...withoutLabel } = samplePlace()
+    expect(placeSchema.safeParse(withoutLabel).success).toBe(false)
+    expect(placeSchema.safeParse({ ...samplePlace(), address: '' }).success).toBe(false)
+  })
+
+  it('rifiuta coordinate fuori dal dominio geografico', () => {
+    expect(placeSchema.safeParse({ ...samplePlace(), lng: -181 }).success).toBe(false)
+    expect(placeSchema.safeParse({ ...samplePlace(), lat: 91 }).success).toBe(false)
+  })
 })
 
 describe('tripSchema', () => {
@@ -155,9 +171,12 @@ describe('tripSchema', () => {
     expect(tripSchema.safeParse({ ...sampleTrip(), vehicleIds: [''] }).success).toBe(false)
   })
 
-  it('rifiuta un viaggio senza deposito di partenza', () => {
+  it('rifiuta un viaggio senza deposito di partenza o senza azienda', () => {
     const { depotId, ...withoutDepot } = sampleTrip()
     expect(tripSchema.safeParse(withoutDepot).success).toBe(false)
+
+    const { companyId, ...orphan } = sampleTrip()
+    expect(tripSchema.safeParse(orphan).success).toBe(false)
   })
 })
 

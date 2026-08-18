@@ -7,7 +7,7 @@ import type { Vehicle, VehicleTypeId } from '@/entities/types'
 
 export type { VehicleDraft }
 
-export function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
+function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
   const defaults = vehicleType(typeId).defaults
   return {
     name: '',
@@ -69,7 +69,7 @@ export interface VehicleFormApi extends UseFormReturn<VehicleDraft, unknown, Veh
  * l'utente non li ha toccati a mano: chi ha corretto l'altezza del proprio mezzo non se la vede
  * sovrascrivere scegliendo un'altra tipologia.
  */
-export function useVehicleForm(initial?: Vehicle | null): VehicleFormApi {
+export function useVehicleForm(initial?: Vehicle | null, open = true): VehicleFormApi {
   const form = useForm<VehicleDraft, unknown, VehicleDraft>({
     resolver: zodResolver(vehicleDraftSchema),
     defaultValues: initial ? toDraft(initial) : emptyDraft(),
@@ -79,17 +79,32 @@ export function useVehicleForm(initial?: Vehicle | null): VehicleFormApi {
 
   const touchedTechnical = useRef(Boolean(initial))
 
+  // Il reset dipende anche dall'apertura, non solo dal mezzo: il dialogo resta montato da chiuso,
+  // quindi annullando e riaprendo lo stesso mezzo l'identità di `initial` non cambia e senza
+  // questo il form ripartirebbe con dentro le modifiche appena scartate. Chi poi salvasse un
+  // altro campo scriverebbe anche quelle, senza essersene accorto.
   useEffect(() => {
+    if (!open) return
     form.reset(initial ? toDraft(initial) : emptyDraft())
     touchedTechnical.current = Boolean(initial)
-  }, [initial, form])
+  }, [initial, open, form])
 
-  // `dirtyFields` è la fonte giusta: dice quali campi ha davvero modificato la persona, e non si
-  // sporca quando è `changeType` a riscriverli, perché lì si passa `shouldDirty: false`.
+  /*
+   * Si guarda `touchedFields` e non `dirtyFields`, e la differenza è sostanziale.
+   *
+   * `dirtyFields` confronta con i valori di partenza del form, che `changeType` non aggiorna: dopo
+   * un cambio di tipologia un campo riportato a mano al valore mostrato risulterebbe comunque
+   * modificato, e da lì in poi nessun predefinito verrebbe più applicato, in silenzio.
+   * `touchedFields` risponde invece alla domanda giusta — questo campo l'ha toccato una persona? —
+   * e `setValue` non lo sporca, perché non è un'interazione.
+   *
+   * In modifica si parte già come "toccato": i valori di un mezzo che esiste sono quelli veri, e
+   * cambiarne la tipologia non deve riscriverli.
+   */
   const changeType = (typeId: VehicleTypeId) => {
     form.setValue('typeId', typeId, { shouldDirty: true })
-    const dirty = form.formState.dirtyFields
-    if (TECHNICAL_KEYS.some((key) => dirty[key])) touchedTechnical.current = true
+    const touched = form.formState.touchedFields
+    if (TECHNICAL_KEYS.some((key) => touched[key])) touchedTechnical.current = true
     if (touchedTechnical.current) return
 
     const defaults = vehicleType(typeId).defaults

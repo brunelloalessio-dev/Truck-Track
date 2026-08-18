@@ -85,20 +85,24 @@ Due step nuovi, richiesti dal committente e non ancora iniziati:
 
 ## Debiti tecnici aperti, in ordine di urgenza
 
-1. ESLint e Prettier non sono configurati. Vitest sì: 51 test sugli schemi di dominio, nessuno
+1. ESLint e Prettier non sono configurati. Vitest sì: 54 test sugli schemi di dominio, nessuno
    sulla UI e nessuno sul calcolo costi, che invece ne meriterebbe.
 2. Solo il form del mezzo usa react-hook-form e Zod. Quelli di azienda e viaggio validano ancora
    a mano — è stata una scelta, hanno 6 e 5 campi.
-3. I campi della tappa (carico, tempo di sosta, finestra oraria, tipologia di mezzo
+3. **`src/services/backup.ts` e `src/services/cache.ts` violano H4**: importano `@/db/db`
+   direttamente, fuori da `src/db/**`. È codice preesistente, non introdotto dallo Step 14, ma
+   H4 è una regola dichiarata non discrezionale. La decisione D09 colloca già "backup" dentro
+   `db/`: il rimedio è spostare `backup.ts` e `backupSchema.ts` sotto `src/db/`, ed è meccanico.
+4. I campi della tappa (carico, tempo di sosta, finestra oraria, tipologia di mezzo
    richiesta) esistono nel modello dati ma non sono modificabili dall'interfaccia.
-4. Il riordino delle tappe usa le frecce invece del trascinamento.
-5. Le funzioni di ripartizione tra mezzi in `src/services/optimizer.ts` non hanno ancora
+5. Il riordino delle tappe usa le frecce invece del trascinamento.
+6. Le funzioni di ripartizione tra mezzi in `src/services/optimizer.ts` non hanno ancora
    interfaccia.
-6. La gestione delle sedi esiste solo nei dati dimostrativi.
-7. Il campo `color` di `Company` è rimasto nel modello dati ma non ha più né interfaccia né
+7. La gestione delle sedi esiste solo nei dati dimostrativi.
+8. Il campo `color` di `Company` è rimasto nel modello dati ma non ha più né interfaccia né
    effetto: la tessera dell'azienda è monocromatica. Va rimosso dal tipo, dal seed e dai backup,
    oppure riusato per qualcos'altro.
-8. Mancano le motorizzazioni ibrida e ibrida plug-in, e manca un contrassegno che faccia
+9. Mancano le motorizzazioni ibrida e ibrida plug-in, e manca un contrassegno che faccia
    riconoscere la motorizzazione a colpo d'occhio. Il plug-in **non** è un valore in più
    nell'elenco: ha due fonti di energia, e il modello dati oggi ne assume una sola. Il dettaglio
    è in [08-costi-carburante.md](08-costi-carburante.md), il contrassegno in

@@ -4,6 +4,7 @@ import { Button, Card, CardBody, CardHeader, useConfirm } from '@/components/ui'
 import { downloadBackup, exportAll, importAll, readBackupFile } from '@/services/backup'
 import { backupFileSchema } from '@/services/backupSchema'
 import { resetDatabase, seedDemoData } from '@/db/seed'
+import { dateShort } from '@/lib/format'
 import { toast } from 'sonner'
 
 /** Quanti elementi contiene un backup, per dirlo prima di sostituire tutto. */
@@ -25,43 +26,43 @@ export function DataManagementCard() {
 
   const importData = async (file: File) => {
     try {
-      const letto = await readBackupFile(file)
+      const parsed = await readBackupFile(file)
 
       // La validazione precede qualsiasi scrittura, e non è una formalità: l'importazione
       // svuota le tabelle prima di riempirle, quindi un file troncato o corrotto che passasse
       // inosservato cancellerebbe i dati buoni senza lasciare nulla al loro posto. Qui non c'è
       // un server da cui recuperare.
-      const controllo = backupFileSchema.safeParse(letto)
-      if (!controllo.success) {
-        const primo = controllo.error.issues[0]
-        const dove = primo?.path.join(' → ')
+      const validation = backupFileSchema.safeParse(parsed)
+      if (!validation.success) {
+        const firstIssue = validation.error.issues[0]
+        const issuePath = firstIssue?.path.join(' → ')
         setError(
-          `Il file non è un backup valido e non è stato importato.${dove ? ` Primo problema: ${dove}.` : ''}`,
+          `Il file non è un backup valido e non è stato importato.${issuePath ? ` Primo problema: ${issuePath}.` : ''}`,
         )
         setMessage(null)
         toast.error('Backup non valido: nessun dato è stato modificato.')
         return
       }
 
-      const backup = controllo.data
-      const confermato = await confirm({
+      const backup = validation.data
+      const confirmed = await confirm({
         title: 'Sostituire i dati attuali con quelli del backup?',
-        description: `Il backup è del ${backup.exportedAt.slice(0, 10)} e contiene ${countRows(backup)} elementi. I dati attuali verranno cancellati.`,
+        description: `Il backup è del ${dateShort(backup.exportedAt)} e contiene ${countRows(backup)} elementi. I dati attuali verranno cancellati.`,
         confirmLabel: 'Importa e sostituisci',
         tone: 'danger',
       })
-      if (!confermato) return
+      if (!confirmed) return
 
       const summary = await importAll(backup)
       const total = Object.values(summary).reduce((sum, count) => sum + count, 0)
-      setMessage(`Importati ${total} elementi dal backup del ${backup.exportedAt.slice(0, 10)}.`)
+      setMessage(`Importati ${total} elementi dal backup del ${dateShort(backup.exportedAt)}.`)
       setError(null)
       toast.success(`Importati ${total} elementi.`)
     } catch (caught) {
-      const testo = caught instanceof Error ? caught.message : 'Importazione non riuscita'
-      setError(testo)
+      const errorText = caught instanceof Error ? caught.message : 'Importazione non riuscita'
+      setError(errorText)
       setMessage(null)
-      toast.error(testo)
+      toast.error(errorText)
     }
   }
 

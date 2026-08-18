@@ -108,8 +108,8 @@ riservato agli stati).
 
 | Ambito | Non ancora fatto |
 |---|---|
-| Qualità | ESLint e Prettier non sono configurati. Vitest gira: 51 test sugli schemi di dominio, nessuno sulla UI |
-| Validazione | Fatto: schemi Zod con 51 test, form mezzo su react-hook-form, import backup validato prima di scrivere |
+| Qualità | ESLint e Prettier non sono configurati. Vitest gira: 54 test sugli schemi di dominio, nessuno sulla UI |
+| Validazione | Fatto: schemi Zod con 54 test, form mezzo su react-hook-form, import backup validato prima di scrivere |
 | Tappe | I campi della tappa (carico, sosta, finestra oraria, mezzo richiesto) non sono modificabili dall'interfaccia |
 | Riordino | Le tappe si spostano con le frecce, non con il trascinamento |
 | Ottimizzazione | Le funzioni di ripartizione tra mezzi esistono in `src/services/optimizer.ts` ma non hanno interfaccia: lo Step 07 è tutto da fare |

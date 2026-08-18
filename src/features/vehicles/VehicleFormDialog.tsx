@@ -26,7 +26,7 @@ function cleaned(draft: VehicleDraft): VehicleDraft {
 }
 
 export function VehicleFormDialog({ open, onClose, companyId, vehicle }: VehicleFormDialogProps) {
-  const form = useVehicleForm(vehicle)
+  const form = useVehicleForm(vehicle, open)
   const [tab, setTab] = useState<VehicleFormTab>('identity')
 
   useEffect(() => {

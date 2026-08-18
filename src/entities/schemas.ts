@@ -125,6 +125,8 @@ export const vehicleSchema = z.object({
   name: requiredText,
   plate: requiredText,
   typeId: vehicleTypeIdSchema,
+  // Marca e modello possono restare vuoti — su un mezzo di servizio spesso non si compilano —
+  // mentre nome e targa no: quelli identificano il mezzo negli elenchi e nei documenti.
   brand: z.string(),
   model: z.string(),
   year: z
@@ -149,7 +151,8 @@ export const vehicleSchema = z.object({
   fuelType: fuelTypeSchema,
   // Un consumo pari a zero manderebbe a infinito i litri stimati nel calcolo dei costi.
   consumptionKmPerL: positiveNumber,
-  tankLiters: positiveNumber,
+  // Il serbatoio invece ammette lo zero: un mezzo elettrico non ne ha uno.
+  tankLiters: nonNegativeNumber,
 
   costPerKmExtra: nonNegativeNumber,
   fixedCostPerTrip: nonNegativeNumber,

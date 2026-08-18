@@ -21,7 +21,12 @@ import type { BackupFile } from './backup'
  * eseguita sull'intero file *prima* di aprire la transazione di scrittura.
  */
 
-/** Le tabelle che l'esportazione scrive sempre tutte: se ne manca una il file è incompleto. */
+/**
+ * Le tabelle che l'esportazione scrive sempre tutte: se ne manca una il file è incompleto.
+ *
+ * Ricalca `TABLES` di `backup.ts`, che non si può importare perché quel modulo tira dentro
+ * `@/db/db` (H4). Chi aggiunge una tabella deve aggiornare entrambi gli elenchi.
+ */
 export const BACKUP_TABLES = [
   'companies',
   'depots',

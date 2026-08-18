@@ -84,11 +84,13 @@ describe('backupFileSchema', () => {
     }
   })
 
-  it('respinge un file JSON interrotto a metà', () => {
-    const serialized = JSON.stringify(sampleBackup())
-    const cut = serialized.slice(0, Math.floor(serialized.length / 2))
-    // Un file tagliato non è nemmeno JSON: il fallimento arriva prima dello schema.
-    expect(() => JSON.parse(cut)).toThrow()
+  it('respinge un JSON valido che però non è un backup', () => {
+    // `readBackupFile` fa `JSON.parse(text) as BackupFile`: qualunque JSON arriva fin qui senza
+    // un solo controllo, quindi lo schema è l'unica cosa che separa i dati buoni dal resto.
+    const payloads: unknown[] = [{}, [], null, 42, 'testo', [sampleBackup()], { data: {} }]
+    for (const payload of payloads) {
+      expect(backupFileSchema.safeParse(payload).success).toBe(false)
+    }
   })
 
   it('respinge una tabella che non è un elenco', () => {
