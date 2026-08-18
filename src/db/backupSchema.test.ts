@@ -42,7 +42,7 @@ describe('backupFileSchema', () => {
     expect(backupFileSchema.safeParse({ ...sampleBackup(), data: empty }).success).toBe(true)
   })
 
-  it('copre esattamente le tabelle dichiarate in BACKUP_TABLES', () => {
+  it('copre esattamente le tabelle che l\'esportazione scrive', () => {
     expect(Object.keys(backupDataSchema.shape).sort()).toEqual([...BACKUP_TABLES].sort())
   })
 

@@ -24,8 +24,10 @@ import type { BackupFile } from './backup'
 /**
  * Le tabelle che l'esportazione scrive sempre tutte: se ne manca una il file è incompleto.
  *
- * Ricalca `TABLES` di `backup.ts`, che non si può importare perché quel modulo tira dentro
- * `@/db/db` (H4). Chi aggiunge una tabella deve aggiornare entrambi gli elenchi.
+ * È l'unico elenco, e `backup.ts` lo importa da qui. La direzione conta: questo modulo non
+ * conosce Dexie, ed è il motivo per cui esiste — la validazione di un backup deve poter girare
+ * *prima* di aprire la transazione che cancella i dati buoni. Prendere l'elenco dall'altro
+ * verso trascinerebbe il database dentro il percorso di validazione.
  */
 export const BACKUP_TABLES = [
   'companies',
@@ -38,6 +40,12 @@ export const BACKUP_TABLES = [
   'settings',
 ] as const
 
+/**
+ * Qui le tabelle compaiono una seconda volta, e volutamente: `BACKUP_TABLES` dice *quali*
+ * tabelle, questo dice *com'è fatta ciascuna*. Che i due elenchi coincidano non è deducibile
+ * dai tipi, ed è sorvegliato dal test qui accanto: è lì che si accorge, chi aggiunge una
+ * tabella, di averne aggiornato uno solo.
+ */
 export const backupDataSchema = z.object({
   companies: z.array(companySchema),
   depots: z.array(depotSchema),

@@ -25,7 +25,6 @@ export function sampleCompany(): Company {
     address: 'Viale della Scienza 12, Vicenza',
     phone: '+39 0444 123456',
     email: 'logistica@brunello.example',
-    color: '#18181b',
     createdAt: '2026-08-18T06:00:00.000Z',
     updatedAt: '2026-08-18T06:00:00.000Z',
   }

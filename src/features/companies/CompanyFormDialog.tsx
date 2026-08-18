@@ -3,13 +3,6 @@ import { Button, Dialog, Field, Input } from '@/components/ui'
 import { companyRepo } from '@/db/repositories'
 import type { Company } from '@/entities/types'
 
-/**
- * Il campo `color` dell'azienda resta nel modello dati ma non ha più una scelta né un effetto:
- * l'interfaccia è monocromatica e la tessera porta già l'iniziale, che identifica da sola.
- * Si conserva un valore fisso per non rompere backup e importazioni già esistenti.
- */
-const DEFAULT_COLOR = '#18181b'
-
 export interface CompanyFormDialogProps {
   open: boolean
   onClose: () => void
@@ -33,7 +26,7 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
 
   const save = async () => {
     if (!name.trim()) return
-    const payload = { name: name.trim(), vat, address, email, phone, color: company?.color ?? DEFAULT_COLOR }
+    const payload = { name: name.trim(), vat, address, email, phone }
     if (company) await companyRepo.update(company.id, payload)
     else await companyRepo.create(payload)
     onClose()

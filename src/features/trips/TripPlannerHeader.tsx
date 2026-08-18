@@ -35,10 +35,18 @@ export function TripPlannerHeader({
         aria-label="Nome del viaggio"
       />
 
+      {/* La guardia non è difensiva per abitudine: `new Date('').toISOString()` solleva
+          RangeError, e un campo data svuotato produce esattamente quella stringa vuota. Senza,
+          l'eccezione parte dentro il gestore dell'evento e il campo sembra non funzionare. Un
+          viaggio deve avere una data, quindi svuotarla non è un'operazione valida: si ignora. */}
       <Input
         type="date"
         value={trip.date.slice(0, 10)}
-        onChange={(event) => void tripRepo.update(trip.id, { date: new Date(event.target.value).toISOString() })}
+        onChange={(event) => {
+          const parsed = new Date(event.target.value)
+          if (Number.isNaN(parsed.getTime())) return
+          void tripRepo.update(trip.id, { date: parsed.toISOString() })
+        }}
         className="w-40 h-9"
         aria-label="Data del viaggio"
       />

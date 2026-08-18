@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { apiCacheRepo, apiUsageRepo } from '@/db/repositories'
 
 /**
  * Risparmio quota sui servizi esterni a chiamate limitate.
@@ -43,8 +43,8 @@ function today(): string {
 async function bumpUsage(service: string, field: 'calls' | 'cacheHits') {
   const day = today()
   const key = `${day}#${service}`
-  const current = await db.apiUsage.get(key)
-  await db.apiUsage.put({
+  const current = await apiUsageRepo.get(key)
+  await apiUsageRepo.put({
     day: key,
     service,
     calls: (current?.calls ?? 0) + (field === 'calls' ? 1 : 0),
@@ -60,7 +60,7 @@ export interface UsageSummary {
 
 export async function usageToday(): Promise<UsageSummary[]> {
   const prefix = today()
-  const rows = await db.apiUsage.toArray()
+  const rows = await apiUsageRepo.list()
   return rows
     .filter((r) => r.day.startsWith(prefix))
     .map(({ service, calls, cacheHits }) => ({ service, calls, cacheHits }))
@@ -113,9 +113,9 @@ export async function cachedFetch<T>({
   minIntervalMs = 0,
   fetcher,
 }: CachedFetchOptions<T>): Promise<T> {
-  const entry = await db.apiCache.get(key)
+  const entry = await apiCacheRepo.get(key)
   if (entry && entry.expiresAt > Date.now()) {
-    void db.apiCache.update(key, { hits: entry.hits + 1 })
+    void apiCacheRepo.countHit(key, entry.hits + 1)
     void bumpUsage(service, 'cacheHits')
     return entry.payload as T
   }
@@ -129,7 +129,7 @@ export async function cachedFetch<T>({
   const promise = (async () => {
     if (minIntervalMs > 0) await throttle(service, minIntervalMs)
     const payload = await fetcher()
-    await db.apiCache.put({
+    await apiCacheRepo.put({
       key,
       kind,
       payload,
@@ -150,7 +150,7 @@ export async function cachedFetch<T>({
 }
 
 export async function cacheStats() {
-  const all = await db.apiCache.toArray()
+  const all = await apiCacheRepo.list()
   const byKind: Record<string, number> = {}
   let savedCalls = 0
   for (const entry of all) {
@@ -161,11 +161,11 @@ export async function cacheStats() {
 }
 
 export async function clearCache(kind?: CacheKind) {
-  if (kind) await db.apiCache.where('kind').equals(kind).delete()
-  else await db.apiCache.clear()
+  if (kind) await apiCacheRepo.clearKind(kind)
+  else await apiCacheRepo.clear()
 }
 
 /** Rimuove le voci scadute. Da eseguire all'avvio. */
 export async function pruneCache() {
-  await db.apiCache.where('expiresAt').below(Date.now()).delete()
+  await apiCacheRepo.removeExpired(Date.now())
 }

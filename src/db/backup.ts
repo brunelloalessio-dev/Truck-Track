@@ -1,4 +1,5 @@
-import { db, SCHEMA_VERSION } from '@/db/db'
+import { db, SCHEMA_VERSION } from './db'
+import { BACKUP_TABLES } from './backupSchema'
 
 export interface BackupFile {
   app: 'truck-track'
@@ -7,12 +8,10 @@ export interface BackupFile {
   data: Record<string, unknown[]>
 }
 
-const TABLES = ['companies', 'depots', 'vehicles', 'places', 'trips', 'stops', 'routes', 'settings'] as const
-
 /** Esportazione completa: è l'unica rete di sicurezza finché i dati vivono solo nel browser. */
 export async function exportAll(): Promise<BackupFile> {
   const data: Record<string, unknown[]> = {}
-  for (const table of TABLES) {
+  for (const table of BACKUP_TABLES) {
     data[table] = await db.table(table).toArray()
   }
   return {
@@ -49,8 +48,8 @@ export async function importAll(backup: BackupFile): Promise<ImportSummary> {
   }
 
   const summary: ImportSummary = {}
-  await db.transaction('rw', TABLES.map((table) => db.table(table)), async () => {
-    for (const table of TABLES) {
+  await db.transaction('rw', BACKUP_TABLES.map((table) => db.table(table)), async () => {
+    for (const table of BACKUP_TABLES) {
       const rows = backup.data[table]
       if (!Array.isArray(rows)) continue
       await db.table(table).clear()

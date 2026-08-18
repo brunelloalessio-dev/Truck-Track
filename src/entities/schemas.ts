@@ -104,7 +104,6 @@ export const companySchema = z.object({
   address: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().optional(),
-  color: requiredText,
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
 }) satisfies z.ZodType<Company>

@@ -1,4 +1,4 @@
-import { db } from './db'
+import { db, type ApiCacheEntry, type ApiUsageEntry } from './db'
 import { newId, nowIso } from '@/lib/id'
 import type {
   Company,
@@ -179,4 +179,30 @@ export const settingsRepo = {
     await db.settings.put(next)
     return next
   },
+}
+
+/**
+ * Cache e conteggio delle chiamate ai servizi esterni a quota limitata.
+ *
+ * Non sono dati di dominio: sono l'infrastruttura che fa rispettare H5. Vivono qui perché è
+ * qui che sta Dexie, ma il modulo che li usa resta `src/services/cache.ts` — spostare *quello*
+ * dentro `src/db/` ne farebbe un modulo di database che sa di HTTP, e H5 ne fa invece il punto
+ * obbligato di ogni chiamata verso l'esterno.
+ */
+export const apiCacheRepo = {
+  get: (key: string) => db.apiCache.get(key),
+  put: (entry: ApiCacheEntry) => db.apiCache.put(entry),
+  /** Registra un accesso servito dalla cache: è il numero che dice quanta quota si è risparmiata. */
+  countHit: (key: string, hits: number) => db.apiCache.update(key, { hits }),
+  list: () => db.apiCache.toArray(),
+  clear: () => db.apiCache.clear(),
+  clearKind: (kind: ApiCacheEntry['kind']) => db.apiCache.where('kind').equals(kind).delete(),
+  /** Rimuove le voci già scadute alla data indicata. */
+  removeExpired: (now: number) => db.apiCache.where('expiresAt').below(now).delete(),
+}
+
+export const apiUsageRepo = {
+  get: (day: string) => db.apiUsage.get(day),
+  put: (entry: ApiUsageEntry) => db.apiUsage.put(entry),
+  list: () => db.apiUsage.toArray(),
 }

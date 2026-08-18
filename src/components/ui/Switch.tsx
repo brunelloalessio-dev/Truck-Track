@@ -36,7 +36,7 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
       >
         <RadixSwitch.Thumb
           className={cn(
-            'block h-4 w-4 rounded-full bg-surface shadow transition-transform',
+            'block h-4 w-4 rounded-full bg-surface shadow-[var(--shadow-sm)] transition-transform',
             'translate-x-0.5 data-[state=checked]:translate-x-4.5',
           )}
         />
