@@ -59,7 +59,7 @@ Taglie: **S** = mezza giornata · **M** = 1-2 giorni · **L** = 3-5 giorni · **
 ### Da decidere
 
 - [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *Google e Apple, codici di invito, aziende condivise*
-- [ ] **Step 14 — [Libreria di componenti](14-libreria-componenti.md)** · M · *shadcn/ui, react-hook-form, dnd-kit*
+- [~] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *Lotto 0 di 5* · *Radix dentro i wrapper esistenti, interfaccia monocromatica*
 
 ---
 
@@ -92,10 +92,13 @@ singoli file.
 
 ### Prossima cosa da fare
 
-**Step 14 — [Libreria di componenti](14-libreria-componenti.md).** Prima di aggiungere
-altre schermate conviene fissare la base grafica e scrivere le regole grafiche in
-`CLAUDE.md`, così tutto ciò che si costruisce dopo nasce già nella forma definitiva invece
-di dover essere rifatto.
+**Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md), Lotto 1.**
+Il Lotto 0 è chiuso: erano difetti reali, fra cui uno che cambiava la motorizzazione del mezzo
+al solo clic sull'etichetta. Ora tocca alla ripittura monocromatica, poi a Radix sotto i wrapper.
+
+Le due decisioni prese sono [D11](00-decisioni-tecniche.md) (Radix diretto, **non** la CLI di
+shadcn/ui: rivede D06) e [D12](00-decisioni-tecniche.md) (interfaccia in bianco e nero, colore
+riservato agli stati).
 
 ### Cosa manca nella demo, in sintesi
 
@@ -108,6 +111,7 @@ di dover essere rifatto.
 | Ottimizzazione | Le funzioni di ripartizione tra mezzi esistono in `src/services/optimizer.ts` ma non hanno interfaccia: lo Step 07 è tutto da fare |
 | Depositi | Le sedi si creano solo nei dati dimostrativi, manca la gestione dall'interfaccia |
 | Costi | Nessuno storico dei prezzi carburante, nessun consuntivo, nessun override manuale |
+| Motorizzazioni | Mancano ibrido e ibrido plug-in; nessun contrassegno visivo per riconoscere la motorizzazione a colpo d'occhio |
 | Export | Step 10 non iniziato: niente GPX, KML, CSV o PDF |
 
 ## Documenti di supporto

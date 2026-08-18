@@ -194,6 +194,84 @@ il primo controllo è che il ciclo di animazione stia effettivamente girando.
 
 ---
 
+---
+
+## D11 — Libreria di componenti: Radix Primitives, non la CLI di shadcn
+
+**Scelta:** i primitivi **Radix UI** installati come normali dipendenze npm e usati *dentro* i
+wrapper già esistenti in `src/components/ui/`. Il codice di shadcn/ui resta un riferimento da
+leggere, mai da incollare.
+
+**Questa decisione rivede D06 e riscrive lo Step 14**, che raccomandavano shadcn/ui. La
+raccomandazione originale poggiava sulla premessa che «i token colore già definiti si riusano senza
+modifiche»: alla verifica quella premessa è risultata falsa. Le ragioni, tutte misurate sul codice:
+
+1. **L'accessibilità di shadcn *è* Radix.** Lo strato di stili non aggiunge nulla su quel fronte, e
+   gli stili vengono comunque riscritti dalla ripittura monocromatica (D12).
+2. **`src/components/ui/` è già il confine giusto.** Sostituire l'interno di `Dialog`, `Tabs` e
+   `Switch` con Radix costa **zero call site modificati** su 233 distribuiti in 43 file. È lo stesso
+   schema già scelto in D02 (`RoutingProvider`) e D04 (layer Repository).
+3. **Collisione di nomi su macOS.** Il filesystem è case-insensitive: `ls src/components/ui/button.tsx`
+   risolve su `Button.tsx`. `shadcn add button` sovrascriverebbe in silenzio il componente esistente.
+   Sono 9 le collisioni su 21 nomi.
+4. **Conflitto frontale con H2 e H3.** Il formato nativo di shadcn dichiara più componenti per file:
+   `dialog.tsx` 10, `select.tsx` 10, `dropdown-menu.tsx` 15, `sidebar.tsx` 23 componenti e ~650
+   righe. O si esenta una cartella da regole dichiarate «non discrezionali», o si spezzano a mano i
+   file — perdendo l'unico percorso di aggiornamento che shadcn possiede (`add` di nuovo, più diff
+   manuale).
+5. **Asimmetria di manutenzione.** Da dipendenza a codice copiato si torna sempre: si vendorizza il
+   singolo primitivo il giorno in cui serve davvero. Dal codice copiato e poi ritoccato per farlo
+   stare nelle regole del progetto non si torna più: è un fork da mantenere a mano per sempre.
+6. **La base di shadcn è cambiata.** Da luglio 2026 il default è **Base UI** (di MUI), non più Radix.
+   Radix non è deprecato e continua a ricevere ogni aggiornamento, ma `npx shadcn init` alla cieca
+   porterebbe oggi su una libreria stabile da otto mesi invece che su una con anni di uso sul campo.
+
+**Cosa NON si migra:** il `<select>` nativo. Da tastiera è superiore a qualunque reimplementazione
+— ricerca digitando le prime lettere, Alt+Freccia, Home/End, e su mobile il selettore di sistema.
+Radix Select costerebbe 9 call site riscritti e 5 valori sentinella, perché vieta `<option value="">`.
+
+**Conseguenza:** i wrapper in `src/components/ui/` restano l'unico punto in cui la UI conosce la
+libreria sottostante. Cambiare Radix con altro domani significa riscrivere quei file, non le pagine.
+
+---
+
+## D12 — Identità visiva monocromatica
+
+**Scelta:** interfaccia in **bianco e nero**. Logo, pulsanti, chiamate all'azione, KPI, tabelle e
+grafici non usano colore. Il colore sopravvive **esclusivamente per comunicare uno stato**:
+scadenza superata, mezzo fermo, costo in aumento.
+
+**Perché:** in uno strumento usato molte ore al giorno il colore decorativo è rumore che compete con
+il colore informativo. Riservandolo agli stati, quando qualcosa diventa rosso lo si vede davvero.
+
+**Due eccezioni dichiarate, entrambe di leggibilità e non di gusto:**
+
+- **La traccia sulla mappa** è nera con bordo bianco. Le tile OSM sono beige, grigie e verdi: una
+  linea puramente nera o puramente bianca vi sparisce dentro. Il doppio tratto è la soluzione
+  cartografica classica e resta monocromatica.
+- **Le serie dei grafici** usano una rampa di grigi fino a quattro serie, con **etichetta diretta
+  sulla serie**. Oltre le quattro, o senza etichetta diretta, la sola legenda non basta a
+  distinguerle.
+
+**Conseguenza:** il token `--accent` del progetto (l'arancione d'azione) diventa `--primary`, insieme
+a `--accent-fg`, `--accent-hover` e `--accent-soft`. Vanno aggiornati anche quattro riferimenti CSS
+grezzi che non sono classi Tailwind e quindi sfuggono a una ricerca sulle classi: `--ring`,
+`::selection` e `:focus-visible` in `src/index.css`.
+
+---
+
+## D13 — Recharts non disegna quando la scheda è considerata nascosta
+
+**Osservazione,** gemella della nota già scritta in D10 per MapLibre.
+
+In un browser automatico con `document.hidden = true`, i grafici Recharts appaiono vuoti: gli assi e
+le etichette ci sono, le barre e le linee no. Gli elementi esistono nel DOM ma hanno altezza nulla,
+perché l'animazione d'ingresso non parte mai — `requestAnimationFrame` non viene eseguito.
+
+**Non è un difetto del codice.** Prima di indagare su dati o configurazione, verificare
+`document.hidden`. Vale per qualsiasi libreria che animi il primo disegno.
+
+
 ## Changelog delle decisioni
 
 | Data | Decisione | Modifica |
@@ -201,3 +279,7 @@ il primo controllo è che il ciclo di animazione stia effettivamente girando.
 | 2026-08-18 | D01-D09 | Versione iniziale, confermata con il committente |
 | 2026-08-18 | D06 | i18next sostituito da vocabolario centralizzato, dipendenza rimossa |
 | 2026-08-18 | D10 | MapLibre bloccato alla 5.24 dopo problemi con la 6 |
+| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui |
+| 2026-08-18 | D11 | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati |
+| 2026-08-18 | D12 | Identità visiva monocromatica, colore riservato allo stato |
+| 2026-08-18 | D13 | Recharts non disegna con `document.hidden`, come già MapLibre |

@@ -1,71 +1,124 @@
-# Step 14 — Libreria di componenti
+# Step 14 — Libreria di componenti e identità visiva
 
-> Stato: **[ ] Da decidere** · Taglia: **M** · Dipende da: una decisione del committente
+> Stato: **[~] In corso** · Taglia: **L** · Decisione presa il 18 agosto 2026
 
-## Il punto
+## Le due decisioni
 
-I componenti di interfaccia sono attualmente scritti a mano in `src/components/ui/`.
-Funzionano e sono leggeri, ma sono anche il pezzo di lavoro meno originale del progetto: il
-valore di Truck Track sta nell'ottimizzazione dei percorsi e nel calcolo dei costi, non
-nell'ennesima implementazione di una finestra di dialogo.
+**Base dei componenti: Radix Primitives dentro i wrapper esistenti.** Non la CLI di shadcn/ui.
+Il perché sta in [D11](00-decisioni-tecniche.md), con i sei motivi verificati sul codice. In breve:
+l'accessibilità di shadcn *è* Radix, e `src/components/ui/` è già il confine giusto — sostituire
+l'interno di `Dialog`, `Tabs` e `Switch` costa **zero call site** su 233.
 
-C'è però un aspetto meno ovvio del semplice risparmio di tempo: **l'accessibilità**. Il
-`Dialog` scritto a mano non intrappola il focus, non lo restituisce all'elemento di
-partenza alla chiusura e non gestisce la navigazione da tastiera in modo completo. Sono
-dettagli invisibili finché qualcuno non usa l'applicazione solo con la tastiera. Le
-librerie serie li risolvono da anni.
+**Identità visiva monocromatica.** Bianco e nero ovunque; il colore resta solo per gli stati.
+Il perché e le due eccezioni dichiarate (traccia della mappa, serie dei grafici) sono in
+[D12](00-decisioni-tecniche.md).
 
-## Valutazione delle opzioni proposte
+Questo documento sostituisce la raccomandazione precedente, che indicava shadcn/ui. Quella
+raccomandazione poggiava sulla premessa che i token colore esistenti si sarebbero riusati senza
+modifiche: alla verifica la premessa è risultata falsa, perché `--accent` significa l'opposto nei
+due sistemi.
 
-### Base dell'interfaccia
+## Cosa è emerso dall'analisi
 
-| Libreria | Modello | Giudizio |
-|---|---|---|
-| **shadcn/ui** | I componenti si copiano dentro il progetto; sotto usa Radix UI + Tailwind | **Consigliata.** È esattamente l'architettura già adottata, ma fatta bene: si ottiene l'accessibilità di Radix mantenendo il controllo totale sul codice. I token colore già definiti si riusano senza modifiche. Nessuna dipendenza da cui dipendere per sempre. |
-| **HeroUI** | Libreria chiusa con sistema di temi proprio | Bella e completa, ma porta con sé il proprio sistema di temi che entrerebbe in conflitto con i token già scritti, pesa di più nel bundle e vincola alle scelte di chi la mantiene. Per un gestionale denso di tabelle e form il controllo vale più della comodità. |
+Numeri misurati sul codice, non stime. Servono a spiegare l'ordine dei lotti.
 
-### Componenti d'effetto
-
-| Libreria | Giudizio |
+| Rilievo | Misura |
 |---|---|
-| **Magic UI** | Da usare con il contagocce. Due o tre pezzi hanno senso: il contatore numerico animato sui riquadri KPI, e poco altro. Il resto è pensato per pagine di presentazione. |
-| **React Bits** | Stessa logica: qualche effetto isolato può servire, ma niente che cambi la sostanza. |
-| **Aceternity UI** | Da evitare in questo progetto. È materiale da sito vetrina: animazioni pesanti, dipendenze da Framer Motion, effetti che in un gestionale usato otto ore al giorno diventano rumore. |
+| Call site che passano da `src/components/ui/` | 233 su 43 file |
+| Costo di sostituire `Dialog`, `Tabs`, `Switch` con Radix | **0 call site** |
+| Chiamate a `.focus()` in tutto `src/` | **0** — nessun focus trap, nessuna restituzione del focus |
+| Occorrenze di `focus-within` | **0** — controlli focalizzabili ma invisibili |
+| `window.confirm` su azioni irreversibili | 5, nessuna con gestione dell'errore |
+| Import di `zod` in `src/` | **0**, pur essendo in `package.json` |
+| Dimensioni tipografiche arbitrarie contro scala nominata | 93 contro 8 |
+| Nomi di file in collisione con shadcn su filesystem case-insensitive | 9 su 21 |
 
-**Il criterio è questo:** in uno strumento di lavoro l'animazione è un costo cognitivo,
-non un valore. Un'animazione si giustifica solo quando comunica qualcosa — un cambio di
-stato, un caricamento, un valore che sale. Tutto il resto stanca.
+Da tastiera, oggi, **cambiare azienda attiva e aggiungere una tappa a un viaggio sono impossibili**,
+non difficili: entrambi i controlli chiudono l'elenco con `onBlur` + `setTimeout` e selezionano con
+`onMouseDown`, quindi Invio non fa nulla e la tabulazione smonta l'elenco.
 
-## Altre proposte, non nell'elenco iniziale
+## Lotti
 
-Queste risolvono problemi che il progetto ha già o avrà a breve:
+Ogni lotto lascia l'applicazione funzionante e viene rilasciato da solo.
 
-| Libreria | Problema che risolve | Priorità |
-|---|---|---|
-| **dnd-kit** | Riordino delle tappe con il trascinamento. Oggi si usano le frecce su/giù, che funzionano ma sono scomode con dieci tappe | alta |
-| **TanStack Table** | Tabelle con ordinamento, filtri e paginazione per la flotta e i report, senza riscrivere la logica ogni volta | alta |
-| **react-hook-form + zod** | Il form del mezzo ha già una trentina di campi e cresce. Insieme a Zod, la validazione si scrive una volta e serve sia il form sia l'importazione dei backup | alta |
-| **Sonner** | Notifiche di conferma ed errore. Oggi si usa `window.confirm`, che blocca ed è brutto | media |
-| **cmdk** | Palette comandi da tastiera: su un gestionale usato quotidianamente fa risparmiare molto tempo | bassa |
-| **Radix Primitives** | Arrivano già con shadcn/ui; da usare direttamente solo per i casi non coperti | — |
+### Lotto 0 — Difetti reali · **[x] fatto**
 
-## Raccomandazione operativa
+Correzioni che nessuna libreria risolve, perché non sono problemi di componente.
 
-1. Adottare **shadcn/ui** e sostituire i componenti scritti a mano uno alla volta, partendo
-   da quelli in cui l'accessibilità conta di più: Dialog, Select, Tooltip, Dropdown.
-2. Aggiungere **react-hook-form + zod** contestualmente al form del mezzo, che è già al
-   limite della gestibilità.
-3. Aggiungere **dnd-kit** quando si mette mano all'editor delle tappe.
-4. Prendere da **Magic UI** solo il contatore numerico per i riquadri KPI.
-5. Non introdurre Aceternity.
+- [x] `Field` avvolgeva in `<label>` anche i gruppi di bottoni: cliccare l'etichetta "Tipologia"
+      cambiava davvero la tipologia del mezzo e riapplicava a cascata i valori tecnici. Stesso
+      difetto su "Colore identificativo". Introdotto `FieldGroup` con `role="group"` e
+      `aria-labelledby`.
+- [x] Il salvataggio del form mezzo restava muto quando l'errore era su una scheda non aperta,
+      perché le schede chiuse vengono smontate. `Tabs` ora è pilotabile dall'esterno e il
+      salvataggio porta l'utente sulla scheda dell'errore.
+- [x] Svuotare la data del viaggio sollevava `RangeError` su una promise senza gestione: il pulsante
+      sembrava semplicemente non funzionare. Guardia sulla data, `try/catch` e messaggio con
+      `role="alert"`.
+- [x] Nelle impostazioni i campi numerici erano legati direttamente al dato salvato, e ogni tasto
+      faceva un giro completo su IndexedDB: scrivendo "0,85" il passaggio intermedio tornava indietro
+      come `0` e il risultato era `85`. Introdotto `NumberInput`, che tiene il testo digitato
+      separato dal valore salvato e accetta la virgola decimale italiana.
+- [x] I controlli che compaiono al passaggio del mouse restavano nell'ordine di tabulazione mentre
+      erano invisibili: aggiunto `group-focus-within`.
+- [x] Quattro `aria-label` mancanti sui filtri di flotta e viaggi.
 
-## Task
+### Lotto 1 — Ripittura monocromatica · **[ ]**
 
-- [ ] Inizializzare shadcn/ui riusando i token colore esistenti
-- [ ] Sostituire Dialog, Select, Tooltip e Dropdown con le versioni accessibili
-- [ ] Verificare che la navigazione da tastiera funzioni su tutti i flussi principali
-- [ ] Migrare il form del mezzo a react-hook-form con validazione Zod
-- [ ] Riordino delle tappe con dnd-kit
-- [ ] Sostituire `window.confirm` con dialoghi di conferma propri e notifiche Sonner
-- [ ] Contatore animato sui riquadri KPI
-- [ ] Verificare che il peso del bundle non peggiori
+- [ ] Rinominare tutti e quattro i token dell'accento (`--accent`, `--accent-fg`, `--accent-hover`,
+      `--accent-soft`) in `--primary`, più i quattro riferimenti CSS grezzi che sfuggono a una
+      ricerca sulle classi: `--ring`, `::selection`, `:focus-visible`
+- [ ] Palette monocromatica in chiaro e in scuro
+- [ ] `success`, `warn`, `danger`, `info` restano, ma solo per gli stati
+- [ ] Logo e marchio in bianco e nero
+- [ ] Traccia della mappa nera con bordo bianco
+- [ ] Grafici su rampa di grigi con etichetta diretta sulla serie
+- [ ] Verificare il contrasto dell'anello di focus, che oggi deriva dall'arancione
+
+### Lotto 2 — Radix sotto i wrapper · **[ ]**
+
+- [ ] `@radix-ui/react-dialog`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-tabs`,
+      `@radix-ui/react-switch`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-radio-group`,
+      `@radix-ui/react-label`, `@radix-ui/react-slot`
+- [ ] `Dialog`, `Tabs`, `Switch`: firma invariata, nessun call site da toccare
+- [ ] `CompanySwitcher` su `DropdownMenu` — è nella barra superiore, quindi su ogni schermata
+- [ ] `StopSearchBox` su un combobox vero: Radix non ne ha uno, serve una libreria headless dedicata
+- [ ] I due gruppi di bottoni su `RadioGroup`
+- [ ] `Field`/`Input`: context interno con `useId`, canale `error` separato da `hint`,
+      `aria-invalid`, `role="alert"`
+- [ ] **Non** migrare `Select`: il nativo è superiore da tastiera e su mobile
+
+### Lotto 3 — Conferme e notifiche · **[ ]**
+
+- [ ] `ConfirmDialog` su `AlertDialog` più notifiche, al posto dei 5 `window.confirm`
+- [ ] Vincolo d'ordine: **dopo** il Lotto 2. Oggi `window.confirm` è nativo e corretto; sostituirlo
+      con il `Dialog` attuale sarebbe una regressione di accessibilità
+
+### Lotto 4 — Form e validazione · **[ ]**
+
+- [ ] `react-hook-form` più `zod` sul **solo** form mezzo: azienda e viaggio non ripagano
+- [ ] Lo stesso schema Zod valida l'import dei backup, che oggi sostituisce tutti i dati senza
+      controllare nulla
+- [ ] Attenzione all'incrocio con la riapplicazione a cascata dei valori predefiniti per tipologia
+
+## Da non fare
+
+Valutate e scartate, con il motivo:
+
+| Proposta | Perché no |
+|---|---|
+| CLI di shadcn/ui | [D11](00-decisioni-tecniche.md): sei motivi, il più concreto è che su macOS sovrascriverebbe `Button.tsx` |
+| TanStack Table | Due sole tabelle vere, di poche decine di righe. Ordinamento e filtro si scrivono in poche righe senza dipendenze |
+| Aceternity UI | Materiale da sito vetrina: in un gestionale usato otto ore al giorno l'animazione è un costo |
+| Contatore animato di Magic UI | Porta con sé `motion`, che tira dentro `framer-motion`: 45 kB compressi per un solo contatore |
+| Palette comandi | Ha senso con decine di comandi. Qui le sezioni sono una manciata |
+| Migrare `Select` a Radix | 9 call site riscritti e 5 valori sentinella, per perdere il selettore nativo |
+
+## Criterio di completamento
+
+- La navigazione da tastiera funziona su tutti i flussi principali: creare un mezzo, creare un
+  viaggio, aggiungere una tappa, cambiare azienda
+- Nessun `window.confirm` residuo
+- L'interfaccia è monocromatica e il colore compare solo dove indica uno stato
+- Il peso del bundle non peggiora rispetto alla misura di partenza: CSS 17,16 kB compressi,
+  chunk principale 210,70 kB, pianificatore 279,91 kB

@@ -34,6 +34,17 @@ leggibile grazie alle icone per tipologia.
 - [x] Duplicazione di un mezzo esistente (una flotta ha spesso mezzi gemelli)
 - [x] Validazione con messaggi chiari e in italiano
 
+### Motorizzazione
+- [ ] Estendere le motorizzazioni con **ibrido** e **ibrido plug-in** (oggi ci sono gasolio,
+      benzina, GPL, metano ed elettrico). Vedi la nota sul plug-in in
+      [08-costi-carburante.md](08-costi-carburante.md): non è un valore in più nell'elenco
+- [ ] **Contrassegno di motorizzazione** su ogni mezzo, leggibile a colpo d'occhio nella griglia
+      flotta, nella scheda del mezzo e ovunque compaia un mezzo scelto (pianificatore, report)
+- [ ] Il contrassegno deve funzionare **senza colore**, perché l'interfaccia è monocromatica
+      ([D12](00-decisioni-tecniche.md)): serve un segno grafico distinguibile per forma, non per
+      tinta, e leggibile a 16 px
+- [ ] Filtro della flotta per motorizzazione, accanto a quelli per tipologia e stato
+
 ### Manutenzione
 - [ ] Registro scadenze per mezzo: revisione, assicurazione, bollo, tagliando
 - [x] Segnalazione visiva delle scadenze imminenti o superate nella griglia flotta

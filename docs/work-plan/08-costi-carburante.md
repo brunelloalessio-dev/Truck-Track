@@ -41,7 +41,26 @@ Trasformare chilometri e ore in euro, con un rendiconto per viaggio e per mezzo.
 Un viaggio di 300 km con un camion da 3,5 km/l e gasolio a 1,75 €/l riporta un costo
 carburante di circa 150 €, e il rendiconto mostra chiaramente da dove viene ogni voce.
 
+### Motorizzazioni ibride e plug-in
+- [ ] Aggiungere **ibrido** e **ibrido plug-in** alle motorizzazioni
+- [ ] Modellare le **due fonti di energia** del plug-in: autonomia elettrica in km, consumo
+      elettrico in kWh/100 km e consumo del motore termico in km/l
+- [ ] Calcolo costi a due tratti: finché la tratta resta dentro l'autonomia elettrica si paga
+      l'energia, oltre si paga il carburante
+- [ ] Emissioni CO₂ coerenti con la ripartizione fra i due tratti
+- [ ] Test dei casi limite: tratta interamente elettrica, tratta interamente termica, e la
+      tratta che attraversa il punto di passaggio
+
 ## Note
 Il prezzo carburante storicizzato è il dettaglio che rende utile la sezione grafici: senza,
 tutti i viaggi passati verrebbero rivalorizzati al prezzo di oggi e i confronti mensili
 perderebbero significato.
+
+**Il plug-in non è un valore in più nell'elenco delle motorizzazioni.** Un mezzo a gasolio si
+descrive con un consumo (`km/l`) e un prezzo (`€/l`); un plug-in ne ha due di ciascuno e un punto
+in cui passa dall'uno all'altro. Il tipo `FuelType` e i campi `consumptionKmPerL` e
+`fuelPrices` del modello dati oggi assumono una sola fonte di energia: aggiungere `plugin` senza
+toccare quella struttura produrrebbe costi sbagliati in silenzio, che è il peggior modo di
+sbagliare per un'applicazione che serve proprio a calcolare i costi. L'ibrido semplice, invece,
+si può rappresentare con un consumo medio unico: è il plug-in a richiedere il modello a due
+tratti, perché è l'unico che si ricarica dalla rete.

@@ -3,7 +3,7 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 18 agosto 2026 · commit `b4957bb`
+**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotto 0 chiuso
 
 ---
 
@@ -20,16 +20,34 @@ L'avanzamento puntuale è in [README.md](README.md), con i contatori accanto a o
 
 ## La prossima cosa da fare, in ordine
 
-1. **Step 14 — [Libreria di componenti](14-libreria-componenti.md).** Decidere la base
-   grafica prima di aggiungere altre schermate. La raccomandazione già scritta nel
-   documento è shadcn/ui, ma la decisione è del committente.
-2. **Scrivere le regole grafiche in `CLAUDE.md`.** Oggi il file contiene solo regole
-   funzionali. Vanno aggiunte le regole visive: scala tipografica, spaziature, densità,
-   uso del colore d'accento, quando è ammessa un'animazione. Senza, ogni nuova schermata
-   riparte da capo.
-3. **Rifare le schermate esistenti sulla nuova base**, prima di costruirne altre.
-4. Solo dopo, riprendere gli step funzionali: 07 (ripartizione automatica tra i mezzi) è
-   quello con più valore rimasto.
+Lo **Step 14** è iniziato e ha cambiato forma rispetto a com'era scritto. Le due decisioni sono
+registrate in [00-decisioni-tecniche.md](00-decisioni-tecniche.md):
+
+- **D11** — la base dei componenti è **Radix diretto dentro i wrapper esistenti**, non la CLI di
+  shadcn/ui. Rivede D06. Sei motivi verificati sul codice, fra cui: l'accessibilità di shadcn *è*
+  Radix, sostituire `Dialog`/`Tabs`/`Switch` costa **zero call site** su 233, e su macOS
+  `shadcn add button` sovrascriverebbe `Button.tsx` perché il filesystem non distingue le maiuscole.
+- **D12** — interfaccia **monocromatica**, colore riservato agli stati. Due eccezioni dichiarate:
+  la traccia della mappa (nera con bordo bianco) e le serie dei grafici (rampa di grigi con
+  etichetta diretta).
+
+Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
+
+1. **[x] Lotto 0 — difetti reali.** Chiuso. Fra questi, uno che cambiava davvero la tipologia del
+   mezzo al solo clic sull'etichetta "Tipologia", e i campi numerici delle impostazioni che
+   rendevano impossibile scrivere "0,85".
+2. **[ ] Lotto 1 — ripittura monocromatica.** Attenzione: la rinomina dell'accento riguarda
+   **quattro** token (`--accent`, `--accent-fg`, `--accent-hover`, `--accent-soft`) più quattro
+   riferimenti CSS grezzi (`--ring`, `::selection`, `:focus-visible`) che non sono classi Tailwind
+   e quindi non compaiono cercando le classi.
+3. **[ ] Lotto 2 — Radix sotto i wrapper.**
+4. **[ ] Lotto 3 — conferme e notifiche**, obbligatoriamente dopo il Lotto 2.
+5. **[ ] Lotto 4 — form e validazione** con react-hook-form e Zod.
+
+Poi vanno scritte le **regole grafiche in `CLAUDE.md`**, che oggi contiene solo regole funzionali.
+
+Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta
+quello con più valore rimasto.
 
 ## Cose da sapere prima di toccare il codice
 
@@ -59,10 +77,14 @@ L'avanzamento puntuale è in [README.md](README.md), con i contatori accanto a o
 5. Le funzioni di ripartizione tra mezzi in `src/services/optimizer.ts` non hanno ancora
    interfaccia.
 6. La gestione delle sedi esiste solo nei dati dimostrativi.
+7. Mancano le motorizzazioni ibrida e ibrida plug-in, e manca un contrassegno che faccia
+   riconoscere la motorizzazione a colpo d'occhio. Il plug-in **non** è un valore in più
+   nell'elenco: ha due fonti di energia, e il modello dati oggi ne assume una sola. Il dettaglio
+   è in [08-costi-carburante.md](08-costi-carburante.md), il contrassegno in
+   [03-company-flotta.md](03-company-flotta.md).
 
 ## Decisioni che aspettano il committente
 
-- **Step 14:** quale libreria di componenti adottare.
 - **Step 13:** se e quando introdurre account e aziende condivise. La valutazione è già
   scritta: non è realizzabile restando in locale, e la strada consigliata è Supabase, ma
   solo dopo aver chiuso gli step 3-8.
