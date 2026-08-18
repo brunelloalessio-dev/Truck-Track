@@ -3,7 +3,7 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotti 0 e 1 chiusi
+**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotti 0, 1 e 2 chiusi
 
 ---
 
@@ -40,8 +40,12 @@ Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
    con i guardrail S4 (colore solo per lo stato), S5 (scala tipografica e spaziature) e S6
    (animazioni). L'accento non esiste più: il token si chiama `--primary` ed è quasi nero sul tema
    chiaro, quasi bianco su quello scuro.
-3. **[ ] Lotto 2 — Radix sotto i wrapper.** È il prossimo.
-4. **[ ] Lotto 3 — conferme e notifiche**, obbligatoriamente dopo il Lotto 2.
+3. **[x] Lotto 2 — Radix sotto i wrapper.** Chiuso, a zero call site modificati su 233. Due
+   trappole incontrate e risolte, entrambe annotate nel codice: Radix non ripristina il focus se
+   non c'è un `Dialog.Trigger`, e un'animazione con `fill-mode: both` impedisce lo smontaggio dei
+   componenti a comparsa. La ricerca indirizzi usa `downshift`, perché Radix non ha una casella
+   combinata.
+4. **[ ] Lotto 3 — conferme e notifiche.** È il prossimo: i 5 `window.confirm` su azioni irreversibili.
 5. **[ ] Lotto 4 — form e validazione** con react-hook-form e Zod.
 
 Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta

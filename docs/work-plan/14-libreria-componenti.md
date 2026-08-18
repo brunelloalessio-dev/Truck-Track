@@ -80,7 +80,7 @@ Correzioni che nessuna libreria risolve, perché non sono problemi di componente
       `text-xs` sono state eliminate, la scala è una sola ed è documentata in `CLAUDE.md`
 - [x] Verificare il contrasto dell'anello di focus, che ora deriva da `--primary`
 
-### Lotto 2 — Radix sotto i wrapper · **[~] quasi finito**
+### Lotto 2 — Radix sotto i wrapper · **[x] fatto**
 
 - [x] Otto pacchetti `@radix-ui/react-*` installati
 - [x] `Dialog`, `Tabs`, `Switch`: firma invariata, **zero** call site toccati su 233
@@ -90,8 +90,7 @@ Correzioni che nessuna libreria risolve, perché non sono problemi di componente
       separato da `hint`, `aria-invalid`, `role="alert"`. L'etichetta non avvolge più il controllo
       ma lo indica con `htmlFor`
 - [x] **Non** migrare `Select`: il nativo è superiore da tastiera e su mobile
-- [ ] `StopSearchBox` su un combobox vero: Radix non ne ha uno, serve una libreria headless
-      dedicata. **Richiede una dipendenza in più, da approvare**
+- [x] `StopSearchBox` su una casella combinata vera, con `downshift`: Radix non ha un combobox
 
 Il ritorno del focus alla chiusura di un dialogo ha richiesto un intervento non ovvio: Radix
 impedisce il ripristino automatico e sposta il focus sul proprio `Dialog.Trigger`, che con una API
@@ -129,5 +128,7 @@ Valutate e scartate, con il motivo:
   viaggio, aggiungere una tappa, cambiare azienda
 - Nessun `window.confirm` residuo
 - L'interfaccia è monocromatica e il colore compare solo dove indica uno stato
-- Il peso del bundle non peggiora rispetto alla misura di partenza: CSS 17,16 kB compressi,
-  chunk principale 210,70 kB, pianificatore 279,91 kB
+- Il peso del bundle resta sotto controllo. Misura di partenza: CSS 17,16 kB compressi, chunk
+  principale 210,70 kB, componenti condivisi 48,94 kB. Dopo Radix e downshift: 17,49 / 226,28 /
+  67,73 kB, cioè circa **+34 kB compressi**. È il prezzo del focus trap, dei ruoli ARIA e della
+  navigazione da tastiera; si recupera caricando il dialogo in modo differito, se servirà

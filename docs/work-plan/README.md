@@ -59,7 +59,7 @@ Taglie: **S** = mezza giornata · **M** = 1-2 giorni · **L** = 3-5 giorni · **
 ### Da decidere
 
 - [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *Google e Apple, codici di invito, aziende condivise*
-- [~] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *Lotti 0 e 1 di 5* · *Radix dentro i wrapper esistenti, interfaccia monocromatica*
+- [~] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *Lotti 0, 1 e 2 di 5* · *Radix dentro i wrapper esistenti, interfaccia monocromatica*
 - [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · *Auto e moto proprie, quale conviene per un dato viaggio*
 - [ ] **Step 16 — [Tablet e schermi piccoli](16-tablet-e-mobile.md)** · L · *Oggi a 375 px la mappa è larga 0 px*
 
@@ -94,10 +94,11 @@ singoli file.
 
 ### Prossima cosa da fare
 
-**Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md), Lotto 2.**
-Il Lotto 0 (difetti reali) e il Lotto 1 (ripittura monocromatica) sono chiusi. Le regole grafiche
-sono ora scritte in [CLAUDE.md](../../CLAUDE.md), con i guardrail S4, S5 e S6. Ora tocca a Radix
-sotto i wrapper, che non cambia nulla a schermo ma chiude i buchi di accessibilità.
+**Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md), Lotto 3.**
+I Lotti 0 (difetti reali), 1 (ripittura monocromatica) e 2 (Radix sotto i wrapper) sono chiusi.
+Le regole grafiche sono ora scritte in [CLAUDE.md](../../CLAUDE.md), con i guardrail S4, S5 e S6.
+Ora tocca alle conferme: i 5 `window.confirm` coprono le azioni più distruttive dell'applicazione
+e nessuna ha una gestione dell'errore.
 
 Le due decisioni prese sono [D11](00-decisioni-tecniche.md) (Radix diretto, **non** la CLI di
 shadcn/ui: rivede D06) e [D12](00-decisioni-tecniche.md) (interfaccia in bianco e nero, colore

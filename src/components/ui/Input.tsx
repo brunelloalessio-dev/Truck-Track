@@ -1,14 +1,18 @@
-import type { InputHTMLAttributes } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 import { cn } from '@/lib/cn'
 import { CONTROL_CLASS } from './controlClass'
 import { useFieldControl } from './fieldContext'
 
+/**
+ * Il tipo include `ref` perché in React 19 è una prop normale: serve a chi deve agganciarsi al
+ * campo dall'esterno, come la libreria che governa la ricerca indirizzi.
+ */
 export function Input({
   className,
   id,
   'aria-describedby': describedBy,
   ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
+}: ComponentPropsWithRef<'input'>) {
   const field = useFieldControl()
   return (
     <input

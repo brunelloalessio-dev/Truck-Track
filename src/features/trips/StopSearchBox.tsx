@@ -1,111 +1,155 @@
 import { useEffect, useRef, useState } from 'react'
+import { useCombobox } from 'downshift'
 import { BookMarked, Loader2, MapPin, Search } from 'lucide-react'
 import { Input } from '@/components/ui'
-import { geocode, type GeoResult } from '@/services/geocoding'
+import { cn } from '@/lib/cn'
+import { geocode } from '@/services/geocoding'
 import type { Place } from '@/entities/types'
+
+export interface StopPick {
+  label: string
+  address: string
+  lng: number
+  lat: number
+  placeId?: string
+}
 
 export interface StopSearchBoxProps {
   apiKey?: string
   places: Place[]
-  onPick: (result: { label: string; address: string; lng: number; lat: number; placeId?: string }) => void
+  onPick: (result: StopPick) => void
 }
 
 /**
  * Ricerca indirizzo con completamento automatico.
- * L'attesa prima di interrogare il servizio e la soglia dei tre caratteri servono a non
- * bruciare quota mentre l'utente sta ancora digitando.
+ *
+ * L'attesa prima di interrogare il servizio e la soglia dei tre caratteri servono a non bruciare
+ * quota mentre l'utente sta ancora digitando.
+ *
+ * La versione precedente sceglieva la voce con `onMouseDown` e chiudeva l'elenco con `onBlur` più
+ * un rinvio: da tastiera **aggiungere una tappa era impossibile**, non scomodo. Invio non attivava
+ * niente perché non esisteva un gestore del click, e tabulare dentro l'elenco lo smontava dopo
+ * 160 ms. Ora il comportamento è quello previsto dal modello ARIA per una casella combinata:
+ * frecce per scorrere, Invio per scegliere, Escape per chiudere, e la voce evidenziata viene
+ * annunciata mentre ci si muove.
  */
 export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<GeoResult[]>([])
+  const [found, setFound] = useState<StopPick[]>([])
   const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(false)
   const requestId = useRef(0)
 
-  const savedMatches = query.trim().length > 0
-    ? places.filter((place) => place.label.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 4)
+  const text = query.trim()
+  const saved: StopPick[] = text
+    ? places
+        .filter((place) => place.label.toLowerCase().includes(text.toLowerCase()))
+        .slice(0, 4)
+        .map((place) => ({
+          label: place.label,
+          address: place.address,
+          lng: place.lng,
+          lat: place.lat,
+          placeId: place.id,
+        }))
     : []
 
+  const items = [...saved, ...found]
+
   useEffect(() => {
-    const text = query.trim()
     if (text.length < 3) {
-      setResults([])
+      setFound([])
       return
     }
     const id = ++requestId.current
     setLoading(true)
     const timer = setTimeout(async () => {
       try {
-        const found = await geocode(text, apiKey)
-        if (id === requestId.current) setResults(found)
+        const results = await geocode(text, apiKey)
+        if (id === requestId.current) setFound(results)
       } catch {
-        if (id === requestId.current) setResults([])
+        if (id === requestId.current) setFound([])
       } finally {
         if (id === requestId.current) setLoading(false)
       }
     }, 550)
     return () => clearTimeout(timer)
-  }, [query, apiKey])
+  }, [text, apiKey])
 
-  const pick = (item: { label: string; address: string; lng: number; lat: number; placeId?: string }) => {
-    onPick(item)
-    setQuery('')
-    setResults([])
-    setOpen(false)
-  }
+  const combobox = useCombobox<StopPick>({
+    items,
+    inputValue: query,
+    itemToString: (item) => item?.label ?? '',
+    onInputValueChange: ({ inputValue }) => setQuery(inputValue ?? ''),
+    onSelectedItemChange: ({ selectedItem }) => {
+      if (!selectedItem) return
+      onPick(selectedItem)
+      setQuery('')
+      setFound([])
+    },
+    // La selezione è tenuta a `null` dall'esterno, non azzerata nel riduttore: azzerandola lì, la
+    // callback riceverebbe `null` e la tappa non verrebbe mai aggiunta. Così invece la scelta
+    // arriva, e subito dopo il campo torna vuoto — quindi scegliere due volte lo stesso luogo
+    // continua a funzionare, invece di essere ignorato perché "non è cambiato nulla".
+    selectedItem: null,
+    stateReducer: (_state, { type, changes }) => {
+      const { ItemClick, InputKeyDownEnter } = useCombobox.stateChangeTypes
+      if (type === ItemClick || type === InputKeyDownEnter) {
+        return { ...changes, inputValue: '', isOpen: false }
+      }
+      return changes
+    },
+  })
+
+  const aperto = combobox.isOpen && items.length > 0
 
   return (
     <div className="relative">
-      <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none" />
+      <Search
+        size={15}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-10"
+      />
       <Input
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value)
-          setOpen(true)
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 160)}
-        placeholder="Cerca un indirizzo o un luogo salvato"
+        {...combobox.getInputProps({ placeholder: 'Cerca un indirizzo o un luogo salvato' })}
         className="pl-9 pr-9"
       />
       {loading && (
-        <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle animate-spin" />
+        <Loader2
+          size={15}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle animate-spin"
+          aria-hidden
+        />
       )}
 
-      {open && (savedMatches.length > 0 || results.length > 0) && (
-        <div className="absolute z-30 left-0 right-0 top-11 rounded-xl border border-border bg-surface shadow-[var(--shadow-lg)] p-1.5 max-h-72 overflow-y-auto animate-in">
-          {savedMatches.map((place) => (
-            <button
-              key={place.id}
-              type="button"
-              onMouseDown={() =>
-                pick({ label: place.label, address: place.address, lng: place.lng, lat: place.lat, placeId: place.id })
-              }
-              className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-surface-3 transition-colors flex items-start gap-2"
+      <ul
+        {...combobox.getMenuProps()}
+        className={cn(
+          'absolute z-30 left-0 right-0 top-11 rounded-xl border border-border bg-surface',
+          'shadow-[var(--shadow-lg)] p-1.5 max-h-72 overflow-y-auto',
+          aperto ? 'animate-in' : 'hidden',
+        )}
+      >
+        {aperto &&
+          items.map((item, index) => (
+            <li
+              key={`${item.placeId ?? 'geo'}-${item.lng}-${item.lat}-${index}`}
+              {...combobox.getItemProps({ item, index })}
+              className={cn(
+                'px-2 py-1.5 rounded-lg transition-colors flex items-start gap-2 cursor-pointer',
+                combobox.highlightedIndex === index && 'bg-surface-3',
+              )}
             >
-              <BookMarked size={13} className="text-primary mt-0.5 shrink-0" />
+              {item.placeId ? (
+                <BookMarked size={13} className="text-primary mt-0.5 shrink-0" />
+              ) : (
+                <MapPin size={13} className="text-subtle mt-0.5 shrink-0" />
+              )}
               <span className="min-w-0">
-                <span className="block text-[15px] truncate">{place.label}</span>
-                <span className="block text-[13px] text-subtle truncate">{place.address}</span>
+                <span className="block text-[15px] truncate">{item.label}</span>
+                <span className="block text-[13px] text-subtle truncate">{item.address}</span>
               </span>
-            </button>
+            </li>
           ))}
-          {results.map((result, index) => (
-            <button
-              key={`${result.lng}-${result.lat}-${index}`}
-              type="button"
-              onMouseDown={() => pick(result)}
-              className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-surface-3 transition-colors flex items-start gap-2"
-            >
-              <MapPin size={13} className="text-subtle mt-0.5 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-[15px] truncate">{result.label}</span>
-                <span className="block text-[13px] text-subtle truncate">{result.address}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      </ul>
     </div>
   )
 }
