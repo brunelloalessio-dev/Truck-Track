@@ -80,18 +80,22 @@ Correzioni che nessuna libreria risolve, perché non sono problemi di componente
       `text-xs` sono state eliminate, la scala è una sola ed è documentata in `CLAUDE.md`
 - [x] Verificare il contrasto dell'anello di focus, che ora deriva da `--primary`
 
-### Lotto 2 — Radix sotto i wrapper · **[ ]**
+### Lotto 2 — Radix sotto i wrapper · **[~] quasi finito**
 
-- [ ] `@radix-ui/react-dialog`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-tabs`,
-      `@radix-ui/react-switch`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-radio-group`,
-      `@radix-ui/react-label`, `@radix-ui/react-slot`
-- [ ] `Dialog`, `Tabs`, `Switch`: firma invariata, nessun call site da toccare
-- [ ] `CompanySwitcher` su `DropdownMenu` — è nella barra superiore, quindi su ogni schermata
-- [ ] `StopSearchBox` su un combobox vero: Radix non ne ha uno, serve una libreria headless dedicata
-- [ ] I due gruppi di bottoni su `RadioGroup`
-- [ ] `Field`/`Input`: context interno con `useId`, canale `error` separato da `hint`,
-      `aria-invalid`, `role="alert"`
-- [ ] **Non** migrare `Select`: il nativo è superiore da tastiera e su mobile
+- [x] Otto pacchetti `@radix-ui/react-*` installati
+- [x] `Dialog`, `Tabs`, `Switch`: firma invariata, **zero** call site toccati su 233
+- [x] `CompanySwitcher` su `DropdownMenu` — è nella barra superiore, quindi su ogni schermata
+- [x] La scelta della tipologia mezzo su `RadioGroup`
+- [x] `Field`/`Input`/`Select`/`Textarea`/`NumberInput`: context interno con `useId`, canale `error`
+      separato da `hint`, `aria-invalid`, `role="alert"`. L'etichetta non avvolge più il controllo
+      ma lo indica con `htmlFor`
+- [x] **Non** migrare `Select`: il nativo è superiore da tastiera e su mobile
+- [ ] `StopSearchBox` su un combobox vero: Radix non ne ha uno, serve una libreria headless
+      dedicata. **Richiede una dipendenza in più, da approvare**
+
+Il ritorno del focus alla chiusura di un dialogo ha richiesto un intervento non ovvio: Radix
+impedisce il ripristino automatico e sposta il focus sul proprio `Dialog.Trigger`, che con una API
+a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
 
 ### Lotto 3 — Conferme e notifiche · **[ ]**
 

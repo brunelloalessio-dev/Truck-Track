@@ -14,7 +14,7 @@ export function VehicleFormIdentity({ form }: { form: VehicleFormState }) {
       </FieldGroup>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Nome" hint={errors.name}>
+        <Field label="Nome" error={errors.name}>
           <Input
             value={draft.name}
             onChange={(event) => set('name', event.target.value)}

@@ -261,16 +261,28 @@ grezzi che non sono classi Tailwind e quindi sfuggono a una ricerca sulle classi
 
 ---
 
-## D13 — Recharts non disegna quando la scheda è considerata nascosta
+## D13 — Niente si muove quando la scheda è considerata nascosta
 
-**Osservazione,** gemella della nota già scritta in D10 per MapLibre.
+**Osservazione di metodo**, estensione della nota già scritta in D10 per MapLibre. Vale ogni volta
+che si verifica l'applicazione in un browser automatico, dove `document.hidden` è `true`.
 
-In un browser automatico con `document.hidden = true`, i grafici Recharts appaiono vuoti: gli assi e
-le etichette ci sono, le barre e le linee no. Gli elementi esistono nel DOM ma hanno altezza nulla,
-perché l'animazione d'ingresso non parte mai — `requestAnimationFrame` non viene eseguito.
+In quella condizione **il browser non esegue `requestAnimationFrame`, non fa avanzare le animazioni
+CSS e non fa avanzare le transizioni CSS.** Tre conseguenze osservate sul campo, tutte scambiate
+inizialmente per difetti del codice:
 
-**Non è un difetto del codice.** Prima di indagare su dati o configurazione, verificare
-`document.hidden`. Vale per qualsiasi libreria che animi il primo disegno.
+1. **I grafici Recharts appaiono vuoti.** Assi ed etichette ci sono, barre e linee no: gli elementi
+   esistono nel DOM ma con altezza nulla, perché l'animazione d'ingresso non parte.
+2. **Le transizioni restano ferme al valore di partenza.** Un campo marcato come non valido continua
+   a mostrare il bordo grigio, perché `transition-colors` è in sospeso e non arriva mai a
+   destinazione. Il valore giusto si legge solo azzerando la transizione.
+3. **Gli elementi a comparsa possono non smontarsi.** Radix attende `animationend` prima di
+   rimuovere un contenuto: se l'animazione non avanza, l'evento non arriva. Questo però è anche un
+   difetto reale quando l'animazione ha `fill-mode: both` e resta applicata da chiusa — vedi la
+   regola in CLAUDE.md.
+
+**Come distinguere un difetto vero da un artefatto:** duplicare l'elemento con `cloneNode` e
+misurare il duplicato. Il clone nasce già al valore finale, senza transizioni in sospeso: se il
+clone è corretto e l'originale no, non c'è nulla da correggere nel codice.
 
 
 ## Changelog delle decisioni
@@ -283,4 +295,4 @@ perché l'animazione d'ingresso non parte mai — `requestAnimationFrame` non vi
 | 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui |
 | 2026-08-18 | D11 | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati |
 | 2026-08-18 | D12 | Identità visiva monocromatica, colore riservato allo stato |
-| 2026-08-18 | D13 | Recharts non disegna con `document.hidden`, come già MapLibre |
+| 2026-08-18 | D13 | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni |

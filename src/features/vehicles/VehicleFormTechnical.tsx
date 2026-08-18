@@ -19,7 +19,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
           <Field label="Largh. (m)">
             <Input type="number" step="0.05" value={draft.widthM} onChange={(e) => set('widthM', Number(e.target.value))} />
           </Field>
-          <Field label="Altezza (m)" hint={errors.heightM}>
+          <Field label="Altezza (m)" error={errors.heightM}>
             <Input type="number" step="0.1" value={draft.heightM} onChange={(e) => set('heightM', Number(e.target.value))} />
           </Field>
           <Field label="Assi">
@@ -34,7 +34,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
           <Field label="Massa compl. (t)">
             <Input type="number" step="0.5" value={draft.grossWeightT} onChange={(e) => set('grossWeightT', Number(e.target.value))} />
           </Field>
-          <Field label="Portata (kg)" hint={errors.capacityKg}>
+          <Field label="Portata (kg)" error={errors.capacityKg}>
             <Input type="number" value={draft.capacityKg} onChange={(e) => set('capacityKg', Number(e.target.value))} />
           </Field>
           <Field label="Volume (m³)">
@@ -53,7 +53,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
               ))}
             </Select>
           </Field>
-          <Field label="Consumo (km/l)" hint={errors.consumptionKmPerL}>
+          <Field label="Consumo (km/l)" error={errors.consumptionKmPerL}>
             <Input type="number" step="0.1" value={draft.consumptionKmPerL} onChange={(e) => set('consumptionKmPerL', Number(e.target.value))} />
           </Field>
           <Field label="Serbatoio (l)">
