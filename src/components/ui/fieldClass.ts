@@ -4,6 +4,6 @@
  * cosa contiene.
  */
 export const FIELD_LABEL_CLASS =
-  'block text-[11px] font-medium text-muted uppercase tracking-wide mb-1.5'
+  'block text-[13px] font-medium text-muted uppercase tracking-wide mb-1.5'
 
-export const FIELD_HINT_CLASS = 'block text-[11px] text-subtle mt-1'
+export const FIELD_HINT_CLASS = 'block text-[13px] text-subtle mt-1'

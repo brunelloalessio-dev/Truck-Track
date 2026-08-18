@@ -30,17 +30,17 @@ export function UpcomingTrips({ summaries }: { summaries: TripSummary[] }) {
           to={`/trips/${summary.trip.id}`}
           className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2 transition-colors group"
         >
-          <span className="text-[11px] text-subtle tnum w-16 shrink-0">
+          <span className="text-[13px] text-subtle tnum w-16 shrink-0">
             {dateShort(summary.trip.date)}
           </span>
-          <span className="text-[13px] truncate flex-1">{summary.trip.name}</span>
+          <span className="text-[15px] truncate flex-1">{summary.trip.name}</span>
           <Badge tone={TRIP_STATUS_TONE[summary.trip.status]}>
             {TRIP_STATUS_LABELS[summary.trip.status]}
           </Badge>
-          <span className="text-[11px] text-muted tnum hidden sm:block w-16 text-right">
+          <span className="text-[13px] text-muted tnum hidden sm:block w-16 text-right">
             {km(summary.distanceM, 0)}
           </span>
-          <span className="text-[12px] tnum font-medium w-16 text-right">
+          <span className="text-[14px] tnum font-medium w-16 text-right">
             {euro(summary.cost.total, true)}
           </span>
           <ChevronRight size={14} className="text-subtle group-hover:text-fg transition-colors" />

@@ -249,9 +249,10 @@ il colore informativo. Riservandolo agli stati, quando qualcosa diventa rosso lo
 - **La traccia sulla mappa** è nera con bordo bianco. Le tile OSM sono beige, grigie e verdi: una
   linea puramente nera o puramente bianca vi sparisce dentro. Il doppio tratto è la soluzione
   cartografica classica e resta monocromatica.
-- **Le serie dei grafici** usano una rampa di grigi fino a quattro serie, con **etichetta diretta
-  sulla serie**. Oltre le quattro, o senza etichetta diretta, la sola legenda non basta a
-  distinguerle.
+- **Le serie dei grafici** usano una rampa di grigi fino a quattro serie, con il **campione di
+  grigio attaccato al proprio nome**. Oltre le quattro i grigi non si distinguono più; e una legenda
+  staccata dal grafico costringerebbe l'occhio a trasportare una tonalità da una parte all'altra
+  della schermata, che è esattamente ciò che in monocromatico non funziona.
 
 **Conseguenza:** il token `--accent` del progetto (l'arancione d'azione) diventa `--primary`, insieme
 a `--accent-fg`, `--accent-hover` e `--accent-soft`. Vanno aggiornati anche quattro riferimenti CSS

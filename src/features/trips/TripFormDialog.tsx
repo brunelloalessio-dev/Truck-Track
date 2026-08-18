@@ -115,7 +115,7 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
         <Switch checked={returnToDepot} onChange={setReturnToDepot} label="Ritorno alla sede a fine giro" />
 
         {error && (
-          <p role="alert" className="text-[12px] text-danger">
+          <p role="alert" className="text-[14px] text-danger">
             {error}
           </p>
         )}

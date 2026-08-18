@@ -46,28 +46,28 @@ export function ApiCacheCard() {
       <CardBody>
         <div className="grid grid-cols-3 gap-3 mb-4">
           <div className="rounded-xl border border-border bg-surface-2 p-3">
-            <p className="text-[11px] uppercase tracking-wide text-subtle">Chiamate oggi</p>
-            <p className="text-[22px] font-semibold tnum mt-1">{callsToday}</p>
+            <p className="text-[13px] uppercase tracking-wide text-subtle">Chiamate oggi</p>
+            <p className="text-[24px] font-semibold tnum mt-1">{callsToday}</p>
           </div>
           <div className="rounded-xl border border-border bg-surface-2 p-3">
-            <p className="text-[11px] uppercase tracking-wide text-subtle">Servite da cache</p>
-            <p className="text-[22px] font-semibold tnum mt-1 text-success">{hitsToday}</p>
+            <p className="text-[13px] uppercase tracking-wide text-subtle">Servite da cache</p>
+            <p className="text-[24px] font-semibold tnum mt-1 text-success">{hitsToday}</p>
           </div>
           <div className="rounded-xl border border-border bg-surface-2 p-3">
-            <p className="text-[11px] uppercase tracking-wide text-subtle">Voci memorizzate</p>
-            <p className="text-[22px] font-semibold tnum mt-1">{num(stats.entries)}</p>
+            <p className="text-[13px] uppercase tracking-wide text-subtle">Voci memorizzate</p>
+            <p className="text-[24px] font-semibold tnum mt-1">{num(stats.entries)}</p>
           </div>
         </div>
 
         <div className="space-y-1.5">
           {Object.entries(stats.byKind).map(([kind, count]) => (
-            <div key={kind} className="flex items-center justify-between text-[12px]">
+            <div key={kind} className="flex items-center justify-between text-[14px]">
               <span className="text-muted">{KIND_LABELS[kind] ?? kind}</span>
               <span className="tnum">{count} voci</span>
             </div>
           ))}
           {stats.entries === 0 && (
-            <p className="text-[12px] text-subtle">
+            <p className="text-[14px] text-subtle">
               Nessuna risposta ancora memorizzata. La cache si popola al primo utilizzo.
             </p>
           )}

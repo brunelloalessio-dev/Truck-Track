@@ -22,12 +22,12 @@ export function VehicleTypePicker({ value, onChange }: VehicleTypePickerProps) {
             className={cn(
               'flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition-colors',
               selected
-                ? 'border-accent bg-accent-soft text-accent'
+                ? 'border-primary bg-primary-soft text-primary'
                 : 'border-border bg-surface-2 text-muted hover:border-border-strong hover:text-fg',
             )}
           >
             <type.Icon size={26} />
-            <span className="text-[10.5px] font-medium leading-tight text-center">{type.short}</span>
+            <span className="text-[12px] font-medium leading-tight text-center">{type.short}</span>
           </button>
         )
       })}

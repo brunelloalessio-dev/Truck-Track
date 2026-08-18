@@ -59,12 +59,12 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
     <div className="grid gap-4 md:grid-cols-2">
       {groups.map((group) => (
         <div key={group.title} className="rounded-xl border border-border bg-surface p-4">
-          <p className="text-[11px] uppercase tracking-wide text-subtle font-medium mb-3">
+          <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-3">
             {group.title}
           </p>
           <dl className="space-y-2">
             {group.rows.map((row) => (
-              <div key={row.label} className="flex items-baseline justify-between gap-3 text-[13px]">
+              <div key={row.label} className="flex items-baseline justify-between gap-3 text-[15px]">
                 <dt className="text-muted">{row.label}</dt>
                 <dd className="text-fg font-medium tnum text-right">{row.value}</dd>
               </div>

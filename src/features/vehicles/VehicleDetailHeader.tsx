@@ -30,16 +30,16 @@ export function VehicleDetailHeader({
             <ArrowLeft size={16} />
           </Button>
         </Link>
-        <div className="h-14 w-14 rounded-2xl bg-accent-soft text-accent grid place-items-center shrink-0">
+        <div className="h-14 w-14 rounded-2xl bg-primary-soft text-primary grid place-items-center shrink-0">
           <VehicleTypeIcon typeId={vehicle.typeId} size={30} />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[22px] font-semibold tracking-tight leading-tight">{vehicle.name}</h1>
+            <h1 className="text-[24px] font-semibold tracking-tight leading-tight">{vehicle.name}</h1>
             <Badge tone={STATUS_TONE[vehicle.status]}>{VEHICLE_STATUS_LABELS[vehicle.status]}</Badge>
             <Badge>{type.short}</Badge>
           </div>
-          <p className="text-[13px] text-muted mt-1">
+          <p className="text-[15px] text-muted mt-1">
             {[vehicle.brand, vehicle.model, vehicle.year].filter(Boolean).join(' · ')}
             {vehicle.plate && <span className="font-mono tracking-wider ml-2">{vehicle.plate}</span>}
           </p>

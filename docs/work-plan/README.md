@@ -59,7 +59,7 @@ Taglie: **S** = mezza giornata · **M** = 1-2 giorni · **L** = 3-5 giorni · **
 ### Da decidere
 
 - [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *Google e Apple, codici di invito, aziende condivise*
-- [~] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *Lotto 0 di 5* · *Radix dentro i wrapper esistenti, interfaccia monocromatica*
+- [~] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *Lotti 0 e 1 di 5* · *Radix dentro i wrapper esistenti, interfaccia monocromatica*
 
 ---
 
@@ -92,9 +92,10 @@ singoli file.
 
 ### Prossima cosa da fare
 
-**Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md), Lotto 1.**
-Il Lotto 0 è chiuso: erano difetti reali, fra cui uno che cambiava la motorizzazione del mezzo
-al solo clic sull'etichetta. Ora tocca alla ripittura monocromatica, poi a Radix sotto i wrapper.
+**Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md), Lotto 2.**
+Il Lotto 0 (difetti reali) e il Lotto 1 (ripittura monocromatica) sono chiusi. Le regole grafiche
+sono ora scritte in [CLAUDE.md](../../CLAUDE.md), con i guardrail S4, S5 e S6. Ora tocca a Radix
+sotto i wrapper, che non cambia nulla a schermo ma chiude i buchi di accessibilità.
 
 Le due decisioni prese sono [D11](00-decisioni-tecniche.md) (Radix diretto, **non** la CLI di
 shadcn/ui: rivede D06) e [D12](00-decisioni-tecniche.md) (interfaccia in bianco e nero, colore

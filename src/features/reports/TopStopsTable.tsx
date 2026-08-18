@@ -15,14 +15,14 @@ export function TopStopsTable({ rows }: { rows: StopFrequency[] }) {
         <div key={row.label} className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[13px] truncate">{row.label}</span>
-              <span className="text-[11px] text-subtle tnum shrink-0">
+              <span className="text-[15px] truncate">{row.label}</span>
+              <span className="text-[13px] text-subtle tnum shrink-0">
                 {row.visite} visite · {euro(row.costo, true)}
               </span>
             </div>
             <div className="h-1.5 rounded-full bg-surface-3 mt-1.5 overflow-hidden">
               <div
-                className="h-full rounded-full bg-accent transition-all"
+                className="h-full rounded-full bg-primary transition-all"
                 style={{ width: `${(row.visite / max) * 100}%` }}
               />
             </div>

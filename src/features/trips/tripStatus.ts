@@ -4,7 +4,7 @@ import type { TripStatus } from '@/entities/types'
 export const TRIP_STATUS_TONE: Record<TripStatus, BadgeTone> = {
   draft: 'neutral',
   planned: 'info',
-  running: 'accent',
+  running: 'primary',
   done: 'success',
   cancelled: 'danger',
 }

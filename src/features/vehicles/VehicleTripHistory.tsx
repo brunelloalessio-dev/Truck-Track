@@ -10,9 +10,9 @@ export function VehicleTripHistory({ history }: { history: VehicleStats['history
 
   return (
     <div className="rounded-xl border border-border bg-surface overflow-hidden">
-      <table className="w-full text-[13px]">
+      <table className="w-full text-[15px]">
         <thead>
-          <tr className="text-left text-[11px] uppercase tracking-wide text-subtle border-b border-border">
+          <tr className="text-left text-[13px] uppercase tracking-wide text-subtle border-b border-border">
             <th className="font-medium px-4 py-2.5">Data</th>
             <th className="font-medium px-4 py-2.5">Viaggio</th>
             <th className="font-medium px-4 py-2.5 text-right">Distanza</th>
@@ -24,7 +24,7 @@ export function VehicleTripHistory({ history }: { history: VehicleStats['history
             <tr key={row.tripId} className="border-b border-border last:border-0 hover:bg-surface-2 transition-colors">
               <td className="px-4 py-2.5 text-muted whitespace-nowrap">{dateShort(row.date)}</td>
               <td className="px-4 py-2.5">
-                <Link to={`/trips/${row.tripId}`} className="text-fg hover:text-accent transition-colors">
+                <Link to={`/trips/${row.tripId}`} className="text-fg hover:text-primary transition-colors">
                   {row.name}
                 </Link>
               </td>

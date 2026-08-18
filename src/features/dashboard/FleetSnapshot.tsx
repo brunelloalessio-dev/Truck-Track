@@ -23,10 +23,10 @@ export function FleetSnapshot({ vehicles }: { vehicles: Vehicle[] }) {
           to="/fleet"
           className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-2 px-2.5 py-2 hover:border-border-strong transition-colors"
         >
-          <VehicleTypeIcon typeId={type.id} size={22} className="text-accent shrink-0" />
+          <VehicleTypeIcon typeId={type.id} size={22} className="text-primary shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-medium truncate">{type.short}</span>
-            <span className="block text-[11px] text-subtle">{count} in flotta</span>
+            <span className="block text-[14px] font-medium truncate">{type.short}</span>
+            <span className="block text-[13px] text-subtle">{count} in flotta</span>
           </span>
         </Link>
       ))}

@@ -3,7 +3,7 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotto 0 chiuso
+**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotti 0 e 1 chiusi
 
 ---
 
@@ -36,15 +36,13 @@ Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
 1. **[x] Lotto 0 — difetti reali.** Chiuso. Fra questi, uno che cambiava davvero la tipologia del
    mezzo al solo clic sull'etichetta "Tipologia", e i campi numerici delle impostazioni che
    rendevano impossibile scrivere "0,85".
-2. **[ ] Lotto 1 — ripittura monocromatica.** Attenzione: la rinomina dell'accento riguarda
-   **quattro** token (`--accent`, `--accent-fg`, `--accent-hover`, `--accent-soft`) più quattro
-   riferimenti CSS grezzi (`--ring`, `::selection`, `:focus-visible`) che non sono classi Tailwind
-   e quindi non compaiono cercando le classi.
-3. **[ ] Lotto 2 — Radix sotto i wrapper.**
+2. **[x] Lotto 1 — ripittura monocromatica.** Chiuso. Le regole grafiche sono ora in `CLAUDE.md`,
+   con i guardrail S4 (colore solo per lo stato), S5 (scala tipografica e spaziature) e S6
+   (animazioni). L'accento non esiste più: il token si chiama `--primary` ed è quasi nero sul tema
+   chiaro, quasi bianco su quello scuro.
+3. **[ ] Lotto 2 — Radix sotto i wrapper.** È il prossimo.
 4. **[ ] Lotto 3 — conferme e notifiche**, obbligatoriamente dopo il Lotto 2.
 5. **[ ] Lotto 4 — form e validazione** con react-hook-form e Zod.
-
-Poi vanno scritte le **regole grafiche in `CLAUDE.md`**, che oggi contiene solo regole funzionali.
 
 Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta
 quello con più valore rimasto.
@@ -77,7 +75,10 @@ quello con più valore rimasto.
 5. Le funzioni di ripartizione tra mezzi in `src/services/optimizer.ts` non hanno ancora
    interfaccia.
 6. La gestione delle sedi esiste solo nei dati dimostrativi.
-7. Mancano le motorizzazioni ibrida e ibrida plug-in, e manca un contrassegno che faccia
+7. Il campo `color` di `Company` è rimasto nel modello dati ma non ha più né interfaccia né
+   effetto: la tessera dell'azienda è monocromatica. Va rimosso dal tipo, dal seed e dai backup,
+   oppure riusato per qualcos'altro.
+8. Mancano le motorizzazioni ibrida e ibrida plug-in, e manca un contrassegno che faccia
    riconoscere la motorizzazione a colpo d'occhio. Il plug-in **non** è un valore in più
    nell'elenco: ha due fonti di energia, e il modello dati oggi ne assume una sola. Il dettaglio
    è in [08-costi-carburante.md](08-costi-carburante.md), il contrassegno in

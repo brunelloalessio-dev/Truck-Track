@@ -17,24 +17,24 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
     <Link to={`/fleet/${vehicle.id}`} className="block group">
       <Card className="p-4 h-full transition-all duration-150 group-hover:border-border-strong group-hover:shadow-[var(--shadow-md)]">
         <div className="flex items-start gap-3">
-          <div className="h-11 w-11 rounded-xl bg-accent-soft text-accent grid place-items-center shrink-0">
+          <div className="h-11 w-11 rounded-xl bg-primary-soft text-primary grid place-items-center shrink-0">
             <VehicleTypeIcon typeId={vehicle.typeId} size={24} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold truncate">{vehicle.name}</h3>
+              <h3 className="text-[16px] font-semibold truncate">{vehicle.name}</h3>
               <Badge tone={STATUS_TONE[vehicle.status]}>{VEHICLE_STATUS_LABELS[vehicle.status]}</Badge>
             </div>
-            <p className="text-[12px] text-muted truncate mt-0.5">
+            <p className="text-[14px] text-muted truncate mt-0.5">
               {vehicle.brand} {vehicle.model}
             </p>
-            <p className="text-[11px] font-mono text-subtle tracking-wider mt-1">
+            <p className="text-[13px] font-mono text-subtle tracking-wider mt-1">
               {vehicle.plate || 'targa non inserita'}
             </p>
           </div>
         </div>
 
-        <div className="mt-3.5 pt-3 border-t border-border grid grid-cols-3 gap-2 text-[11px]">
+        <div className="mt-3.5 pt-3 border-t border-border grid grid-cols-3 gap-2 text-[13px]">
           <div>
             <span className="flex items-center gap-1 text-subtle">
               <Package size={11} /> Portata

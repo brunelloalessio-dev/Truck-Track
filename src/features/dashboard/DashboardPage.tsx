@@ -39,7 +39,7 @@ export function DashboardPage() {
             title="Andamento dei costi"
             subtitle="Ripartiti per voce, ultimi otto mesi"
             action={
-              <Link to="/reports" className="text-[12px] text-accent hover:underline">
+              <Link to="/reports" className="text-[14px] text-primary hover:underline">
                 Vedi i report
               </Link>
             }

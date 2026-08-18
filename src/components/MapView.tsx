@@ -8,6 +8,7 @@ import {
   type MapMouseEvent,
 } from 'maplibre-gl'
 import { boundsOf, type LngLat } from '@/lib/geo'
+import { MAP_PALETTE } from './mapPalette'
 
 const STYLES = {
   dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -21,13 +22,11 @@ export interface MapMarker {
   /** Etichetta mostrata dentro il segnaposto: numero della tappa o icona del deposito. */
   badge: string
   label: string
-  color?: string
   kind: 'depot' | 'stop'
 }
 
 export interface MapRouteLine {
   id: string
-  color: string
   coordinates: LngLat[]
   dashed?: boolean
 }
@@ -122,6 +121,8 @@ export function MapView({
     const instance = map.current
     if (!instance) return
 
+    const palette = MAP_PALETTE[theme]
+
     const draw = () => {
       const style = instance.getStyle()
       for (const layer of style?.layers ?? []) {
@@ -146,12 +147,13 @@ export function MapView({
             geometry: { type: 'LineString', coordinates: route.coordinates },
           },
         })
+        // Il bordo va disegnato per primo: è sotto, ed è ciò che stacca il percorso dalle tile.
         instance.addLayer({
-          id: `${sourceId}-halo`,
+          id: `${sourceId}-casing`,
           type: 'line',
           source: sourceId,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': route.color, 'line-width': 9, 'line-opacity': 0.18 },
+          paint: { 'line-color': palette.casing, 'line-width': 7.5, 'line-opacity': 0.95 },
         })
         instance.addLayer({
           id: `${sourceId}-line`,
@@ -159,7 +161,7 @@ export function MapView({
           source: sourceId,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': route.color,
+            'line-color': palette.line,
             'line-width': 3.4,
             ...(route.dashed ? { 'line-dasharray': [1.6, 1.4] } : {}),
           },
@@ -171,13 +173,14 @@ export function MapView({
     // percorsi vanno ridisegnati con i dati aggiornati, non con quelli catturati prima.
     drawRoutes.current = draw
     if (styleReady.current) draw()
-  }, [routes])
+  }, [routes, theme])
 
   // Segnaposti
   useEffect(() => {
     const instance = map.current
     if (!instance) return
 
+    const palette = MAP_PALETTE[theme]
     for (const marker of markerRefs.current) marker.remove()
     markerRefs.current = []
 
@@ -186,14 +189,14 @@ export function MapView({
       element.type = 'button'
       element.title = item.label
       const selected = selectedId === item.id
-      const color = item.color ?? (item.kind === 'depot' ? '#5aa9ff' : '#ff8a1f')
+      const isDepot = item.kind === 'depot'
       element.style.cssText = `
-        width:${item.kind === 'depot' ? 30 : 26}px;height:${item.kind === 'depot' ? 30 : 26}px;
-        border-radius:${item.kind === 'depot' ? '9px' : '50%'};
-        background:${color};color:#0b0f14;
-        font:600 ${item.kind === 'depot' ? 13 : 12}px/1 system-ui,sans-serif;
+        width:${isDepot ? 30 : 26}px;height:${isDepot ? 30 : 26}px;
+        border-radius:${isDepot ? '9px' : '50%'};
+        background:${palette.markerBg};color:${palette.markerFg};
+        font:600 ${isDepot ? 15 : 14}px/1 system-ui,sans-serif;
         display:grid;place-items:center;cursor:pointer;
-        border:2px solid ${selected ? '#fff' : 'rgba(255,255,255,.75)'};
+        border:${selected ? 3 : 2}px solid ${palette.markerBorder};
         box-shadow:0 2px 10px rgba(0,0,0,.45);
         transform:scale(${selected ? 1.18 : 1});transition:transform .15s ease;
       `
@@ -208,7 +211,7 @@ export function MapView({
         .addTo(instance)
       markerRefs.current.push(marker)
     }
-  }, [markers, selectedId, onSelect])
+  }, [markers, selectedId, onSelect, theme])
 
   // Inquadratura automatica sui contenuti
   useEffect(() => {

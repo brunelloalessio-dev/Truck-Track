@@ -69,9 +69,9 @@ export function DataManagementCard() {
           />
         </div>
 
-        {message && <p className="text-[12px] text-success">{message}</p>}
+        {message && <p className="text-[14px] text-success">{message}</p>}
         {error && (
-          <p className="flex items-center gap-1.5 text-[12px] text-danger">
+          <p className="flex items-center gap-1.5 text-[14px] text-danger">
             <AlertTriangle size={13} /> {error}
           </p>
         )}

@@ -63,8 +63,8 @@ export function Dialog({
       >
         <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3 border-b border-border shrink-0">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
-            {description && <p className="text-[13px] text-muted mt-0.5">{description}</p>}
+            <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
+            {description && <p className="text-[15px] text-muted mt-0.5">{description}</p>}
           </div>
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Chiudi">
             <X size={16} />

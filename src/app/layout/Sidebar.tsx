@@ -45,7 +45,7 @@ export function Sidebar() {
           aria-label={collapsed ? 'Espandi il menu' : 'Riduci il menu'}
         >
           {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-          {!collapsed && <span className="text-[13px]">Riduci</span>}
+          {!collapsed && <span className="text-[15px]">Riduci</span>}
         </button>
       </div>
     </aside>

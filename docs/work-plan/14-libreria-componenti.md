@@ -63,17 +63,22 @@ Correzioni che nessuna libreria risolve, perché non sono problemi di componente
       erano invisibili: aggiunto `group-focus-within`.
 - [x] Quattro `aria-label` mancanti sui filtri di flotta e viaggi.
 
-### Lotto 1 — Ripittura monocromatica · **[ ]**
+### Lotto 1 — Ripittura monocromatica · **[x] fatto**
 
-- [ ] Rinominare tutti e quattro i token dell'accento (`--accent`, `--accent-fg`, `--accent-hover`,
+- [x] Rinominare tutti e quattro i token dell'accento (`--accent`, `--accent-fg`, `--accent-hover`,
       `--accent-soft`) in `--primary`, più i quattro riferimenti CSS grezzi che sfuggono a una
       ricerca sulle classi: `--ring`, `::selection`, `:focus-visible`
-- [ ] Palette monocromatica in chiaro e in scuro
-- [ ] `success`, `warn`, `danger`, `info` restano, ma solo per gli stati
-- [ ] Logo e marchio in bianco e nero
-- [ ] Traccia della mappa nera con bordo bianco
-- [ ] Grafici su rampa di grigi con etichetta diretta sulla serie
-- [ ] Verificare il contrasto dell'anello di focus, che oggi deriva dall'arancione
+- [x] Palette monocromatica in chiaro e in scuro
+- [x] `success`, `warn`, `danger`, `info` restano, ma solo per gli stati
+- [x] Logo e marchio in bianco e nero: il segno è ritagliato con una maschera, prende `currentColor` e si inverte da sé fra i due temi
+- [x] Traccia della mappa scura con bordo chiaro, e l'opposto nel tema scuro
+- [x] Grafici su rampa di grigi, con il campione attaccato al nome della serie
+- [x] Tessera dell'azienda in bianco e nero: identifica l'iniziale, non più una tinta. Il selettore
+      di colore è stato tolto perché non aveva più alcun effetto
+- [x] Favicon rifatta in bianco e nero, con le due varianti per il tema del sistema operativo
+- [x] Scala tipografica alzata di 2 px su tutta l'applicazione; le classi nominate `text-sm` e
+      `text-xs` sono state eliminate, la scala è una sola ed è documentata in `CLAUDE.md`
+- [x] Verificare il contrasto dell'anello di focus, che ora deriva da `--primary`
 
 ### Lotto 2 — Radix sotto i wrapper · **[ ]**
 

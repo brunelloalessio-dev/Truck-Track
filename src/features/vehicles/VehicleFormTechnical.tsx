@@ -9,7 +9,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-[11px] uppercase tracking-wide text-subtle font-medium mb-2">
+        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
           Ingombri — usati per evitare strade non percorribili
         </p>
         <div className="grid grid-cols-4 gap-3">
@@ -29,7 +29,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
       </div>
 
       <div>
-        <p className="text-[11px] uppercase tracking-wide text-subtle font-medium mb-2">Pesi e capacità</p>
+        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">Pesi e capacità</p>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Massa compl. (t)">
             <Input type="number" step="0.5" value={draft.grossWeightT} onChange={(e) => set('grossWeightT', Number(e.target.value))} />
@@ -44,7 +44,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormState }) {
       </div>
 
       <div>
-        <p className="text-[11px] uppercase tracking-wide text-subtle font-medium mb-2">Alimentazione</p>
+        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">Alimentazione</p>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Carburante">
             <Select value={draft.fuelType} onChange={(e) => set('fuelType', e.target.value as FuelType)}>

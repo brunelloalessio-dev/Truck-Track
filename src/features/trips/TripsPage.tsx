@@ -74,7 +74,7 @@ export function TripsPage() {
         </div>
       ) : (
         <Card className="flex-1 overflow-hidden">
-          <div className="flex items-center gap-4 px-4 py-2 border-b border-border text-[11px] uppercase tracking-wide text-subtle font-medium">
+          <div className="flex items-center gap-4 px-4 py-2 border-b border-border text-[13px] uppercase tracking-wide text-subtle font-medium">
             <span className="w-20">Data</span>
             <span className="flex-1">Viaggio</span>
             <span className="hidden sm:block w-24 text-right">Distanza</span>

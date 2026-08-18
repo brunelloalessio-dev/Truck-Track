@@ -24,7 +24,7 @@ export function VehicleKpiRow({ stats }: { stats: VehicleStats }) {
         value={euro(stats.totalCost, true)}
         hint={`${euro(stats.costThisMonth, true)} questo mese`}
         icon={<Euro size={15} />}
-        tone="accent"
+        tone="primary"
       />
       <Stat
         label="Costo al km"

@@ -15,8 +15,8 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
           {icon}
         </div>
       )}
-      <p className="text-sm font-medium text-fg">{title}</p>
-      {description && <p className="text-[13px] text-muted mt-1 max-w-sm">{description}</p>}
+      <p className="text-[16px] font-medium text-fg">{title}</p>
+      {description && <p className="text-[15px] text-muted mt-1 max-w-sm">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )

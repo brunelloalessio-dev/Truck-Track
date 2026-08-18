@@ -12,9 +12,9 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
   }
 
   return (
-    <table className="w-full text-[13px]">
+    <table className="w-full text-[15px]">
       <thead>
-        <tr className="text-left text-[11px] uppercase tracking-wide text-subtle border-b border-border">
+        <tr className="text-left text-[13px] uppercase tracking-wide text-subtle border-b border-border">
           <th className="font-medium py-2">Mezzo</th>
           <th className="font-medium py-2 text-right">Viaggi</th>
           <th className="font-medium py-2 text-right">Distanza</th>
@@ -26,7 +26,7 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
         {active.map((row) => (
           <tr key={row.vehicle.id} className="border-b border-border last:border-0">
             <td className="py-2.5">
-              <Link to={`/fleet/${row.vehicle.id}`} className="flex items-center gap-2 hover:text-accent transition-colors">
+              <Link to={`/fleet/${row.vehicle.id}`} className="flex items-center gap-2 hover:text-primary transition-colors">
                 <VehicleTypeIcon typeId={row.vehicle.typeId} size={17} className="text-subtle" />
                 <span className="truncate">{row.vehicle.name}</span>
               </Link>

@@ -32,7 +32,7 @@ export function ReportsPage() {
       <PageHeader title="Report" subtitle="Andamento degli ultimi otto mesi" />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 mb-5">
-        <Stat label="Costo totale" value={euro(data.totals.cost, true)} icon={<Euro size={15} />} tone="accent" />
+        <Stat label="Costo totale" value={euro(data.totals.cost, true)} icon={<Euro size={15} />} tone="primary" />
         <Stat
           label="Ultimo mese"
           value={euro(data.monthly.at(-1)?.costo ?? 0, true)}

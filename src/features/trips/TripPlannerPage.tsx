@@ -28,7 +28,7 @@ export function TripPlannerPage() {
     if (depot) {
       items.push({
         id: depot.id, lng: depot.lng, lat: depot.lat, badge: '⌂',
-        label: depot.name, kind: 'depot', color: '#5aa9ff',
+        label: depot.name, kind: 'depot',
       })
     }
     stops.forEach((stop, index) => {
@@ -44,7 +44,6 @@ export function TripPlannerPage() {
     if (!route || route.geometry.length < 2) return []
     return [{
       id: route.id,
-      color: '#ff8a1f',
       coordinates: route.geometry,
       dashed: route.provider === 'estimate',
     }]
@@ -127,7 +126,7 @@ export function TripPlannerPage() {
           />
 
           {planner.error && (
-            <p className="px-3 pb-2 text-[11px] text-danger">{planner.error}</p>
+            <p className="px-3 pb-2 text-[13px] text-danger">{planner.error}</p>
           )}
 
           <TripSummaryPanel cost={cost} provider={route?.provider} isStale={planner.isStale} />

@@ -13,13 +13,13 @@ export function PlaceRow({ place }: { place: Place }) {
     <div className="group flex items-center gap-3 px-4 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors">
       <MapPin size={15} className="text-subtle shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium truncate">{place.label}</p>
-        <p className="text-[11px] text-subtle truncate">{place.address}</p>
+        <p className="text-[15px] font-medium truncate">{place.label}</p>
+        <p className="text-[13px] text-subtle truncate">{place.address}</p>
       </div>
-      <span className="text-[11px] text-muted tnum hidden sm:block">
+      <span className="text-[13px] text-muted tnum hidden sm:block">
         {place.defaultServiceMinutes} min di sosta
       </span>
-      <span className="text-[11px] text-subtle tnum hidden md:block font-mono">
+      <span className="text-[13px] text-subtle tnum hidden md:block font-mono">
         {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
       </span>
       <Button

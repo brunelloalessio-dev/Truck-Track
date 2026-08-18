@@ -19,7 +19,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
         onClick={() => onChange(!checked)}
         className={cn(
           'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-          checked ? 'bg-accent' : 'bg-border-strong',
+          checked ? 'bg-primary' : 'bg-border-strong',
         )}
       >
         <span
@@ -29,7 +29,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
           )}
         />
       </button>
-      <label htmlFor={id} className="text-sm text-fg cursor-pointer select-none">
+      <label htmlFor={id} className="text-[16px] text-fg cursor-pointer select-none">
         {label}
       </label>
     </div>

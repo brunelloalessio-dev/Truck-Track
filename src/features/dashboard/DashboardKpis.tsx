@@ -23,7 +23,7 @@ export function DashboardKpis({ data, fleetSize, activeVehicles }: DashboardKpis
             : 'Nessun confronto disponibile'
         }
         icon={<Euro size={15} />}
-        tone="accent"
+        tone="primary"
       />
       <Stat
         label="Chilometri del mese"

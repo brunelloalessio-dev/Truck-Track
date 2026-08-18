@@ -24,24 +24,21 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-3">
-        <span
-          className="h-11 w-11 rounded-xl grid place-items-center text-[15px] font-bold text-white shrink-0"
-          style={{ background: company.color }}
-        >
+        <span className="h-11 w-11 rounded-xl grid place-items-center text-[17px] font-bold bg-primary text-primary-fg shrink-0">
           {company.name.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold truncate">{company.name}</h3>
-            {isActive && <Badge tone="accent">Attiva</Badge>}
+            <h3 className="text-[16px] font-semibold truncate">{company.name}</h3>
+            {isActive && <Badge tone="primary">Attiva</Badge>}
           </div>
-          <p className="text-[12px] text-muted truncate mt-0.5">{company.address || '—'}</p>
-          <p className="text-[11px] text-subtle mt-0.5">{company.vat || 'Partita IVA non inserita'}</p>
+          <p className="text-[14px] text-muted truncate mt-0.5">{company.address || '—'}</p>
+          <p className="text-[13px] text-subtle mt-0.5">{company.vat || 'Partita IVA non inserita'}</p>
         </div>
       </div>
 
       <div className="mt-3.5 pt-3 border-t border-border flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[12px] text-muted">
+        <span className="flex items-center gap-1.5 text-[14px] text-muted">
           <Truck size={13} /> {vehicles.length} mezzi
         </span>
         <div className="flex items-center gap-1.5">

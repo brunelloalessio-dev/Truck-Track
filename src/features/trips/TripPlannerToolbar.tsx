@@ -42,7 +42,7 @@ export function TripPlannerToolbar({
       </div>
 
       {savedMeters !== null && savedMeters > 0 && (
-        <p className="text-[11px] text-success">
+        <p className="text-[13px] text-success">
           Riordino completato: {km(savedMeters, 1)} risparmiati rispetto all'ordine di inserimento.
         </p>
       )}

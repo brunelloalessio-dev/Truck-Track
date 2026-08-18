@@ -83,10 +83,10 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
               }
               className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-surface-3 transition-colors flex items-start gap-2"
             >
-              <BookMarked size={13} className="text-accent mt-0.5 shrink-0" />
+              <BookMarked size={13} className="text-primary mt-0.5 shrink-0" />
               <span className="min-w-0">
-                <span className="block text-[13px] truncate">{place.label}</span>
-                <span className="block text-[11px] text-subtle truncate">{place.address}</span>
+                <span className="block text-[15px] truncate">{place.label}</span>
+                <span className="block text-[13px] text-subtle truncate">{place.address}</span>
               </span>
             </button>
           ))}
@@ -99,8 +99,8 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
             >
               <MapPin size={13} className="text-subtle mt-0.5 shrink-0" />
               <span className="min-w-0">
-                <span className="block text-[13px] truncate">{result.label}</span>
-                <span className="block text-[11px] text-subtle truncate">{result.address}</span>
+                <span className="block text-[15px] truncate">{result.label}</span>
+                <span className="block text-[13px] text-subtle truncate">{result.address}</span>
               </span>
             </button>
           ))}

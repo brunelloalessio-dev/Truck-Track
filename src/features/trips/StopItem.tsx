@@ -30,22 +30,22 @@ export function StopItem({
       onClick={onSelect}
       className={cn(
         'group flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors',
-        selected ? 'border-accent bg-accent-soft' : 'border-border bg-surface hover:border-border-strong',
+        selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface hover:border-border-strong',
       )}
     >
       <span
         className={cn(
-          'h-6 w-6 shrink-0 rounded-full grid place-items-center text-[11px] font-semibold',
-          selected ? 'bg-accent text-accent-fg' : 'bg-surface-3 text-muted',
+          'h-6 w-6 shrink-0 rounded-full grid place-items-center text-[13px] font-semibold',
+          selected ? 'bg-primary text-primary-fg' : 'bg-surface-3 text-muted',
         )}
       >
         {index + 1}
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium truncate">{stop.label}</p>
-        <p className="text-[11px] text-subtle truncate">{stop.address}</p>
-        <p className="text-[11px] text-muted mt-1 tnum">
+        <p className="text-[15px] font-medium truncate">{stop.label}</p>
+        <p className="text-[13px] text-subtle truncate">{stop.address}</p>
+        <p className="text-[13px] text-muted mt-1 tnum">
           {num(stop.demandKg)} kg · {num(stop.demandM3, 1)} m³ · {stop.serviceMinutes} min di sosta
         </p>
       </div>

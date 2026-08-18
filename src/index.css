@@ -7,49 +7,72 @@
    --------------------------------------------------------------------------- */
 
 :root {
-  --bg: #f6f7f9;
+  --bg: #f7f7f8;
   --surface: #ffffff;
-  --surface-2: #eef1f5;
-  --surface-3: #e6eaf0;
-  --border: #dfe4ec;
-  --border-strong: #c9d1dd;
-  --fg: #0f141b;
-  --fg-muted: #5c6878;
-  --fg-subtle: #8d98a8;
-  --accent: #e2670a;
-  --accent-hover: #c85a06;
-  --accent-fg: #ffffff;
-  --accent-soft: #fdf0e3;
+  --surface-2: #f1f1f3;
+  --surface-3: #e7e7ea;
+  --border: #e3e3e7;
+  --border-strong: #c8c8cf;
+  --fg: #101012;
+  --fg-muted: #5f5f68;
+  --fg-subtle: #8e8e98;
+
+  /* Colore d'azione: in un'interfaccia monocromatica è il nero, non una tinta. */
+  --primary: #18181b;
+  --primary-hover: #2f2f35;
+  --primary-fg: #ffffff;
+  --primary-soft: #ebebee;
+
+  /* Gli unici colori dell'applicazione. Indicano uno stato e nient'altro. */
   --success: #12885e;
   --warn: #b06f00;
   --danger: #d33b3b;
-  --info: #1e6fd9;
-  --ring: color-mix(in oklab, var(--accent) 45%, transparent);
-  --shadow-sm: 0 1px 2px rgb(15 20 27 / 0.06), 0 1px 3px rgb(15 20 27 / 0.04);
-  --shadow-md: 0 4px 12px rgb(15 20 27 / 0.08), 0 2px 4px rgb(15 20 27 / 0.04);
-  --shadow-lg: 0 16px 40px rgb(15 20 27 / 0.12);
+  --info: #5f5f68;
+
+  /* Serie dei grafici: una rampa di grigi, dal più scuro al più chiaro. */
+  --chart-1: #18181b;
+  --chart-2: #4d4d57;
+  --chart-3: #7c7c87;
+  --chart-4: #abaeb6;
+  --chart-5: #d4d6dc;
+
+  --ring: color-mix(in oklab, var(--primary) 40%, transparent);
+  --shadow-sm: 0 1px 2px rgb(16 16 18 / 0.06), 0 1px 3px rgb(16 16 18 / 0.04);
+  --shadow-md: 0 4px 12px rgb(16 16 18 / 0.08), 0 2px 4px rgb(16 16 18 / 0.04);
+  --shadow-lg: 0 16px 40px rgb(16 16 18 / 0.12);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0b0f14;
-  --surface: #11161d;
-  --surface-2: #161d26;
-  --surface-3: #1d2632;
-  --border: #222b37;
-  --border-strong: #303c4c;
-  --fg: #e9eef5;
-  --fg-muted: #8d9aac;
-  --fg-subtle: #6b7889;
-  --accent: #ff8a1f;
-  --accent-hover: #ffa04a;
-  --accent-fg: #14100a;
-  --accent-soft: color-mix(in oklab, #ff8a1f 14%, transparent);
+  --bg: #0b0b0d;
+  --surface: #131316;
+  --surface-2: #1a1a1f;
+  --surface-3: #232329;
+  --border: #27272d;
+  --border-strong: #3b3b43;
+  --fg: #f0f0f2;
+  --fg-muted: #9b9ba4;
+  --fg-subtle: #73737d;
+
+  /* Il colore d'azione si inverte: bianco su fondo scuro, con testo nero sopra. */
+  --primary: #f0f0f2;
+  --primary-hover: #ffffff;
+  --primary-fg: #0b0b0d;
+  --primary-soft: color-mix(in oklab, #f0f0f2 12%, transparent);
+
   --success: #35c08a;
   --warn: #ffb020;
   --danger: #ff6161;
-  --info: #5aa9ff;
-  --ring: color-mix(in oklab, var(--accent) 55%, transparent);
+  --info: #9b9ba4;
+
+  /* Rampa invertita: sul fondo scuro il primo posto spetta al più chiaro. */
+  --chart-1: #f0f0f2;
+  --chart-2: #b5b5bf;
+  --chart-3: #85858f;
+  --chart-4: #5c5c66;
+  --chart-5: #3b3b43;
+
+  --ring: color-mix(in oklab, var(--primary) 50%, transparent);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-md: 0 6px 20px rgb(0 0 0 / 0.45);
   --shadow-lg: 0 20px 50px rgb(0 0 0 / 0.55);
@@ -66,14 +89,19 @@
   --color-fg: var(--fg);
   --color-muted: var(--fg-muted);
   --color-subtle: var(--fg-subtle);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-fg: var(--accent-fg);
-  --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
   --color-success: var(--success);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
   --font-sans:
     'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
@@ -106,11 +134,11 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 30%, transparent);
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
