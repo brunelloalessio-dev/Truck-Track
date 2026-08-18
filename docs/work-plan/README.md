@@ -60,6 +60,8 @@ Taglie: **S** = mezza giornata · **M** = 1-2 giorni · **L** = 3-5 giorni · **
 
 - [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *Google e Apple, codici di invito, aziende condivise*
 - [~] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *Lotti 0 e 1 di 5* · *Radix dentro i wrapper esistenti, interfaccia monocromatica*
+- [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · *Auto e moto proprie, quale conviene per un dato viaggio*
+- [ ] **Step 16 — [Tablet e schermi piccoli](16-tablet-e-mobile.md)** · L · *Oggi a 375 px la mappa è larga 0 px*
 
 ---
 
@@ -113,6 +115,8 @@ riservato agli stati).
 | Depositi | Le sedi si creano solo nei dati dimostrativi, manca la gestione dall'interfaccia |
 | Costi | Nessuno storico dei prezzi carburante, nessun consuntivo, nessun override manuale |
 | Motorizzazioni | Mancano ibrido e ibrido plug-in; nessun contrassegno visivo per riconoscere la motorizzazione a colpo d'occhio |
+| Schermi piccoli | A 375 px la pagina sborda di 113 px e nel pianificatore la mappa scompare del tutto |
+| Uso personale | Nessuna area separata per i mezzi propri, nessun confronto fra mezzi su uno stesso itinerario |
 | Export | Step 10 non iniziato: niente GPX, KML, CSV o PDF |
 
 ## Documenti di supporto

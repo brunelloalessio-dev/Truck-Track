@@ -47,6 +47,17 @@ Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
 Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta
 quello con più valore rimasto.
 
+Due step nuovi, richiesti dal committente e non ancora iniziati:
+
+- **[Step 15 — Area personale e comparatore](15-area-personale.md).** Auto e moto proprie, e dato
+  un itinerario dire quale conviene e di quanto. Ha tre decisioni da prendere prima di scrivere
+  codice, tutte scritte nel documento: dove vivono i mezzi personali (oggi ogni mezzo appartiene a
+  un'azienda), che i costi personali non includono autista e costo fisso, e che per i motocicli non
+  esiste un profilo di percorso dedicato.
+- **[Step 16 — Tablet e schermi piccoli](16-tablet-e-mobile.md).** Misurato a 375 px: la pagina
+  sborda di 113 px, alla barra laterale restano 228 px fissi e al contenuto 147, e nel pianificatore
+  la mappa ha larghezza 0. Non è rifinitura, è rotto.
+
 ## Cose da sapere prima di toccare il codice
 
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350
