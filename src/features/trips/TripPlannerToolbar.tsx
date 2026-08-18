@@ -26,7 +26,9 @@ export function TripPlannerToolbar({
           className="flex-1"
           onClick={onOptimize}
           disabled={stopCount < 3}
-          title={stopCount < 3 ? 'Servono almeno tre tappe' : 'Riordina le tappe per ridurre il percorso'}
+          title={
+            stopCount < 3 ? 'Servono almeno tre tappe' : 'Riordina le tappe per ridurre il percorso'
+          }
         >
           <Sparkles size={15} /> Ottimizza ordine
         </Button>

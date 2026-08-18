@@ -8,13 +8,21 @@ export function DistanceChart({ data }: { data: MonthlyPoint[] }) {
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={data} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
         <CartesianGrid stroke={CHART.grid} vertical={false} />
-        <XAxis dataKey="month" tickFormatter={monthLabel} tick={CHART.axis} tickLine={false} axisLine={false} />
+        <XAxis
+          dataKey="month"
+          tickFormatter={monthLabel}
+          tick={CHART.axis}
+          tickLine={false}
+          axisLine={false}
+        />
         <YAxis
           tick={CHART.axis}
           tickLine={false}
           axisLine={false}
           width={46}
-          tickFormatter={(value: number) => (value >= 1000 ? `${num(value / 1000, 0)}k` : String(value))}
+          tickFormatter={(value: number) =>
+            value >= 1000 ? `${num(value / 1000, 0)}k` : String(value)
+          }
         />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}

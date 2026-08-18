@@ -35,7 +35,9 @@ export function RoutingServiceCard({ settings }: { settings: Settings }) {
           <div className="flex gap-2.5 rounded-xl border border-border bg-surface-2 p-3">
             <Info size={15} className="text-info shrink-0 mt-0.5" />
             <div className="text-[14px] text-muted leading-relaxed">
-              <p className="text-fg font-medium mb-1">L'applicazione funziona anche senza chiave.</p>
+              <p className="text-fg font-medium mb-1">
+                L'applicazione funziona anche senza chiave.
+              </p>
               <p>
                 Senza chiave gli itinerari sono stimati in linea d'aria con un fattore di
                 allungamento, e la ricerca indirizzi usa Nominatim. Inserendo la chiave gratuita si

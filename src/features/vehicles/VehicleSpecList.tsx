@@ -41,7 +41,10 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
         { label: 'Carburante', value: FUEL_LABELS[vehicle.fuelType] },
         { label: 'Consumo', value: `${num(vehicle.consumptionKmPerL, 1)} km/l` },
         { label: 'Serbatoio', value: `${num(vehicle.tankLiters)} l` },
-        { label: 'Autonomia stimata', value: `${num(vehicle.tankLiters * vehicle.consumptionKmPerL)} km` },
+        {
+          label: 'Autonomia stimata',
+          value: `${num(vehicle.tankLiters * vehicle.consumptionKmPerL)} km`,
+        },
       ],
     },
     {
@@ -50,7 +53,10 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
         { label: 'Costo extra al km', value: `${num(vehicle.costPerKmExtra, 2)} €/km` },
         { label: 'Costo fisso per viaggio', value: `${num(vehicle.fixedCostPerTrip, 2)} €` },
         { label: 'Costo autista', value: `${num(vehicle.driverCostPerHour, 2)} €/h` },
-        { label: 'Profilo di calcolo', value: type.routingProfile === 'driving-hgv' ? 'Mezzo pesante' : 'Veicolo leggero' },
+        {
+          label: 'Profilo di calcolo',
+          value: type.routingProfile === 'driving-hgv' ? 'Mezzo pesante' : 'Veicolo leggero',
+        },
       ],
     },
   ]
@@ -64,7 +70,10 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
           </p>
           <dl className="space-y-2">
             {group.rows.map((row) => (
-              <div key={row.label} className="flex items-baseline justify-between gap-3 text-[15px]">
+              <div
+                key={row.label}
+                className="flex items-baseline justify-between gap-3 text-[15px]"
+              >
                 <dt className="text-muted">{row.label}</dt>
                 <dd className="text-fg font-medium tnum text-right">{row.value}</dd>
               </div>

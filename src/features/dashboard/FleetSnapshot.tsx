@@ -7,7 +7,9 @@ import type { Vehicle } from '@/entities/types'
 /** Composizione della flotta per tipologia: dice a colpo d'occhio di cosa si dispone. */
 export function FleetSnapshot({ vehicles }: { vehicles: Vehicle[] }) {
   if (vehicles.length === 0) {
-    return <EmptyState title="Flotta vuota" description="Aggiungi mezzi per iniziare a pianificare." />
+    return (
+      <EmptyState title="Flotta vuota" description="Aggiungi mezzi per iniziare a pianificare." />
+    )
   }
 
   const counts = VEHICLE_TYPES.map((type) => ({

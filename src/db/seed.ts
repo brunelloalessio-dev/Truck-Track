@@ -26,12 +26,32 @@ function makeRandom(seed: number) {
 const CITIES: { label: string; address: string; lng: number; lat: number }[] = [
   { label: 'Milano Ovest', address: 'Via Gallarate 200, Milano', lng: 9.119, lat: 45.503 },
   { label: 'Torino Nord', address: 'Corso Vercelli 120, Torino', lng: 7.706, lat: 45.095 },
-  { label: 'Bologna Interporto', address: 'Via Nino Bixio 11, Bentivoglio (BO)', lng: 11.341, lat: 44.635 },
+  {
+    label: 'Bologna Interporto',
+    address: 'Via Nino Bixio 11, Bentivoglio (BO)',
+    lng: 11.341,
+    lat: 44.635,
+  },
   { label: 'Verona Quadrante', address: 'Via Sommacampagna 61, Verona', lng: 10.939, lat: 45.416 },
   { label: 'Padova Zona Industriale', address: 'Via Uruguay 25, Padova', lng: 11.936, lat: 45.418 },
-  { label: 'Venezia Marghera', address: 'Via delle Industrie 19, Marghera (VE)', lng: 12.219, lat: 45.469 },
-  { label: 'Firenze Osmannoro', address: 'Via Pratese 150, Sesto Fiorentino (FI)', lng: 11.194, lat: 43.812 },
-  { label: 'Roma Fiumicino', address: 'Via Portuense 1500, Fiumicino (RM)', lng: 12.283, lat: 41.815 },
+  {
+    label: 'Venezia Marghera',
+    address: 'Via delle Industrie 19, Marghera (VE)',
+    lng: 12.219,
+    lat: 45.469,
+  },
+  {
+    label: 'Firenze Osmannoro',
+    address: 'Via Pratese 150, Sesto Fiorentino (FI)',
+    lng: 11.194,
+    lat: 43.812,
+  },
+  {
+    label: 'Roma Fiumicino',
+    address: 'Via Portuense 1500, Fiumicino (RM)',
+    lng: 12.283,
+    lat: 41.815,
+  },
   { label: 'Napoli Est', address: 'Via Argine 310, Napoli', lng: 14.325, lat: 40.86 },
   { label: 'Bergamo Orio', address: 'Via Orio al Serio 40, Bergamo', lng: 9.7, lat: 45.667 },
   { label: 'Brescia Sud', address: 'Via Labirinto 165, Brescia', lng: 10.203, lat: 45.508 },
@@ -58,17 +78,89 @@ interface VehicleSpec {
 }
 
 const FLEET_A: VehicleSpec[] = [
-  { name: 'Furgone 1', plate: 'GK 421 TR', typeId: 'van', brand: 'Mercedes-Benz', model: 'Sprinter 317', year: 2022, driverName: 'Marco Rossi', consumption: 10.2 },
-  { name: 'Furgone 2', plate: 'GL 883 PA', typeId: 'van', brand: 'Ford', model: 'Transit 350', year: 2021, driverName: 'Luca Bianchi', consumption: 9.6 },
-  { name: 'Camion 3 assi', plate: 'FT 209 XZ', typeId: 'truck', brand: 'Iveco', model: 'Eurocargo 180', year: 2020, driverName: 'Giovanni Conte', consumption: 4.1 },
-  { name: 'Bilico A', plate: 'FR 774 KM', typeId: 'semi', brand: 'Scania', model: 'R450', year: 2023, driverName: 'Andrea Meli', consumption: 3.3 },
-  { name: 'Frigo 1', plate: 'GA 118 VV', typeId: 'refrigerated', brand: 'Volvo', model: 'FL 280', year: 2021, driverName: 'Sara Ferro', consumption: 3.9 },
+  {
+    name: 'Furgone 1',
+    plate: 'GK 421 TR',
+    typeId: 'van',
+    brand: 'Mercedes-Benz',
+    model: 'Sprinter 317',
+    year: 2022,
+    driverName: 'Marco Rossi',
+    consumption: 10.2,
+  },
+  {
+    name: 'Furgone 2',
+    plate: 'GL 883 PA',
+    typeId: 'van',
+    brand: 'Ford',
+    model: 'Transit 350',
+    year: 2021,
+    driverName: 'Luca Bianchi',
+    consumption: 9.6,
+  },
+  {
+    name: 'Camion 3 assi',
+    plate: 'FT 209 XZ',
+    typeId: 'truck',
+    brand: 'Iveco',
+    model: 'Eurocargo 180',
+    year: 2020,
+    driverName: 'Giovanni Conte',
+    consumption: 4.1,
+  },
+  {
+    name: 'Bilico A',
+    plate: 'FR 774 KM',
+    typeId: 'semi',
+    brand: 'Scania',
+    model: 'R450',
+    year: 2023,
+    driverName: 'Andrea Meli',
+    consumption: 3.3,
+  },
+  {
+    name: 'Frigo 1',
+    plate: 'GA 118 VV',
+    typeId: 'refrigerated',
+    brand: 'Volvo',
+    model: 'FL 280',
+    year: 2021,
+    driverName: 'Sara Ferro',
+    consumption: 3.9,
+  },
 ]
 
 const FLEET_B: VehicleSpec[] = [
-  { name: 'Leggero 1', plate: 'ET 556 QQ', typeId: 'small_truck', brand: 'MAN', model: 'TGL 8.190', year: 2019, driverName: 'Paolo Neri', consumption: 6.3 },
-  { name: 'Cisterna 1', plate: 'EX 902 JD', typeId: 'tanker', brand: 'DAF', model: 'CF 340', year: 2018, driverName: 'Davide Longo', consumption: 3.4 },
-  { name: 'Furgone Servizi', plate: 'GH 340 LM', typeId: 'van', brand: 'Fiat', model: 'Ducato Maxi', year: 2023, driverName: 'Elena Vitali', consumption: 10.8 },
+  {
+    name: 'Leggero 1',
+    plate: 'ET 556 QQ',
+    typeId: 'small_truck',
+    brand: 'MAN',
+    model: 'TGL 8.190',
+    year: 2019,
+    driverName: 'Paolo Neri',
+    consumption: 6.3,
+  },
+  {
+    name: 'Cisterna 1',
+    plate: 'EX 902 JD',
+    typeId: 'tanker',
+    brand: 'DAF',
+    model: 'CF 340',
+    year: 2018,
+    driverName: 'Davide Longo',
+    consumption: 3.4,
+  },
+  {
+    name: 'Furgone Servizi',
+    plate: 'GH 340 LM',
+    typeId: 'van',
+    brand: 'Fiat',
+    model: 'Ducato Maxi',
+    year: 2023,
+    driverName: 'Elena Vitali',
+    consumption: 10.8,
+  },
 ]
 
 function buildVehicle(companyId: string, spec: VehicleSpec, random: () => number): Vehicle {
@@ -223,7 +315,8 @@ export async function seedDemoData(): Promise<void> {
         for (let s = 0; s < stopCount && pool.length > 0; s++) {
           // Le città vicine alla sede vengono scelte più spesso: il carico di lavoro reale
           // di una flotta è concentrato sul proprio territorio.
-          const bias = random() < 0.55 ? Math.floor(random() * 6) : Math.floor(random() * pool.length)
+          const bias =
+            random() < 0.55 ? Math.floor(random() * 6) : Math.floor(random() * pool.length)
           chosen.push(pool.splice(Math.min(bias, pool.length - 1), 1)[0])
         }
 
@@ -302,11 +395,28 @@ export async function seedDemoData(): Promise<void> {
 export async function resetDatabase(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.companies, db.depots, db.vehicles, db.places, db.trips, db.stops, db.routes, db.settings, db.apiCache, db.apiUsage],
+    [
+      db.companies,
+      db.depots,
+      db.vehicles,
+      db.places,
+      db.trips,
+      db.stops,
+      db.routes,
+      db.settings,
+      db.apiCache,
+      db.apiUsage,
+    ],
     async () => {
       await Promise.all([
-        db.companies.clear(), db.depots.clear(), db.vehicles.clear(), db.places.clear(),
-        db.trips.clear(), db.stops.clear(), db.routes.clear(), db.settings.clear(),
+        db.companies.clear(),
+        db.depots.clear(),
+        db.vehicles.clear(),
+        db.places.clear(),
+        db.trips.clear(),
+        db.stops.clear(),
+        db.routes.clear(),
+        db.settings.clear(),
       ])
     },
   )

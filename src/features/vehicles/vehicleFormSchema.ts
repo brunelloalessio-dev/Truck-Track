@@ -35,16 +35,26 @@ export const vehicleDraftSchema = vehicleSchema
     name: z.string().min(1, 'Il nome è obbligatorio'),
     plate: z.string().min(1, 'La targa è obbligatoria'),
 
-    lengthM: requiredNumber('Indica la lunghezza').positive('La lunghezza deve essere maggiore di zero'),
-    widthM: requiredNumber('Indica la larghezza').positive('La larghezza deve essere maggiore di zero'),
-    heightM: requiredNumber("Indica l'altezza").positive("L'altezza serve per il calcolo del percorso"),
-    grossWeightT: requiredNumber('Indica la massa complessiva').positive('La massa deve essere maggiore di zero'),
+    lengthM: requiredNumber('Indica la lunghezza').positive(
+      'La lunghezza deve essere maggiore di zero',
+    ),
+    widthM: requiredNumber('Indica la larghezza').positive(
+      'La larghezza deve essere maggiore di zero',
+    ),
+    heightM: requiredNumber("Indica l'altezza").positive(
+      "L'altezza serve per il calcolo del percorso",
+    ),
+    grossWeightT: requiredNumber('Indica la massa complessiva').positive(
+      'La massa deve essere maggiore di zero',
+    ),
     axles: requiredNumber('Indica il numero di assi')
       .int('Gli assi sono un numero intero')
       .min(FIELD_LIMITS.minAxles, `Almeno ${FIELD_LIMITS.minAxles} assi`)
       .max(FIELD_LIMITS.maxAxles, `Al massimo ${FIELD_LIMITS.maxAxles} assi`),
 
-    capacityKg: requiredNumber('Indica la portata').nonnegative('La portata non può essere negativa'),
+    capacityKg: requiredNumber('Indica la portata').nonnegative(
+      'La portata non può essere negativa',
+    ),
     capacityM3: requiredNumber('Indica il volume').nonnegative('Il volume non può essere negativo'),
 
     consumptionKmPerL: requiredNumber('Indica il consumo').positive(
@@ -54,12 +64,18 @@ export const vehicleDraftSchema = vehicleSchema
       'Il serbatoio deve essere maggiore di zero',
     ),
 
-    costPerKmExtra: requiredNumber('Indica il costo extra').nonnegative('Il costo non può essere negativo'),
-    fixedCostPerTrip: requiredNumber('Indica il costo fisso').nonnegative('Il costo non può essere negativo'),
+    costPerKmExtra: requiredNumber('Indica il costo extra').nonnegative(
+      'Il costo non può essere negativo',
+    ),
+    fixedCostPerTrip: requiredNumber('Indica il costo fisso').nonnegative(
+      'Il costo non può essere negativo',
+    ),
     driverCostPerHour: requiredNumber("Indica il costo dell'autista").nonnegative(
       'Il costo non può essere negativo',
     ),
-    odometerKm: requiredNumber('Indica i chilometri').nonnegative('I chilometri non possono essere negativi'),
+    odometerKm: requiredNumber('Indica i chilometri').nonnegative(
+      'I chilometri non possono essere negativi',
+    ),
 
     year: z
       .number()

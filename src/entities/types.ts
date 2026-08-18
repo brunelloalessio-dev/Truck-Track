@@ -2,14 +2,7 @@ export type ID = string
 export type IsoDate = string
 
 export type VehicleTypeId =
-  | 'car'
-  | 'pickup'
-  | 'van'
-  | 'small_truck'
-  | 'truck'
-  | 'semi'
-  | 'refrigerated'
-  | 'tanker'
+  'car' | 'pickup' | 'van' | 'small_truck' | 'truck' | 'semi' | 'refrigerated' | 'tanker'
 
 export type FuelType = 'diesel' | 'petrol' | 'lpg' | 'cng' | 'electric'
 

@@ -113,7 +113,12 @@ export const tripRepo = {
     const { id: _drop, createdAt: _c, updatedAt: _u, ...rest } = source
     const trip = await tripRepo.create({ ...rest, name: `${source.name} (copia)`, status: 'draft' })
     await db.stops.bulkAdd(
-      stops.map((s) => ({ ...s, id: newId('stop'), tripId: trip.id, assignedVehicleId: undefined })),
+      stops.map((s) => ({
+        ...s,
+        id: newId('stop'),
+        tripId: trip.id,
+        assignedVehicleId: undefined,
+      })),
     )
     return trip
   },

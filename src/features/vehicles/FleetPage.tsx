@@ -51,19 +51,23 @@ export function FleetPage() {
       {filtered.length === 0 ? (
         <div className="flex-1 grid place-items-center">
           <EmptyState
-          icon={<Truck size={20} />}
-          title={vehicles.length === 0 ? 'Nessun mezzo in questa azienda' : 'Nessun mezzo corrisponde ai filtri'}
-          description={
-            vehicles.length === 0
-              ? 'Aggiungi il primo mezzo per poter pianificare i percorsi e calcolare i costi.'
-              : 'Prova ad allargare la ricerca o a rimuovere qualche filtro.'
-          }
-          action={
-            vehicles.length === 0 && (
-              <Button variant="primary" onClick={() => setCreating(true)}>
-                <Plus size={16} /> Aggiungi mezzo
-              </Button>
-            )
+            icon={<Truck size={20} />}
+            title={
+              vehicles.length === 0
+                ? 'Nessun mezzo in questa azienda'
+                : 'Nessun mezzo corrisponde ai filtri'
+            }
+            description={
+              vehicles.length === 0
+                ? 'Aggiungi il primo mezzo per poter pianificare i percorsi e calcolare i costi.'
+                : 'Prova ad allargare la ricerca o a rimuovere qualche filtro.'
+            }
+            action={
+              vehicles.length === 0 && (
+                <Button variant="primary" onClick={() => setCreating(true)}>
+                  <Plus size={16} /> Aggiungi mezzo
+                </Button>
+              )
             }
           />
         </div>
@@ -76,7 +80,11 @@ export function FleetPage() {
       )}
 
       {companyId && (
-        <VehicleFormDialog open={creating} onClose={() => setCreating(false)} companyId={companyId} />
+        <VehicleFormDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          companyId={companyId}
+        />
       )}
     </PageContainer>
   )

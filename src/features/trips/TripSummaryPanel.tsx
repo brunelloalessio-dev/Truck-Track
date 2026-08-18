@@ -25,23 +25,37 @@ export function TripSummaryPanel({ cost, provider, isStale }: TripSummaryPanelPr
           Riepilogo del viaggio
         </span>
         {provider === 'estimate' && (
-          <Badge tone="warn"><AlertCircle size={10} /> Stima</Badge>
+          <Badge tone="warn">
+            <AlertCircle size={10} /> Stima
+          </Badge>
         )}
         {isStale && <Badge tone="primary">Da ricalcolare</Badge>}
       </div>
 
       <div className="grid grid-cols-3 gap-2 mb-3">
         <div className="rounded-lg bg-surface border border-border p-2">
-          <span className="flex items-center gap-1 text-[12px] text-subtle"><Gauge size={10} /> Distanza</span>
-          <span className="block text-[17px] font-semibold tnum mt-0.5">{km(cost.distanceM, 0)}</span>
+          <span className="flex items-center gap-1 text-[12px] text-subtle">
+            <Gauge size={10} /> Distanza
+          </span>
+          <span className="block text-[17px] font-semibold tnum mt-0.5">
+            {km(cost.distanceM, 0)}
+          </span>
         </div>
         <div className="rounded-lg bg-surface border border-border p-2">
-          <span className="flex items-center gap-1 text-[12px] text-subtle"><Timer size={10} /> Durata</span>
-          <span className="block text-[17px] font-semibold tnum mt-0.5">{duration(cost.durationS)}</span>
+          <span className="flex items-center gap-1 text-[12px] text-subtle">
+            <Timer size={10} /> Durata
+          </span>
+          <span className="block text-[17px] font-semibold tnum mt-0.5">
+            {duration(cost.durationS)}
+          </span>
         </div>
         <div className="rounded-lg bg-surface border border-border p-2">
-          <span className="flex items-center gap-1 text-[12px] text-subtle"><Leaf size={10} /> CO₂</span>
-          <span className="block text-[17px] font-semibold tnum mt-0.5">{num(cost.co2Kg, 0)} kg</span>
+          <span className="flex items-center gap-1 text-[12px] text-subtle">
+            <Leaf size={10} /> CO₂
+          </span>
+          <span className="block text-[17px] font-semibold tnum mt-0.5">
+            {num(cost.co2Kg, 0)} kg
+          </span>
         </div>
       </div>
 

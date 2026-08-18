@@ -23,8 +23,15 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
 
   return useMemo(() => {
     const empty: VehicleStats = {
-      trips: 0, km: 0, hours: 0, fuelCost: 0, totalCost: 0,
-      costPerKm: 0, kmThisMonth: 0, costThisMonth: 0, history: [],
+      trips: 0,
+      km: 0,
+      hours: 0,
+      fuelCost: 0,
+      totalCost: 0,
+      costPerKm: 0,
+      kmThisMonth: 0,
+      costThisMonth: 0,
+      history: [],
     }
     if (!vehicle) return empty
 
@@ -54,7 +61,13 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
         stats.kmThisMonth += km
         stats.costThisMonth += cost.total
       }
-      stats.history.push({ tripId: trip.id, date: trip.date, name: trip.name, km, cost: cost.total })
+      stats.history.push({
+        tripId: trip.id,
+        date: trip.date,
+        name: trip.name,
+        km,
+        cost: cost.total,
+      })
     }
 
     stats.costPerKm = stats.km > 0 ? stats.totalCost / stats.km : 0

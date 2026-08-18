@@ -27,7 +27,12 @@ export function Stat({ label, value, unit, hint, icon, tone = 'neutral' }: StatP
         <span className="text-[13px] font-medium uppercase tracking-wide text-muted">{label}</span>
         {icon && <span className="text-subtle shrink-0">{icon}</span>}
       </div>
-      <div className={cn('mt-2 text-[28px] font-semibold tracking-tight tnum leading-none', TONES[tone])}>
+      <div
+        className={cn(
+          'mt-2 text-[28px] font-semibold tracking-tight tnum leading-none',
+          TONES[tone],
+        )}
+      >
         {value}
         {unit && <span className="text-[16px] font-medium text-muted ml-1">{unit}</span>}
       </div>

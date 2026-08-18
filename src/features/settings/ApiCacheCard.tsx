@@ -13,7 +13,11 @@ const KIND_LABELS: Record<string, string> = {
 
 /** Rende visibile quanta quota è stata risparmiata: senza numeri la cache è un atto di fede. */
 export function ApiCacheCard() {
-  const [stats, setStats] = useState({ entries: 0, byKind: {} as Record<string, number>, savedCalls: 0 })
+  const [stats, setStats] = useState({
+    entries: 0,
+    byKind: {} as Record<string, number>,
+    savedCalls: 0,
+  })
   const [usage, setUsage] = useState<UsageSummary[]>([])
 
   const refresh = () => {

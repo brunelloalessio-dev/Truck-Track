@@ -22,7 +22,7 @@ import {
 } from './schemas.fixtures'
 
 describe('isoDateSchema', () => {
-  it('accetta sia il giorno solo sia l\'istante completo', () => {
+  it("accetta sia il giorno solo sia l'istante completo", () => {
     expect(isoDateSchema.safeParse('2026-08-18').success).toBe(true)
     expect(isoDateSchema.safeParse('2026-08-18T07:30:00.000Z').success).toBe(true)
     expect(isoDateSchema.safeParse('2026-08-18T07:30:00+02:00').success).toBe(true)
@@ -44,16 +44,16 @@ describe('isoDateSchema', () => {
 })
 
 describe('companySchema', () => {
-  it('accetta un\'azienda dei dati dimostrativi', () => {
+  it("accetta un'azienda dei dati dimostrativi", () => {
     expect(companySchema.safeParse(sampleCompany()).success).toBe(true)
   })
 
-  it('accetta l\'assenza dei campi opzionali', () => {
+  it("accetta l'assenza dei campi opzionali", () => {
     const { vat, address, phone, email, ...essential } = sampleCompany()
     expect(companySchema.safeParse(essential).success).toBe(true)
   })
 
-  it('rifiuta un\'azienda senza ragione sociale', () => {
+  it("rifiuta un'azienda senza ragione sociale", () => {
     const { name, ...withoutName } = sampleCompany()
     expect(companySchema.safeParse(withoutName).success).toBe(false)
     expect(companySchema.safeParse({ ...sampleCompany(), name: '' }).success).toBe(false)
@@ -91,10 +91,12 @@ describe('vehicleSchema', () => {
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), year: null }).success).toBe(true)
   })
 
-  it('rifiuta una tipologia o uno stato fuori dall\'elenco', () => {
+  it("rifiuta una tipologia o uno stato fuori dall'elenco", () => {
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), typeId: 'motorbike' }).success).toBe(false)
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), status: 'venduto' }).success).toBe(false)
-    expect(vehicleSchema.safeParse({ ...sampleVehicle(), fuelType: 'idrogeno' }).success).toBe(false)
+    expect(vehicleSchema.safeParse({ ...sampleVehicle(), fuelType: 'idrogeno' }).success).toBe(
+      false,
+    )
   })
 
   it('rifiuta un mezzo senza targa', () => {
@@ -103,7 +105,9 @@ describe('vehicleSchema', () => {
   })
 
   it('rifiuta un consumo nullo, che manderebbe a infinito i litri stimati', () => {
-    expect(vehicleSchema.safeParse({ ...sampleVehicle(), consumptionKmPerL: 0 }).success).toBe(false)
+    expect(vehicleSchema.safeParse({ ...sampleVehicle(), consumptionKmPerL: 0 }).success).toBe(
+      false,
+    )
   })
 
   it('accetta un serbatoio da zero litri: un mezzo elettrico non ne ha uno', () => {
@@ -117,7 +121,9 @@ describe('vehicleSchema', () => {
     if (!result.success) expect(result.error.issues[0].path).toEqual(['capacityKg'])
 
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), odometerKm: -10 }).success).toBe(false)
-    expect(vehicleSchema.safeParse({ ...sampleVehicle(), costPerKmExtra: -0.1 }).success).toBe(false)
+    expect(vehicleSchema.safeParse({ ...sampleVehicle(), costPerKmExtra: -0.1 }).success).toBe(
+      false,
+    )
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), grossWeightT: 0 }).success).toBe(false)
   })
 
@@ -130,8 +136,9 @@ describe('vehicleSchema', () => {
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), revisionDue: '2027-02-30' }).success).toBe(
       false,
     )
-    expect(vehicleSchema.safeParse({ ...sampleVehicle(), insuranceDue: 'prossimo mese' }).success)
-      .toBe(false)
+    expect(
+      vehicleSchema.safeParse({ ...sampleVehicle(), insuranceDue: 'prossimo mese' }).success,
+    ).toBe(false)
   })
 })
 
@@ -167,7 +174,7 @@ describe('tripSchema', () => {
     expect(tripSchema.safeParse({ ...sampleTrip(), status: 'archiviato' }).success).toBe(false)
   })
 
-  it('rifiuta un identificativo di mezzo vuoto nell\'elenco', () => {
+  it("rifiuta un identificativo di mezzo vuoto nell'elenco", () => {
     expect(tripSchema.safeParse({ ...sampleTrip(), vehicleIds: [''] }).success).toBe(false)
   })
 

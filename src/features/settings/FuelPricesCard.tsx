@@ -17,7 +17,11 @@ export function FuelPricesCard({ settings }: { settings: Settings }) {
       <CardBody>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {(Object.keys(FUEL_LABELS) as FuelType[]).map((fuel) => (
-            <Field key={fuel} label={FUEL_LABELS[fuel]} hint={fuel === 'electric' ? '€/kWh' : '€/litro'}>
+            <Field
+              key={fuel}
+              label={FUEL_LABELS[fuel]}
+              hint={fuel === 'electric' ? '€/kWh' : '€/litro'}
+            >
               <NumberInput
                 value={settings.fuelPrices[fuel]}
                 onCommit={(value) => update(fuel, value)}

@@ -126,7 +126,19 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
   }, [vehicle, route, stops, settings])
 
   return {
-    trip, stops, depot, vehicles, vehicle, route, cost,
-    isStale, calculating, error, calculate, optimize, setVehicle, savedMeters,
+    trip,
+    stops,
+    depot,
+    vehicles,
+    vehicle,
+    route,
+    cost,
+    isStale,
+    calculating,
+    error,
+    calculate,
+    optimize,
+    setVehicle,
+    savedMeters,
   }
 }

@@ -30,7 +30,8 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
   }, [open])
 
   useEffect(() => {
-    if (!depotId && depots.length > 0) setDepotId(depots.find((d) => d.isDefault)?.id ?? depots[0].id)
+    if (!depotId && depots.length > 0)
+      setDepotId(depots.find((d) => d.isDefault)?.id ?? depots[0].id)
   }, [depots, depotId])
 
   useEffect(() => {
@@ -97,7 +98,9 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
           <Field label="Partenza da">
             <Select value={depotId} onChange={(event) => setDepotId(event.target.value)}>
               {depots.map((depot) => (
-                <option key={depot.id} value={depot.id}>{depot.name}</option>
+                <option key={depot.id} value={depot.id}>
+                  {depot.name}
+                </option>
               ))}
             </Select>
           </Field>
@@ -112,7 +115,11 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
             ))}
           </Select>
         </Field>
-        <Switch checked={returnToDepot} onChange={setReturnToDepot} label="Ritorno alla sede a fine giro" />
+        <Switch
+          checked={returnToDepot}
+          onChange={setReturnToDepot}
+          label="Ritorno alla sede a fine giro"
+        />
 
         {error && (
           <p role="alert" className="text-[14px] text-danger">

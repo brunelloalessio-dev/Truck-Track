@@ -36,32 +36,36 @@ describe('backupFileSchema', () => {
     expect(backupFileSchema.safeParse(sampleBackup()).success).toBe(true)
   })
 
-  it('accetta tabelle vuote: un\'azienda appena creata non ha ancora viaggi', () => {
+  it("accetta tabelle vuote: un'azienda appena creata non ha ancora viaggi", () => {
     const empty: Record<string, unknown[]> = {}
     for (const table of BACKUP_TABLES) empty[table] = []
     expect(backupFileSchema.safeParse({ ...sampleBackup(), data: empty }).success).toBe(true)
   })
 
-  it('copre esattamente le tabelle che l\'esportazione scrive', () => {
+  it("copre esattamente le tabelle che l'esportazione scrive", () => {
     expect(Object.keys(backupDataSchema.shape).sort()).toEqual([...BACKUP_TABLES].sort())
   })
 
-  it('respinge il file di un\'altra applicazione', () => {
+  it("respinge il file di un'altra applicazione", () => {
     expect(backupFileSchema.safeParse({ ...sampleBackup(), app: 'fleet-manager' }).success).toBe(
       false,
     )
   })
 
   it('respinge una versione di schema che non è un numero intero positivo', () => {
-    expect(backupFileSchema.safeParse({ ...sampleBackup(), schemaVersion: '1' }).success).toBe(false)
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), schemaVersion: '1' }).success).toBe(
+      false,
+    )
     expect(backupFileSchema.safeParse({ ...sampleBackup(), schemaVersion: 0 }).success).toBe(false)
-    expect(backupFileSchema.safeParse({ ...sampleBackup(), schemaVersion: 1.5 }).success).toBe(false)
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), schemaVersion: 1.5 }).success).toBe(
+      false,
+    )
   })
 
   it('respinge una data di esportazione non ISO', () => {
-    expect(backupFileSchema.safeParse({ ...sampleBackup(), exportedAt: '18/08/2026' }).success).toBe(
-      false,
-    )
+    expect(
+      backupFileSchema.safeParse({ ...sampleBackup(), exportedAt: '18/08/2026' }).success,
+    ).toBe(false)
   })
 
   it('respinge un backup a cui manca del tutto il contenuto', () => {

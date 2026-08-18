@@ -49,7 +49,9 @@ export function TripsPage() {
             >
               <option value="">Tutti gli stati</option>
               {Object.entries(TRIP_STATUS_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
             </Select>
             <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
@@ -62,13 +64,13 @@ export function TripsPage() {
       {filtered.length === 0 ? (
         <div className="flex-1 grid place-items-center">
           <EmptyState
-          icon={<Route size={20} />}
-          title="Nessun viaggio"
-          description="Crea un viaggio, aggiungi le tappe sulla mappa e ottieni itinerario e costi."
-          action={
-            <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
-              <Plus size={16} /> Nuovo viaggio
-            </Button>
+            icon={<Route size={20} />}
+            title="Nessun viaggio"
+            description="Crea un viaggio, aggiungi le tappe sulla mappa e ottieni itinerario e costi."
+            action={
+              <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
+                <Plus size={16} /> Nuovo viaggio
+              </Button>
             }
           />
         </div>

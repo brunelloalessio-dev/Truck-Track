@@ -9,7 +9,9 @@ export function ApiUsageBadge() {
 
   useEffect(() => {
     const refresh = () => {
-      void usageTotals().then((total) => setUsage({ calls: total.calls, cacheHits: total.cacheHits }))
+      void usageTotals().then((total) =>
+        setUsage({ calls: total.calls, cacheHits: total.cacheHits }),
+      )
     }
     refresh()
     const timer = setInterval(refresh, 4000)

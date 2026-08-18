@@ -22,7 +22,9 @@ export function DashboardPage() {
         subtitle="Panoramica di flotta, viaggi e costi"
         actions={
           <Link to="/trips">
-            <Button variant="primary"><Plus size={16} /> Pianifica viaggio</Button>
+            <Button variant="primary">
+              <Plus size={16} /> Pianifica viaggio
+            </Button>
           </Link>
         }
       />
@@ -44,17 +46,23 @@ export function DashboardPage() {
               </Link>
             }
           />
-          <CardBody><CostTrendChart data={data.monthly} /></CardBody>
+          <CardBody>
+            <CostTrendChart data={data.monthly} />
+          </CardBody>
         </Card>
 
         <Card>
           <CardHeader title="Composizione della flotta" subtitle={`${vehicles.length} mezzi`} />
-          <CardBody><FleetSnapshot vehicles={vehicles} /></CardBody>
+          <CardBody>
+            <FleetSnapshot vehicles={vehicles} />
+          </CardBody>
         </Card>
 
         <Card className="lg:col-span-3">
           <CardHeader title="Prossimi viaggi" subtitle="Bozze e viaggi già pianificati" />
-          <CardBody><UpcomingTrips summaries={data.summaries} /></CardBody>
+          <CardBody>
+            <UpcomingTrips summaries={data.summaries} />
+          </CardBody>
         </Card>
       </div>
     </PageContainer>

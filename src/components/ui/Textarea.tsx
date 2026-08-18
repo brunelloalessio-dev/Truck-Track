@@ -16,7 +16,12 @@ export function Textarea({
       id={id ?? field?.controlId}
       aria-describedby={describedBy ?? field?.describedBy}
       aria-invalid={field?.invalid || undefined}
-      className={cn(CONTROL_CLASS, 'h-auto py-2 min-h-20', field?.invalid && 'border-danger', className)}
+      className={cn(
+        CONTROL_CLASS,
+        'h-auto py-2 min-h-20',
+        field?.invalid && 'border-danger',
+        className,
+      )}
     />
   )
 }

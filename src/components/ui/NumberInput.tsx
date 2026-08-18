@@ -4,8 +4,10 @@ import { parseDecimal } from '@/lib/number'
 import { CONTROL_CLASS } from './controlClass'
 import { useFieldControl } from './fieldContext'
 
-export interface NumberInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> {
+export interface NumberInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'type'
+> {
   value: number
   /** Invocata solo quando il testo contiene davvero un numero: mai su un valore a metà. */
   onCommit: (value: number) => void

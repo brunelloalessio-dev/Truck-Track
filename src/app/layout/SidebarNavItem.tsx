@@ -18,7 +18,9 @@ export function SidebarNavItem({ item, collapsed }: SidebarNavItemProps) {
         cn(
           'relative h-9 rounded-lg flex items-center gap-2.5 px-2.5 transition-colors',
           collapsed && 'justify-center px-0',
-          isActive ? 'bg-primary-soft text-primary font-medium' : 'text-muted hover:text-fg hover:bg-surface-3',
+          isActive
+            ? 'bg-primary-soft text-primary font-medium'
+            : 'text-muted hover:text-fg hover:bg-surface-3',
         )
       }
     >

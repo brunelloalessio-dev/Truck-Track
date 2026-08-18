@@ -19,7 +19,7 @@ export function ReportsPage() {
         <div className="flex-1 grid place-items-center">
           <EmptyState
             icon={<BarChart3 size={20} />}
-          title="Ancora nessun dato da analizzare"
+            title="Ancora nessun dato da analizzare"
             description="I grafici si popolano man mano che vengono registrati viaggi con percorsi calcolati."
           />
         </div>
@@ -32,14 +32,28 @@ export function ReportsPage() {
       <PageHeader title="Report" subtitle="Andamento degli ultimi otto mesi" />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 mb-5">
-        <Stat label="Costo totale" value={euro(data.totals.cost, true)} icon={<Euro size={15} />} tone="primary" />
+        <Stat
+          label="Costo totale"
+          value={euro(data.totals.cost, true)}
+          icon={<Euro size={15} />}
+          tone="primary"
+        />
         <Stat
           label="Ultimo mese"
           value={euro(data.monthly.at(-1)?.costo ?? 0, true)}
-          hint={data.deltaCost !== 0 ? `${data.deltaCost > 0 ? '+' : ''}${percent(data.deltaCost, 1)} sul mese precedente` : undefined}
+          hint={
+            data.deltaCost !== 0
+              ? `${data.deltaCost > 0 ? '+' : ''}${percent(data.deltaCost, 1)} sul mese precedente`
+              : undefined
+          }
           tone={data.deltaCost > 0 ? 'danger' : 'success'}
         />
-        <Stat label="Distanza" value={num(data.totals.km, 0)} unit="km" icon={<Gauge size={15} />} />
+        <Stat
+          label="Distanza"
+          value={num(data.totals.km, 0)}
+          unit="km"
+          icon={<Gauge size={15} />}
+        />
         <Stat label="Viaggi" value={data.totals.trips} icon={<Route size={15} />} />
         <Stat
           label="Costo per consegna"
@@ -51,28 +65,44 @@ export function ReportsPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Costi mensili per voce" subtitle="Carburante, pedaggi, autista e usura" />
-          <CardBody><CostTrendChart data={data.monthly} /></CardBody>
+          <CardHeader
+            title="Costi mensili per voce"
+            subtitle="Carburante, pedaggi, autista e usura"
+          />
+          <CardBody>
+            <CostTrendChart data={data.monthly} />
+          </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Distribuzione settimanale" subtitle="Su quali giorni si concentra il lavoro" />
-          <CardBody><WeekdayChart data={data.weekdays} /></CardBody>
+          <CardHeader
+            title="Distribuzione settimanale"
+            subtitle="Su quali giorni si concentra il lavoro"
+          />
+          <CardBody>
+            <WeekdayChart data={data.weekdays} />
+          </CardBody>
         </Card>
 
         <Card className="lg:col-span-2">
           <CardHeader title="Confronto tra mezzi" subtitle="Utilizzo e costo chilometrico reale" />
-          <CardBody><VehicleUsageTable rows={data.usage} /></CardBody>
+          <CardBody>
+            <VehicleUsageTable rows={data.usage} />
+          </CardBody>
         </Card>
 
         <Card>
           <CardHeader title="Tappe più visitate" subtitle="Candidate all'accorpamento dei giri" />
-          <CardBody><TopStopsTable rows={data.stops} /></CardBody>
+          <CardBody>
+            <TopStopsTable rows={data.stops} />
+          </CardBody>
         </Card>
 
         <Card className="lg:col-span-3">
           <CardHeader title="Chilometri percorsi per mese" />
-          <CardBody><DistanceChart data={data.monthly} /></CardBody>
+          <CardBody>
+            <DistanceChart data={data.monthly} />
+          </CardBody>
         </Card>
       </div>
     </PageContainer>

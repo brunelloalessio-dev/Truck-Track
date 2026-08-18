@@ -22,7 +22,12 @@ export function Select({
       id={id ?? field?.controlId}
       aria-describedby={describedBy ?? field?.describedBy}
       aria-invalid={field?.invalid || undefined}
-      className={cn(CONTROL_CLASS, 'pr-8 cursor-pointer', field?.invalid && 'border-danger', className)}
+      className={cn(
+        CONTROL_CLASS,
+        'pr-8 cursor-pointer',
+        field?.invalid && 'border-danger',
+        className,
+      )}
     >
       {children}
     </select>

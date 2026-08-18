@@ -18,7 +18,12 @@ export function Sidebar() {
         collapsed ? 'w-[68px]' : 'w-[228px]',
       )}
     >
-      <div className={cn('h-14 flex items-center border-b border-border', collapsed ? 'justify-center' : 'px-4')}>
+      <div
+        className={cn(
+          'h-14 flex items-center border-b border-border',
+          collapsed ? 'justify-center' : 'px-4',
+        )}
+      >
         {collapsed ? <LogoMark size={28} /> : <Logo size={28} />}
       </div>
 

@@ -20,7 +20,12 @@ export function ConfirmDialog({ open, options, onResolve }: ConfirmDialogProps) 
   const { title, description, confirmLabel = 'Conferma', cancelLabel = 'Annulla', tone } = options
 
   return (
-    <AlertDialog.Root open={open} onOpenChange={(next) => { if (!next) onResolve(false) }}>
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onResolve(false)
+      }}
+    >
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-[1100] bg-black/60 backdrop-blur-[3px]" />
         <AlertDialog.Content

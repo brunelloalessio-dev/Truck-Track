@@ -38,7 +38,9 @@ export function VehicleFormDialog({ open, onClose, companyId, vehicle }: Vehicle
       try {
         if (vehicle) await vehicleRepo.update(vehicle.id, cleaned(draft))
         else await vehicleRepo.create({ ...cleaned(draft), companyId })
-        toast.success(vehicle ? `"${draft.name}" aggiornato.` : `"${draft.name}" aggiunto alla flotta.`)
+        toast.success(
+          vehicle ? `"${draft.name}" aggiornato.` : `"${draft.name}" aggiunto alla flotta.`,
+        )
         onClose()
       } catch {
         toast.error('Non è stato possibile salvare il mezzo.')
@@ -62,7 +64,11 @@ export function VehicleFormDialog({ open, onClose, companyId, vehicle }: Vehicle
       footer={
         <>
           <Button onClick={onClose}>Annulla</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={form.formState.isSubmitting}>
+          <Button
+            variant="primary"
+            onClick={() => void save()}
+            disabled={form.formState.isSubmitting}
+          >
             {vehicle ? 'Salva modifiche' : 'Crea mezzo'}
           </Button>
         </>

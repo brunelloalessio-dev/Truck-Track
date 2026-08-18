@@ -4,7 +4,12 @@ import type { StopFrequency } from './analytics'
 
 export function TopStopsTable({ rows }: { rows: StopFrequency[] }) {
   if (rows.length === 0) {
-    return <EmptyState title="Nessuna tappa registrata" description="Servono viaggi con tappe per popolare questa classifica." />
+    return (
+      <EmptyState
+        title="Nessuna tappa registrata"
+        description="Servono viaggi con tappe per popolare questa classifica."
+      />
+    )
   }
 
   const max = Math.max(...rows.map((row) => row.visite))

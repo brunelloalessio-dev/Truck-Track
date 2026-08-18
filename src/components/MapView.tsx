@@ -214,9 +214,7 @@ export function MapView({
         onSelect?.(item.id)
       })
 
-      const marker = new Marker({ element })
-        .setLngLat([item.lng, item.lat])
-        .addTo(instance)
+      const marker = new Marker({ element }).setLngLat([item.lng, item.lat]).addTo(instance)
       markerRefs.current.push(marker)
     }
   }, [markers, selectedId, onSelect, theme])

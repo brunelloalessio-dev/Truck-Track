@@ -1,14 +1,5 @@
 import { z } from 'zod'
-import type {
-  Company,
-  Depot,
-  Place,
-  Settings,
-  Stop,
-  Trip,
-  Vehicle,
-  VehicleRoute,
-} from './types'
+import type { Company, Depot, Place, Settings, Stop, Trip, Vehicle, VehicleRoute } from './types'
 
 /**
  * Schemi di validazione delle entità di dominio. Servono a controllare i dati che entrano

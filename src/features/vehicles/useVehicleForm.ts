@@ -117,6 +117,12 @@ export function useVehicleForm(initial?: Vehicle | null, open = true): VehicleFo
 }
 
 function toDraft(vehicle: Vehicle): VehicleDraft {
-  const { id: _id, companyId: _companyId, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = vehicle
+  const {
+    id: _id,
+    companyId: _companyId,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...rest
+  } = vehicle
   return rest
 }

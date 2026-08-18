@@ -9,7 +9,10 @@ export function VehicleFormIdentity({ form }: { form: VehicleFormApi }) {
 
   return (
     <div className="space-y-4">
-      <FieldGroup label="Tipologia" hint="Determina i valori tecnici predefiniti e il profilo di calcolo del percorso">
+      <FieldGroup
+        label="Tipologia"
+        hint="Determina i valori tecnici predefiniti e il profilo di calcolo del percorso"
+      >
         <VehicleTypePicker value={watch('typeId')} onChange={changeType} />
       </FieldGroup>
 
@@ -33,13 +36,17 @@ export function VehicleFormIdentity({ form }: { form: VehicleFormApi }) {
         <Field label="Anno" error={errors.year?.message}>
           <Input
             type="number"
-            {...register('year', { setValueAs: (value: string) => (value === '' ? null : Number(value)) })}
+            {...register('year', {
+              setValueAs: (value: string) => (value === '' ? null : Number(value)),
+            })}
           />
         </Field>
         <Field label="Stato">
           <Select {...register('status')}>
             {Object.entries(VEHICLE_STATUS_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+              <option key={value} value={value}>
+                {label}
+              </option>
             ))}
           </Select>
         </Field>

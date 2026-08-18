@@ -35,23 +35,33 @@ export function VehicleDetailHeader({
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[24px] font-semibold tracking-tight leading-tight">{vehicle.name}</h1>
-            <Badge tone={STATUS_TONE[vehicle.status]}>{VEHICLE_STATUS_LABELS[vehicle.status]}</Badge>
+            <h1 className="text-[24px] font-semibold tracking-tight leading-tight">
+              {vehicle.name}
+            </h1>
+            <Badge tone={STATUS_TONE[vehicle.status]}>
+              {VEHICLE_STATUS_LABELS[vehicle.status]}
+            </Badge>
             <Badge>{type.short}</Badge>
           </div>
           <p className="text-[15px] text-muted mt-1">
             {[vehicle.brand, vehicle.model, vehicle.year].filter(Boolean).join(' · ')}
-            {vehicle.plate && <span className="font-mono tracking-wider ml-2">{vehicle.plate}</span>}
+            {vehicle.plate && (
+              <span className="font-mono tracking-wider ml-2">{vehicle.plate}</span>
+            )}
           </p>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <Button onClick={onDuplicate}><Copy size={15} /> Duplica</Button>
+        <Button onClick={onDuplicate}>
+          <Copy size={15} /> Duplica
+        </Button>
         <Button variant="danger" size="icon" onClick={onDelete} aria-label="Elimina mezzo">
           <Trash2 size={15} />
         </Button>
-        <Button variant="primary" onClick={onEdit}><Pencil size={15} /> Modifica</Button>
+        <Button variant="primary" onClick={onEdit}>
+          <Pencil size={15} /> Modifica
+        </Button>
       </div>
     </div>
   )

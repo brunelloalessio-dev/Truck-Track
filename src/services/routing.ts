@@ -136,7 +136,7 @@ export async function calculateRoute(
       },
     })
   } catch (error) {
-    console.warn('[routing] ripiego su stima in linea d\'aria:', error)
+    console.warn("[routing] ripiego su stima in linea d'aria:", error)
     return estimate(coords, vehicle)
   }
 }

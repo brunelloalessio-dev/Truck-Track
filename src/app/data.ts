@@ -9,9 +9,7 @@ import type { Settings } from '@/entities/types'
  */
 
 export function useSettings(): Settings {
-  return (
-    useLiveQuery(async () => settingsRepo.get(), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS
-  )
+  return useLiveQuery(async () => settingsRepo.get(), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS
 }
 
 export function useCompanies() {

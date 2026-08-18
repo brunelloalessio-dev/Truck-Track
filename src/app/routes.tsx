@@ -12,7 +12,9 @@ import { NotFoundPage } from './NotFoundPage'
  * quando servono davvero: l'avvio dell'applicazione resta leggero.
  */
 const TripPlannerPage = lazy(() =>
-  import('@/features/trips/TripPlannerPage').then((module) => ({ default: module.TripPlannerPage })),
+  import('@/features/trips/TripPlannerPage').then((module) => ({
+    default: module.TripPlannerPage,
+  })),
 )
 const ReportsPage = lazy(() =>
   import('@/features/reports/ReportsPage').then((module) => ({ default: module.ReportsPage })),
@@ -21,7 +23,9 @@ const PlacesPage = lazy(() =>
   import('@/features/places/PlacesPage').then((module) => ({ default: module.PlacesPage })),
 )
 const CompaniesPage = lazy(() =>
-  import('@/features/companies/CompaniesPage').then((module) => ({ default: module.CompaniesPage })),
+  import('@/features/companies/CompaniesPage').then((module) => ({
+    default: module.CompaniesPage,
+  })),
 )
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),

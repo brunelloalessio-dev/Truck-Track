@@ -5,7 +5,12 @@ import type { VehicleStats } from './useVehicleStats'
 
 export function VehicleTripHistory({ history }: { history: VehicleStats['history'] }) {
   if (history.length === 0) {
-    return <EmptyState title="Nessun viaggio registrato" description="I viaggi assegnati a questo mezzo compariranno qui." />
+    return (
+      <EmptyState
+        title="Nessun viaggio registrato"
+        description="I viaggi assegnati a questo mezzo compariranno qui."
+      />
+    )
   }
 
   return (
@@ -21,10 +26,16 @@ export function VehicleTripHistory({ history }: { history: VehicleStats['history
         </thead>
         <tbody>
           {history.map((row) => (
-            <tr key={row.tripId} className="border-b border-border last:border-0 hover:bg-surface-2 transition-colors">
+            <tr
+              key={row.tripId}
+              className="border-b border-border last:border-0 hover:bg-surface-2 transition-colors"
+            >
               <td className="px-4 py-2.5 text-muted whitespace-nowrap">{dateShort(row.date)}</td>
               <td className="px-4 py-2.5">
-                <Link to={`/trips/${row.tripId}`} className="text-fg hover:text-primary transition-colors">
+                <Link
+                  to={`/trips/${row.tripId}`}
+                  className="text-fg hover:text-primary transition-colors"
+                >
                   {row.name}
                 </Link>
               </td>

@@ -30,7 +30,9 @@ export function StopItem({
       onClick={onSelect}
       className={cn(
         'group flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-colors',
-        selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface hover:border-border-strong',
+        selected
+          ? 'border-primary bg-primary-soft'
+          : 'border-border bg-surface hover:border-border-strong',
       )}
     >
       <span
@@ -55,7 +57,10 @@ export function StopItem({
       <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
         <button
           type="button"
-          onClick={(event) => { event.stopPropagation(); onMove(-1) }}
+          onClick={(event) => {
+            event.stopPropagation()
+            onMove(-1)
+          }}
           disabled={isFirst}
           className="h-5 w-5 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
           aria-label="Sposta su"
@@ -64,7 +69,10 @@ export function StopItem({
         </button>
         <button
           type="button"
-          onClick={(event) => { event.stopPropagation(); onMove(1) }}
+          onClick={(event) => {
+            event.stopPropagation()
+            onMove(1)
+          }}
           disabled={isLast}
           className="h-5 w-5 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
           aria-label="Sposta giù"
@@ -76,7 +84,10 @@ export function StopItem({
       <Button
         variant="ghost"
         size="icon-sm"
-        onClick={(event) => { event.stopPropagation(); onRemove() }}
+        onClick={(event) => {
+          event.stopPropagation()
+          onRemove()
+        }}
         aria-label="Rimuovi tappa"
         className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
       >

@@ -49,7 +49,10 @@ export function PlacesPage() {
           onPick={(item) => void add(item)}
         />
         <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none" />
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none"
+          />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -62,8 +65,8 @@ export function PlacesPage() {
       {filtered.length === 0 ? (
         <div className="flex-1 grid place-items-center">
           <EmptyState
-          icon={<MapPin size={20} />}
-          title={places.length === 0 ? 'Rubrica vuota' : 'Nessun luogo corrisponde'}
+            icon={<MapPin size={20} />}
+            title={places.length === 0 ? 'Rubrica vuota' : 'Nessun luogo corrisponde'}
             description="Cerca un indirizzo nel campo qui sopra per aggiungerlo alla rubrica."
           />
         </div>

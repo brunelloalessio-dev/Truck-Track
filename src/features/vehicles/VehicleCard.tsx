@@ -23,7 +23,9 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h3 className="text-[16px] font-semibold truncate">{vehicle.name}</h3>
-              <Badge tone={STATUS_TONE[vehicle.status]}>{VEHICLE_STATUS_LABELS[vehicle.status]}</Badge>
+              <Badge tone={STATUS_TONE[vehicle.status]}>
+                {VEHICLE_STATUS_LABELS[vehicle.status]}
+              </Badge>
             </div>
             <p className="text-[14px] text-muted truncate mt-0.5">
               {vehicle.brand} {vehicle.model}
@@ -39,7 +41,9 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
             <span className="flex items-center gap-1 text-subtle">
               <Package size={11} /> Portata
             </span>
-            <span className="block mt-0.5 text-fg font-medium tnum">{weight(vehicle.capacityKg)}</span>
+            <span className="block mt-0.5 text-fg font-medium tnum">
+              {weight(vehicle.capacityKg)}
+            </span>
           </div>
           <div>
             <span className="flex items-center gap-1 text-subtle">

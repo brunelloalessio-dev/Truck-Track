@@ -30,10 +30,16 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
       </div>
 
       <div>
-        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">Pesi e capacità</p>
+        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
+          Pesi e capacità
+        </p>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Massa compl. (t)" error={errors.grossWeightT?.message}>
-            <Input type="number" step="0.5" {...register('grossWeightT', { valueAsNumber: true })} />
+            <Input
+              type="number"
+              step="0.5"
+              {...register('grossWeightT', { valueAsNumber: true })}
+            />
           </Field>
           <Field label="Portata (kg)" error={errors.capacityKg?.message}>
             <Input type="number" {...register('capacityKg', { valueAsNumber: true })} />
@@ -45,17 +51,25 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
       </div>
 
       <div>
-        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">Alimentazione</p>
+        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
+          Alimentazione
+        </p>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Carburante">
             <Select {...register('fuelType')}>
               {Object.entries(FUEL_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
             </Select>
           </Field>
           <Field label="Consumo (km/l)" error={errors.consumptionKmPerL?.message}>
-            <Input type="number" step="0.1" {...register('consumptionKmPerL', { valueAsNumber: true })} />
+            <Input
+              type="number"
+              step="0.1"
+              {...register('consumptionKmPerL', { valueAsNumber: true })}
+            />
           </Field>
           <Field label="Serbatoio (l)" error={errors.tankLiters?.message}>
             <Input type="number" {...register('tankLiters', { valueAsNumber: true })} />

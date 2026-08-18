@@ -70,7 +70,7 @@ export function DataManagementCard() {
     const confirmed = await confirm({
       title: 'Sostituire tutti i dati con quelli dimostrativi?',
       description:
-        'Aziende, mezzi, rubrica e viaggi attuali verranno cancellati. L\'operazione non è reversibile: se ti servono, esporta prima un backup.',
+        "Aziende, mezzi, rubrica e viaggi attuali verranno cancellati. L'operazione non è reversibile: se ti servono, esporta prima un backup.",
       confirmLabel: 'Sostituisci tutto',
       tone: 'danger',
     })

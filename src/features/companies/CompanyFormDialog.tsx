@@ -49,7 +49,12 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
     >
       <div className="space-y-3.5">
         <Field label="Ragione sociale">
-          <Input value={name} onChange={(event) => setName(event.target.value)} autoFocus placeholder="Trasporti Rossi Srl" />
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoFocus
+            placeholder="Trasporti Rossi Srl"
+          />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Partita IVA">

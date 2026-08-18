@@ -27,15 +27,7 @@ export interface DialogProps {
  * Escape e il blocco dello scorrimento erano gestiti a mano qui dentro: ora li gestisce Radix, e
  * tenerli entrambi significherebbe applicarli due volte.
  */
-export function Dialog({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  footer,
-  wide,
-}: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, footer, wide }: DialogProps) {
   const lastFocusedOutside = useRef<HTMLElement | null>(null)
   const wasOpen = useRef(open)
 

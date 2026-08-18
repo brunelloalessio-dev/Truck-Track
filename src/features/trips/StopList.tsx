@@ -22,7 +22,10 @@ export function StopList({ tripId, stops, selectedId, onSelect }: StopListProps)
 
   const remove = async (id: string) => {
     await stopRepo.remove(id)
-    await stopRepo.reorder(tripId, stops.filter((stop) => stop.id !== id).map((stop) => stop.id))
+    await stopRepo.reorder(
+      tripId,
+      stops.filter((stop) => stop.id !== id).map((stop) => stop.id),
+    )
     if (selectedId === id) onSelect(null)
   }
 

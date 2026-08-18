@@ -27,7 +27,7 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
       await companyRepo.remove(company.id)
       toast.success(`"${company.name}" eliminata.`)
     } catch {
-      toast.error('Non è stato possibile eliminare l\'azienda.')
+      toast.error("Non è stato possibile eliminare l'azienda.")
     }
   }
 
@@ -43,7 +43,9 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
             {isActive && <Badge tone="primary">Attiva</Badge>}
           </div>
           <p className="text-[14px] text-muted truncate mt-0.5">{company.address || '—'}</p>
-          <p className="text-[13px] text-subtle mt-0.5">{company.vat || 'Partita IVA non inserita'}</p>
+          <p className="text-[13px] text-subtle mt-0.5">
+            {company.vat || 'Partita IVA non inserita'}
+          </p>
         </div>
       </div>
 
@@ -53,7 +55,10 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
         </span>
         <div className="flex items-center gap-1.5">
           {!isActive && (
-            <Button size="sm" onClick={() => void settingsRepo.update({ activeCompanyId: company.id })}>
+            <Button
+              size="sm"
+              onClick={() => void settingsRepo.update({ activeCompanyId: company.id })}
+            >
               Rendi attiva
             </Button>
           )}

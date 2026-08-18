@@ -48,15 +48,19 @@ export async function importAll(backup: BackupFile): Promise<ImportSummary> {
   }
 
   const summary: ImportSummary = {}
-  await db.transaction('rw', BACKUP_TABLES.map((table) => db.table(table)), async () => {
-    for (const table of BACKUP_TABLES) {
-      const rows = backup.data[table]
-      if (!Array.isArray(rows)) continue
-      await db.table(table).clear()
-      await db.table(table).bulkAdd(rows)
-      summary[table] = rows.length
-    }
-  })
+  await db.transaction(
+    'rw',
+    BACKUP_TABLES.map((table) => db.table(table)),
+    async () => {
+      for (const table of BACKUP_TABLES) {
+        const rows = backup.data[table]
+        if (!Array.isArray(rows)) continue
+        await db.table(table).clear()
+        await db.table(table).bulkAdd(rows)
+        summary[table] = rows.length
+      }
+    },
+  )
   return summary
 }
 

@@ -53,12 +53,16 @@ export function TripPlannerHeader({
 
       <Select
         value={trip.status}
-        onChange={(event) => void tripRepo.update(trip.id, { status: event.target.value as TripStatus })}
+        onChange={(event) =>
+          void tripRepo.update(trip.id, { status: event.target.value as TripStatus })
+        }
         className="w-36 h-9"
         aria-label="Stato del viaggio"
       >
         {Object.entries(TRIP_STATUS_LABELS).map(([value, label]) => (
-          <option key={value} value={value}>{label}</option>
+          <option key={value} value={value}>
+            {label}
+          </option>
         ))}
       </Select>
 

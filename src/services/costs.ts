@@ -77,16 +77,19 @@ export function emptyCost(): CostBreakdown {
 }
 
 export function sumCosts(items: CostBreakdown[]): CostBreakdown {
-  return items.reduce((acc, item) => ({
-    distanceM: acc.distanceM + item.distanceM,
-    durationS: acc.durationS + item.durationS,
-    fuelLiters: acc.fuelLiters + item.fuelLiters,
-    fuelCost: acc.fuelCost + item.fuelCost,
-    kmCost: acc.kmCost + item.kmCost,
-    fixedCost: acc.fixedCost + item.fixedCost,
-    driverCost: acc.driverCost + item.driverCost,
-    tollCost: acc.tollCost + item.tollCost,
-    total: acc.total + item.total,
-    co2Kg: acc.co2Kg + item.co2Kg,
-  }), emptyCost())
+  return items.reduce(
+    (acc, item) => ({
+      distanceM: acc.distanceM + item.distanceM,
+      durationS: acc.durationS + item.durationS,
+      fuelLiters: acc.fuelLiters + item.fuelLiters,
+      fuelCost: acc.fuelCost + item.fuelCost,
+      kmCost: acc.kmCost + item.kmCost,
+      fixedCost: acc.fixedCost + item.fixedCost,
+      driverCost: acc.driverCost + item.driverCost,
+      tollCost: acc.tollCost + item.tollCost,
+      total: acc.total + item.total,
+      co2Kg: acc.co2Kg + item.co2Kg,
+    }),
+    emptyCost(),
+  )
 }

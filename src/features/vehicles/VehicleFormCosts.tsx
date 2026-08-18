@@ -8,14 +8,30 @@ export function VehicleFormCosts({ form }: { form: VehicleFormApi }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
-        <Field label="Costo extra (€/km)" hint="Pneumatici, usura, manutenzione" error={errors.costPerKmExtra?.message}>
-          <Input type="number" step="0.01" {...register('costPerKmExtra', { valueAsNumber: true })} />
+        <Field
+          label="Costo extra (€/km)"
+          hint="Pneumatici, usura, manutenzione"
+          error={errors.costPerKmExtra?.message}
+        >
+          <Input
+            type="number"
+            step="0.01"
+            {...register('costPerKmExtra', { valueAsNumber: true })}
+          />
         </Field>
         <Field label="Costo fisso (€/viaggio)" error={errors.fixedCostPerTrip?.message}>
-          <Input type="number" step="1" {...register('fixedCostPerTrip', { valueAsNumber: true })} />
+          <Input
+            type="number"
+            step="1"
+            {...register('fixedCostPerTrip', { valueAsNumber: true })}
+          />
         </Field>
         <Field label="Costo autista (€/h)" error={errors.driverCostPerHour?.message}>
-          <Input type="number" step="0.5" {...register('driverCostPerHour', { valueAsNumber: true })} />
+          <Input
+            type="number"
+            step="0.5"
+            {...register('driverCostPerHour', { valueAsNumber: true })}
+          />
         </Field>
       </div>
 

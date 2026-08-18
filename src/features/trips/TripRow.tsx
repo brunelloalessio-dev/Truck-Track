@@ -43,7 +43,10 @@ export function TripRow({ summary }: { summary: TripSummary }) {
       </div>
       <div className="w-24 text-right text-[15px] tnum font-medium">{euro(cost.total, true)}</div>
 
-      <ChevronRight size={16} className="text-subtle group-hover:text-fg transition-colors shrink-0" />
+      <ChevronRight
+        size={16}
+        className="text-subtle group-hover:text-fg transition-colors shrink-0"
+      />
     </Link>
   )
 }

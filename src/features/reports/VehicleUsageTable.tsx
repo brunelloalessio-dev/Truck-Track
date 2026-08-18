@@ -8,7 +8,12 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
   const active = rows.filter((row) => row.trips > 0)
 
   if (active.length === 0) {
-    return <EmptyState title="Nessun mezzo utilizzato" description="I dati compaiono appena i mezzi iniziano a viaggiare." />
+    return (
+      <EmptyState
+        title="Nessun mezzo utilizzato"
+        description="I dati compaiono appena i mezzi iniziano a viaggiare."
+      />
+    )
   }
 
   return (
@@ -26,7 +31,10 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
         {active.map((row) => (
           <tr key={row.vehicle.id} className="border-b border-border last:border-0">
             <td className="py-2.5">
-              <Link to={`/fleet/${row.vehicle.id}`} className="flex items-center gap-2 hover:text-primary transition-colors">
+              <Link
+                to={`/fleet/${row.vehicle.id}`}
+                className="flex items-center gap-2 hover:text-primary transition-colors"
+              >
                 <VehicleTypeIcon typeId={row.vehicle.typeId} size={17} className="text-subtle" />
                 <span className="truncate">{row.vehicle.name}</span>
               </Link>

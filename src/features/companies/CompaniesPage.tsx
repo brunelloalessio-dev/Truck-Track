@@ -38,10 +38,14 @@ export function CompaniesPage() {
       {companies.length === 0 ? (
         <div className="flex-1 grid place-items-center">
           <EmptyState
-          icon={<Building2 size={20} />}
-          title="Nessuna azienda"
-          description="Crea la prima azienda per iniziare a inserire mezzi e pianificare viaggi."
-            action={<Button variant="primary" onClick={openNew}><Plus size={16} /> Nuova azienda</Button>}
+            icon={<Building2 size={20} />}
+            title="Nessuna azienda"
+            description="Crea la prima azienda per iniziare a inserire mezzi e pianificare viaggi."
+            action={
+              <Button variant="primary" onClick={openNew}>
+                <Plus size={16} /> Nuova azienda
+              </Button>
+            }
           />
         </div>
       ) : (

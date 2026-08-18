@@ -158,11 +158,7 @@ export interface StopFrequency {
   costo: number
 }
 
-export function topStops(
-  summaries: TripSummary[],
-  stops: Stop[],
-  limit = 8,
-): StopFrequency[] {
+export function topStops(summaries: TripSummary[], stops: Stop[], limit = 8): StopFrequency[] {
   const tripCost = new Map(summaries.map((s) => [s.trip.id, s.cost.total]))
   const tripStopCount = new Map<string, number>()
   for (const stop of stops) {

@@ -1,13 +1,4 @@
-import type {
-  Company,
-  Depot,
-  Place,
-  Settings,
-  Stop,
-  Trip,
-  Vehicle,
-  VehicleRoute,
-} from './types'
+import type { Company, Depot, Place, Settings, Stop, Trip, Vehicle, VehicleRoute } from './types'
 
 /**
  * Entità valide per i test, ricalcate sui dati dimostrativi di `src/db/seed.ts`.

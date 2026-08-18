@@ -29,14 +29,22 @@ export function TripPlannerPage() {
     const items: MapMarker[] = []
     if (depot) {
       items.push({
-        id: depot.id, lng: depot.lng, lat: depot.lat, badge: '⌂',
-        label: depot.name, kind: 'depot',
+        id: depot.id,
+        lng: depot.lng,
+        lat: depot.lat,
+        badge: '⌂',
+        label: depot.name,
+        kind: 'depot',
       })
     }
     stops.forEach((stop, index) => {
       items.push({
-        id: stop.id, lng: stop.lng, lat: stop.lat, badge: String(index + 1),
-        label: stop.label, kind: 'stop',
+        id: stop.id,
+        lng: stop.lng,
+        lat: stop.lat,
+        badge: String(index + 1),
+        label: stop.label,
+        kind: 'stop',
       })
     })
     return items
@@ -44,14 +52,22 @@ export function TripPlannerPage() {
 
   const routeLines = useMemo<MapRouteLine[]>(() => {
     if (!route || route.geometry.length < 2) return []
-    return [{
-      id: route.id,
-      coordinates: route.geometry,
-      dashed: route.provider === 'estimate',
-    }]
+    return [
+      {
+        id: route.id,
+        coordinates: route.geometry,
+        dashed: route.provider === 'estimate',
+      },
+    ]
   }, [route])
 
-  const addStop = async (item: { label: string; address: string; lng: number; lat: number; placeId?: string }) => {
+  const addStop = async (item: {
+    label: string
+    address: string
+    lng: number
+    lat: number
+    placeId?: string
+  }) => {
     if (!trip) return
     await stopRepo.create({
       tripId: trip.id,
@@ -81,7 +97,7 @@ export function TripPlannerPage() {
     if (!trip) return
     const confirmed = await confirm({
       title: `Eliminare il viaggio "${trip.name}"?`,
-      description: 'Verranno eliminate anche le sue tappe e l\'itinerario calcolato.',
+      description: "Verranno eliminate anche le sue tappe e l'itinerario calcolato.",
       confirmLabel: 'Elimina viaggio',
       tone: 'danger',
     })
@@ -126,7 +142,12 @@ export function TripPlannerPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 pb-2 min-h-0">
-            <StopList tripId={trip.id} stops={stops} selectedId={selectedId} onSelect={setSelectedId} />
+            <StopList
+              tripId={trip.id}
+              stops={stops}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
           </div>
 
           <TripPlannerToolbar
@@ -138,9 +159,7 @@ export function TripPlannerPage() {
             onCalculate={() => void planner.calculate()}
           />
 
-          {planner.error && (
-            <p className="px-3 pb-2 text-[13px] text-danger">{planner.error}</p>
-          )}
+          {planner.error && <p className="px-3 pb-2 text-[13px] text-danger">{planner.error}</p>}
 
           <TripSummaryPanel cost={cost} provider={route?.provider} isStale={planner.isStale} />
         </div>
