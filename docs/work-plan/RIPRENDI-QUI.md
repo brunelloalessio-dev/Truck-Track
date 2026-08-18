@@ -3,116 +3,115 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 18 agosto 2026 · **Step 14 completato**
+**Ultimo aggiornamento:** 18 agosto 2026 · **Blocco 1 chiuso** (pulizia e piano)
 
 ---
 
 ## Dove siamo
 
-Esiste una demo funzionante e verificata nel browser. Il progetto è su
-`https://github.com/brunelloalessio-dev/Truck-Track`, ramo `main`.
+Demo funzionante e verificata nel browser, su `https://github.com/brunelloalessio-dev/Truck-Track`,
+ramo `main`. Aziende, flotta, cruscotto del mezzo, pianificazione percorsi su mappa con ricerca
+indirizzi, ottimizzazione dell'ordine delle tappe, calcolo costi, report su otto mesi di dati
+dimostrativi, backup JSON.
 
-Funziona: aziende, flotta, cruscotto del mezzo, pianificazione percorsi su mappa con
-ricerca indirizzi, ottimizzazione dell'ordine delle tappe, calcolo costi, report su otto
-mesi di dati dimostrativi, backup JSON.
+Il piano ora dice la verità. I contatori erano scritti a mano ed erano ottimisti: sono stati
+rifatti verificando **ogni singola casella** contro il codice, con una controverifica avversariale
+su ogni verdetto che ribaltava un segno — 13 documenti, 29 controverifiche, nessun verdetto
+ribaltato. L'avanzamento puntuale è in [README.md](README.md), la sequenza di lavoro pure.
 
-L'avanzamento puntuale è in [README.md](README.md), con i contatori accanto a ogni step.
+| Comando | Esito, il 18 agosto 2026 |
+|---|---|
+| `npm run build` | verde |
+| `npx vitest run` | 54 test verdi |
+| `npm run lint` | esce con 0 — 16 avvisi, zero errori |
+| `npm run format:check` | pulito |
 
-## La prossima cosa da fare, in ordine
+## Che cosa ha chiuso il blocco 1
 
-Lo **Step 14** è iniziato e ha cambiato forma rispetto a com'era scritto. Le due decisioni sono
-registrate in [00-decisioni-tecniche.md](00-decisioni-tecniche.md):
+- **H4.** `backup.ts` e `backupSchema.ts` sono passati sotto `src/db/`; `cache.ts` è rimasto in
+  `src/services/` e ora usa due repository. Le violazioni erano tre, non due: la terza, mai
+  censita da nessun documento, è `src/app/data.ts` — 17 file dipendono da lì e due dei suoi hook
+  fanno join a mano che i repository non espongono. **Non è meccanica** ed è assegnata al blocco 6.
+- **Elenco tabelle unico.** `backupSchema.ts` ne riscriveva una copia a mano proprio per non
+  importare Dexie. Ora è uno solo, e la direzione è quella giusta: lo possiede il modulo che il
+  database non lo conosce.
+- **`Company.color` rimosso.** Era scritto e mai letto da quando l'interfaccia è monocromatica.
+  Verificato nel browser: un backup vecchio che lo contiene si importa ancora, Zod lo scarta.
+- **Due difetti dello Step 14** che la verifica ha trovato dove lo si dava per chiuso: la guardia
+  sulla data mancava nell'intestazione del pianificatore (`RangeError` a campo svuotato), e due
+  ombre passavano dalle utility Tailwind invece che dai token.
+- **Linter e formattatore.** Non ESLint: `typescript-eslint` rifiuta TypeScript 7 e la strada
+  affiancata non è esprimibile in `package.json`. Il perché completo, provato e non supposto, è in
+  [D17](00-decisioni-tecniche.md). Il linter è **oxlint**, che non dipende dal compilatore.
 
-- **D11** — la base dei componenti è **Radix diretto dentro i wrapper esistenti**, non la CLI di
-  shadcn/ui. Rivede D06. Sei motivi verificati sul codice, fra cui: l'accessibilità di shadcn *è*
-  Radix, sostituire `Dialog`/`Tabs`/`Switch` costa **zero call site** su 233, e su macOS
-  `shadcn add button` sovrascriverebbe `Button.tsx` perché il filesystem non distingue le maiuscole.
-- **D12** — interfaccia **monocromatica**, colore riservato agli stati. Due eccezioni dichiarate:
-  la traccia della mappa (nera con bordo bianco) e le serie dei grafici (rampa di grigi con
-  etichetta diretta).
+## La prossima cosa da fare
 
-Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
+**Blocco 2 — [Step 16A](16-tablet-e-mobile.md): il guscio responsive e le sue convenzioni.**
+Il prompt pronto da incollare è in fondo a questo documento.
 
-1. **[x] Lotto 0 — difetti reali.** Chiuso. Fra questi, uno che cambiava davvero la tipologia del
-   mezzo al solo clic sull'etichetta "Tipologia", e i campi numerici delle impostazioni che
-   rendevano impossibile scrivere "0,85".
-2. **[x] Lotto 1 — ripittura monocromatica.** Chiuso. Le regole grafiche sono ora in `CLAUDE.md`,
-   con i guardrail S4 (colore solo per lo stato), S5 (scala tipografica e spaziature) e S6
-   (animazioni). L'accento non esiste più: il token si chiama `--primary` ed è quasi nero sul tema
-   chiaro, quasi bianco su quello scuro.
-3. **[x] Lotto 2 — Radix sotto i wrapper.** Chiuso, a zero call site modificati su 233. Due
-   trappole incontrate e risolte, entrambe annotate nel codice: Radix non ripristina il focus se
-   non c'è un `Dialog.Trigger`, e un'animazione con `fill-mode: both` impedisce lo smontaggio dei
-   componenti a comparsa. La ricerca indirizzi usa `downshift`, perché Radix non ha una casella
-   combinata.
-4. **[x] Lotto 3 — conferme e notifiche.** Chiuso. La conferma è imperativa e restituisce una
-   promessa, così i cinque punti hanno mantenuto la forma `if (!confermato) return` e nessuna
-   condizione è stata riscritta.
-5. **[x] Lotto 4 — form e validazione.** Chiuso. Lo schema del form estende quello di dominio
-   invece di duplicarlo, quindi le regole vivono in un posto solo. L'import dei backup viene
-   validato prima di toccare il database.
+Non porta funzionalità, e si fa lo stesso adesso per una ragione sola, scritta in
+[D14](00-decisioni-tecniche.md): i blocchi 3, 4, 5 e 8 costruiscono quattro schermate nuove, e
+oggi non esiste una convenzione di impaginazione da far ereditare a nessuna di esse — 24 utility
+responsive su 137 file, 14 griglie a colonne fisse. Ogni schermata costruita prima verrà
+costruita due volte.
 
-Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta
-quello con più valore rimasto.
-
-Due step nuovi, richiesti dal committente e non ancora iniziati:
-
-- **[Step 15 — Area personale e comparatore](15-area-personale.md).** Auto e moto proprie, e dato
-  un itinerario dire quale conviene e di quanto. Ha tre decisioni da prendere prima di scrivere
-  codice, tutte scritte nel documento: dove vivono i mezzi personali (oggi ogni mezzo appartiene a
-  un'azienda), che i costi personali non includono autista e costo fisso, e che per i motocicli non
-  esiste un profilo di percorso dedicato.
-- **[Step 16 — Tablet e schermi piccoli](16-tablet-e-mobile.md).** Misurato a 375 px: la pagina
-  sborda di 113 px, alla barra laterale restano 228 px fissi e al contenuto 147, e nel pianificatore
-  la mappa ha larghezza 0. Non è rifinitura, è rotto.
+**Il pianificatore non fa parte del blocco 2.** Lo riscrivono i blocchi 3 e 5; la sua versione per
+schermo stretto (16B) viene dopo di loro. È lo stesso argomento al contrario, ed è il motivo per
+cui lo Step 16 è stato spezzato invece che semplicemente anticipato.
 
 ## Cose da sapere prima di toccare il codice
 
-- **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350
-  righe, niente `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna
-  passa da `src/services/cache.ts`. L'hook `.claude/hooks/guardrails.mjs` blocca le
-  violazioni più gravi mentre scrivi.
+- **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe,
+  niente `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna passa da
+  `src/services/cache.ts`. L'hook `.claude/hooks/guardrails.mjs` blocca le violazioni più gravi
+  mentre scrivi, e ora `npm run lint` intercetta H1 come errore.
 - **Niente memoria dell'agente su questo progetto.** Tutto ciò che deve sopravvivere alla
   sessione va scritto in un file Markdown nel repository.
-- **MapLibre è bloccato alla 5.24**, non aggiornare alla 6: vedi D10 in
-  [00-decisioni-tecniche.md](00-decisioni-tecniche.md).
-- **Se la mappa appare nera**, prima di sospettare il codice verifica che
-  `requestAnimationFrame` stia girando: MapLibre disegna solo dentro quel ciclo, e in un
-  browser automatico con la scheda considerata nascosta non parte mai.
-- **La chiave OpenRouteService è opzionale.** Senza, l'applicazione stima le distanze in
-  linea d'aria e usa Nominatim per gli indirizzi. Con la chiave si ottengono percorsi reali
-  con i vincoli del mezzo.
+- **MapLibre è bloccato alla 5.24**, non aggiornare alla 6: vedi [D10](00-decisioni-tecniche.md).
+- **Se qualcosa sembra non muoversi nel browser automatico**, leggi [D13](00-decisioni-tecniche.md)
+  prima di sospettare il codice: a scheda considerata nascosta non avanzano fotogrammi, animazioni
+  né transizioni, e ha già prodotto tre falsi allarmi. Le misure di *layout* invece sono
+  attendibili anche lì.
+- **La chiave OpenRouteService è opzionale.** Senza, l'applicazione stima le distanze in linea
+  d'aria e usa Nominatim per gli indirizzi.
+- **Prettier è configurato sui numeri del progetto**, non sui valori predefiniti, e la
+  riformattazione iniziale è già stata fatta in un commit dedicato. Non rifarla.
 
 ## Debiti tecnici aperti, in ordine di urgenza
 
-1. ESLint e Prettier non sono configurati. Vitest sì: 54 test sugli schemi di dominio, nessuno
-   sulla UI e nessuno sul calcolo costi, che invece ne meriterebbe.
-2. Solo il form del mezzo usa react-hook-form e Zod. Quelli di azienda e viaggio validano ancora
-   a mano — è stata una scelta, hanno 6 e 5 campi.
-3. **`src/services/backup.ts` e `src/services/cache.ts` violano H4**: importano `@/db/db`
-   direttamente, fuori da `src/db/**`. È codice preesistente, non introdotto dallo Step 14, ma
-   H4 è una regola dichiarata non discrezionale. La decisione D09 colloca già "backup" dentro
-   `db/`: il rimedio è spostare `backup.ts` e `backupSchema.ts` sotto `src/db/`, ed è meccanico.
-4. I campi della tappa (carico, tempo di sosta, finestra oraria, tipologia di mezzo
-   richiesta) esistono nel modello dati ma non sono modificabili dall'interfaccia.
-5. Il riordino delle tappe usa le frecce invece del trascinamento.
-6. Le funzioni di ripartizione tra mezzi in `src/services/optimizer.ts` non hanno ancora
-   interfaccia.
-7. La gestione delle sedi esiste solo nei dati dimostrativi.
-8. Il campo `color` di `Company` è rimasto nel modello dati ma non ha più né interfaccia né
-   effetto: la tessera dell'azienda è monocromatica. Va rimosso dal tipo, dal seed e dai backup,
-   oppure riusato per qualcos'altro.
-9. Mancano le motorizzazioni ibrida e ibrida plug-in, e manca un contrassegno che faccia
-   riconoscere la motorizzazione a colpo d'occhio. Il plug-in **non** è un valore in più
-   nell'elenco: ha due fonti di energia, e il modello dati oggi ne assume una sola. Il dettaglio
-   è in [08-costi-carburante.md](08-costi-carburante.md), il contrassegno in
-   [03-company-flotta.md](03-company-flotta.md).
+1. **`src/app/data.ts` viola H4**, con 17 dipendenti. Non meccanica: due hook fanno join a mano
+   fra viaggi, percorsi e tappe che i repository non espongono. Blocco 6, registrata in
+   [D15](00-decisioni-tecniche.md) e nello [Step 02](02-modello-dati.md).
+2. **Zero test sul calcolo dei costi**, benché sia un modulo puro e benché `CLAUDE.md` imponga il
+   `critic` su ogni sua modifica. Un solo file chiude tre caselle dello Step 08. Blocco 4.
+3. **Il prezzo carburante non è storicizzato**, e i report rivalorizzano ogni viaggio passato al
+   prezzo di oggi. Blocco 4.
+4. **`optimizer.ts` ha una seconda formula dei costi** che ignora costo fisso e costo autista.
+   Finché restano due, ogni modifica al modello dei costi va applicata due volte. Blocco 4.
+5. **I campi della tappa non sono modificabili:** `stopRepo.update` non ha un solo chiamante, e
+   ogni tappa nasce a 0 kg. Blocco 3.
+6. **`tripRepo.duplicate` è scritta e collaudata e non è raggiungibile.** Manca il pulsante.
+   Blocco 3.
+7. **Nessun ambiente DOM per i test**, quindi un test di componente è fisicamente impossibile;
+   manca anche `fake-indexeddb` per i test dei repository. Blocco 6.
+8. **La gestione delle sedi non esiste dall'interfaccia:** `depotRepo` ha zero chiamanti in
+   scrittura. È la dipendenza della "sede base" del mezzo. Blocco 6.
+9. **Motorizzazioni ibride e plug-in.** Il plug-in ha due fonti di energia e il modello ne assume
+   una: aggiungerlo all'elenco senza toccare la struttura produrrebbe costi sbagliati in silenzio.
+   Blocco 4.
+10. **Manca la schermata per le eccezioni non gestite:** nessun `errorElement`, quindi
+    un'eccezione in rendering lascia la pagina bianca. È il rimedio più economico dello Step 01.
 
 ## Decisioni che aspettano il committente
 
-- **Step 13:** se e quando introdurre account e aziende condivise. La valutazione è già
-  scritta: non è realizzabile restando in locale, e la strada consigliata è Supabase, ma
-  solo dopo aver chiuso gli step 3-8.
+- **Step 13:** se e quando introdurre account e aziende condivise. La raccomandazione è Supabase,
+  e va **dopo** il proprietario esplicito dello Step 15, altrimenti si migra due volte lo stesso
+  schema.
+- **Step 15:** le tre decisioni scritte nel documento sono ancora tutte aperte, e vanno prese
+  prima di scrivere codice.
+- **Step 06:** se il riordino delle tappe a trascinamento serva davvero. Le frecce sono già
+  accessibili da tastiera e c'è l'ottimizzazione automatica; il trascinamento costa una dipendenza
+  e va reso utilizzabile anche al tocco.
 
 ---
 
@@ -120,78 +119,83 @@ Due step nuovi, richiesti dal committente e non ancora iniziati:
 
 ## Prompt per la prossima sessione
 
-Da incollare all'inizio di una nuova sessione. Non chiede un parere: chiede di chiudere.
+Da incollare all'inizio di una nuova sessione. Copre **un solo blocco** e si ferma prima del
+successivo.
 
 ```
-Progetto Truck Track. Oggi si chiudono le pendenze e si rimette in ordine il piano. Lavora
-fino in fondo senza chiedermi il permesso a ogni passo: fermati solo se una decisione cambia
-davvero il prodotto, non per confermare che stai procedendo.
-
-Puoi usare un workflow con più agenti in parallelo, e su questo lavoro conviene: verificare
-quattordici file di piano contro il codice è esattamente il genere di cosa che si divide bene.
-Tieni gli agenti in SOLA LETTURA e scrivi tu, da solo, alla fine: due agenti che modificano gli
-stessi documenti si sovrascrivono. E non usare `git add -A` mentre un agente sta ancora
-scrivendo — è già successo che file finissero in un commit che non li riguardava. Stagia
-percorsi espliciti.
+Progetto Truck Track. Oggi si fa il blocco 2 della sequenza, e solo quello: lo Step 16A, il
+guscio responsive e le sue convenzioni. Lavora fino in fondo senza chiedermi il permesso a ogni
+passo: fermati solo se una decisione cambia davvero il prodotto.
 
 ## Leggi prima
-CLAUDE.md alla radice (guardrail H1-H5 e S1-S6, soglie di revisione multiagente),
-docs/regole-codice.md, e tutto docs/work-plan/.
+CLAUDE.md alla radice (guardrail H1-H5 e S1-S6, regole grafiche, soglie di revisione
+multiagente), docs/work-plan/README.md per la sequenza, D14 in
+docs/work-plan/00-decisioni-tecniche.md per il motivo per cui questo blocco viene prima, e
+docs/work-plan/16-tablet-e-mobile.md, che è il documento dello step.
 
-## 1. Allinea il piano alla realtà
-I contatori accanto agli step nel README ("16/21", "9/15"...) sono scritti a mano e sono
-vecchi. Verifica ogni step contro il codice e **correggi i documenti**, non limitarti a
-segnalare: spunta ciò che è fatto, togli la spunta a ciò che non lo è, aggiorna i contatori.
+Il piano è stato riallineato al codice il 18 agosto 2026 e i contatori sono verificati: fidati di
+quello che c'è scritto, e se trovi una casella che non regge correggila invece di aggirarla.
 
-Esegui davvero invece di dedurre: `npm run build`, `npx vitest run`, e conta i file e le righe
-che citi. Se misuri nel browser, ricorda D13 in 00-decisioni-tecniche.md — a scheda nascosta non
-avanzano fotogrammi, animazioni né transizioni, e ha già prodotto tre falsi allarmi.
+## Perché questo blocco viene prima, così non lo rimetti in discussione a metà
+I blocchi 3, 4, 5 e 8 costruiscono quattro schermate nuove — il dialogo di dettaglio tappa, lo
+storico dei prezzi carburante, il pannello di ripartizione fra i mezzi, l'area personale. Oggi il
+progetto non ha una convenzione di impaginazione da far ereditare a nessuna di esse: 24 utility
+responsive su 137 file e 14 griglie a colonne fisse non condizionate. Ogni schermata costruita
+prima di queste convenzioni verrà costruita due volte. Questo blocco non porta funzionalità, e il
+suo ritorno è il lavoro che non si rifà.
 
-## 2. Chiudi i debiti meccanici
-Sono in fondo a questo documento. Quelli da fare in questa sessione, perché costano poco e
-sbloccano il resto:
+## Che cosa comprende, e che cosa NON comprende
+Le nove caselle di 16A nel documento. In sintesi: le soglie scritte in CLAUDE.md, la barra
+laterale a pannello su schermo stretto, PageContainer e le griglie di schede, le griglie dei form
+a una colonna, le finestre di dialogo a tutto schermo su telefono, la pseudo-tabella dei viaggi
+convertita in schede, i bersagli toccabili ad almeno 44 px, e nessuno sbordo orizzontale a 375,
+768 e 1024 px.
 
-- **H4**: `src/services/backup.ts` e `cache.ts` importano `@/db/db` fuori da `src/db/`. È una
-  violazione dichiarata non discrezionale, e D09 colloca già il backup dentro `db/`. Sposta
-  `backup.ts` e `backupSchema.ts` (con i test) sotto `src/db/` e aggiorna gli import.
-- **ESLint e Prettier**: non configurati. Ora che ci sono 54 test, aggiungerli costa poco e
-  impedisce che le regole di CLAUDE.md restino solo buone intenzioni. Configura Prettier
-  coerente con lo stile esistente — virgolette singole, niente punto e virgola — altrimenti al
-  primo salvataggio riformatta tutto il progetto.
-- **Campo morto**: `color` su `Company` non ha più né interfaccia né effetto. Rimuovilo da
-  tipo, schema, seed e backup, oppure motiva perché resta.
+**Il pianificatore resta fuori, ed è deliberato.** È 16B, e va dopo i blocchi 3 e 5 che devono
+riscriverlo: renderlo responsive adesso è lo stesso lavoro doppio che questo blocco serve a
+evitare, fatto al contrario. Non toccare TripPlannerPage, TripPlannerHeader, StopList e StopItem
+se non per la regola dei 44 px, che vale ovunque.
 
-## 3. Riordina il resto, e riscrivi il piano
-Proponi un ordine nuovo per gli step rimasti, spostandoli nel tempo dove conviene, e **applica
-il riordino ai documenti**. Non voglio un elenco più bello: voglio che l'ordine tolga lavoro
-doppio. Per ogni spostamento scrivi il motivo in 00-decisioni-tecniche.md.
+## Misure di partenza, già prese e verificate nel browser
+A 375 px: la pagina sborda di **113 px** (contenuto 488 px in un riquadro da 375), la barra
+laterale tiene **228 px fissi**, la colonna delle tappe **380 px**, la mappa del pianificatore ha
+**larghezza 0**. A 768 px non c'è sbordo, ma la mappa si riduce a **160 px**. I bersagli più
+piccoli sono i pulsanti di riordino tappa, **20 px**.
 
-Ipotesi da confermare o smontare con le prove, non da eseguire a scatola chiusa:
+Rimisurale tu a fine lavoro, non fidarti di queste. E ricorda D13 in 00-decisioni-tecniche.md: a
+scheda considerata nascosta non avanzano fotogrammi né transizioni, e ha già prodotto tre falsi
+allarmi — le misure di layout però sono attendibili anche lì.
 
-- Lo **Step 16** (tablet e schermi piccoli) costa oggi molto meno, perché la base dei componenti
-  è chiusa. Farlo prima di costruire schermate nuove eviterebbe di costruirle due volte: oggi a
-  375 px la mappa è larga 0 px. Contro: non porta funzionalità.
-- Lo **Step 15** (area personale) richiede un proprietario esplicito nel modello dati, ed è la
-  stessa modifica che serve allo **Step 13** (account e condivisione). Farla una volta per due
-  step può valere più che tenerli separati.
-- Lo **Step 07** (ripartizione fra i mezzi) è quello con più valore funzionale rimasto, e le
-  funzioni esistono già in `src/services/optimizer.ts` senza interfaccia.
+## Due decisioni di prodotto che ti aspettano
+Prendile e scrivile in 00-decisioni-tecniche.md come ADR nuovo, con il motivo e non solo la
+scelta:
+1. **Le soglie.** Oggi valgono i valori predefiniti di Tailwind (sm 640, md 768, lg 1024) e non
+   esiste un blocco @theme che li ridefinisca. Decidi quali soglie usa questo progetto e a che
+   cosa corrispondono nel suo linguaggio — telefono, tablet, scrivania — e scrivile in CLAUDE.md
+   accanto alle altre regole grafiche, perché è quella la sede che le rende ereditabili.
+2. **La barra laterale su schermo stretto.** Diventa un pannello che si apre sopra il contenuto.
+   Radix è già in casa e il suo Dialog ha focus trap e ritorno del focus, ma leggi prima il
+   commento in src/components/ui/Dialog.tsx: il ritorno del focus lì ha richiesto un intervento
+   non ovvio, perché Radix non lo ripristina senza un Dialog.Trigger.
 
-## 4. Poi comincia
-Chiuso il riordino, parti dal primo step della nuova sequenza e portalo avanti davvero, con la
-stessa disciplina di ieri: `supervisor` sul piano quando supera le soglie di CLAUDE.md, `critic`
-a fine implementazione. Il `critic` ieri ha trovato difetti veri che erano passati inosservati,
-fra cui un "Annulla" che non scartava le modifiche: non saltarlo, e correggi ciò che trova
-invece di archiviarlo.
+## Disciplina
+`supervisor` sul piano prima di scrivere, perché questo blocco supera abbondantemente le soglie di
+CLAUDE.md — tocca decine di file e cambia il layout applicativo. `critic` a fine implementazione,
+e correggi ciò che trova invece di archiviarlo: nella sessione precedente ha trovato tre scelte
+implicite che sarebbero state indovinabili solo rileggendo il codice, e una sua premessa sbagliata
+si è scoperta solo misurando nel browser. Misura, non dedurre.
 
-Committa e pusha ogni blocco compiuto, con messaggi che spieghino il perché e non il cosa.
+Committa e pusha ogni blocco compiuto, con messaggi che spieghino il perché e non il cosa. Stagia
+percorsi espliciti, mai `git add -A`.
 
 ## Cosa NON rifare
-Lo Step 14 è chiuso e verificato: libreria di componenti su Radix, interfaccia monocromatica,
-conferme proprie, form del mezzo su react-hook-form e Zod. Non ripartire da lì senza prove che
-qualcosa sia rotto.
+Lo Step 14 è chiuso e verificato, 34 caselle su 34. Il blocco 1 pure: H4 sui due moduli di
+backup, campo `Company.color` rimosso, oxlint e Prettier configurati, riformattazione iniziale
+già applicata in un commit dedicato — non rilanciarla e non cambiare le impostazioni di Prettier
+senza rileggere D17, dove c'è la curva delle larghezze di riga misurata.
 
 ## Fine sessione
-Aggiorna RIPRENDI-QUI.md con lo stato reale e sostituisci questo prompt con quello della
-sessione successiva.
+Aggiorna i contatori dello Step 16 e lo stato globale in README.md, aggiorna RIPRENDI-QUI.md con
+lo stato reale, e sostituisci questo prompt con quello del blocco 3 — il dettaglio tappa — senza
+iniziarlo.
 ```
