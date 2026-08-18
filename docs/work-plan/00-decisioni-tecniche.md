@@ -517,6 +517,12 @@ sui numeri invece che a memoria.
 **La riformattazione è stata applicata in un commit dedicato**, separato da qualunque modifica di
 logica: è l'unico modo perché resti leggibile il giorno in cui qualcuno cerca chi ha cambiato cosa.
 
+**Una conseguenza da ricordare, scoperta applicandola:** un formattatore può violare H3 da solo.
+`src/db/seed.ts` era il file più lungo del progetto, a 321 righe, e Prettier l'ha portato a 429.
+È stato diviso — il catalogo dei dati dimostrativi da una parte, la procedura che lo usa
+dall'altra — ma il punto vale in generale: quando un file si avvicina alle 350 righe, il margine
+va contato al netto di ciò che il formattatore potrebbe aggiungere.
+
 
 ## Changelog delle decisioni
 
