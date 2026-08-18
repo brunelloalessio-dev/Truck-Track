@@ -60,6 +60,8 @@ export function MapView({
   const clickHandler = useRef(onMapClick)
   clickHandler.current = onMapClick
   const styleReady = useRef(false)
+  /** Tema già applicato allo stile della mappa, per non riscaricarlo quando non è cambiato. */
+  const appliedTheme = useRef(theme)
   const drawRoutes = useRef<() => void>(() => {})
 
   // Inizializzazione: una sola volta per l'intero ciclo di vita del componente.
@@ -112,6 +114,12 @@ export function MapView({
   useEffect(() => {
     const instance = map.current
     if (!instance) return
+
+    // Al primo giro lo stile è già quello passato al costruttore: richiederlo qui significherebbe
+    // scaricare due volte lo stesso file di stile a ogni apertura della mappa.
+    if (appliedTheme.current === theme) return
+    appliedTheme.current = theme
+
     styleReady.current = false
     instance.setStyle(STYLES[theme])
   }, [theme])

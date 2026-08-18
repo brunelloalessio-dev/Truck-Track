@@ -15,13 +15,13 @@
   --border-strong: #c8c8cf;
   --fg: #101012;
   --fg-muted: #5f5f68;
-  --fg-subtle: #8e8e98;
+  --fg-subtle: #6b6b75;
 
   /* Colore d'azione: in un'interfaccia monocromatica è il nero, non una tinta. */
   --primary: #18181b;
   --primary-hover: #2f2f35;
   --primary-fg: #ffffff;
-  --primary-soft: #ebebee;
+  --primary-soft: color-mix(in oklab, var(--primary) 9%, transparent);
 
   /* Gli unici colori dell'applicazione. Indicano uno stato e nient'altro. */
   --success: #12885e;
@@ -52,7 +52,7 @@
   --border-strong: #3b3b43;
   --fg: #f0f0f2;
   --fg-muted: #9b9ba4;
-  --fg-subtle: #73737d;
+  --fg-subtle: #8a8a93;
 
   /* Il colore d'azione si inverte: bianco su fondo scuro, con testo nero sopra. */
   --primary: #f0f0f2;
