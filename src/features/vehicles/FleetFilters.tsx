@@ -21,7 +21,9 @@ export function FleetFilters({
 }: FleetFiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
-      <div className="relative flex-1 min-w-56">
+      {/* Sotto la soglia la ricerca prende una riga tutta sua e i due filtri si dividono la
+          successiva: affiancati sarebbero tre controlli da un centinaio di pixel l'uno. */}
+      <div className="relative basis-full tablet:basis-auto tablet:flex-1 tablet:min-w-56">
         <Search
           size={15}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none"
@@ -38,7 +40,7 @@ export function FleetFilters({
         value={typeId}
         onChange={(event) => onTypeId(event.target.value)}
         aria-label="Filtra per tipologia"
-        className="w-44"
+        className="flex-1 tablet:flex-none tablet:w-44"
       >
         <option value="">Tutte le tipologie</option>
         {VEHICLE_TYPES.map((type) => (
@@ -51,7 +53,7 @@ export function FleetFilters({
         value={status}
         onChange={(event) => onStatus(event.target.value)}
         aria-label="Filtra per stato"
-        className="w-40"
+        className="flex-1 tablet:flex-none tablet:w-40"
       >
         <option value="">Tutti gli stati</option>
         {Object.entries(VEHICLE_STATUS_LABELS).map(([value, label]) => (

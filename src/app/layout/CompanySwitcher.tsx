@@ -21,11 +21,11 @@ export function CompanySwitcher() {
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="h-9 pl-2 pr-2.5 rounded-lg flex items-center gap-2.5 border border-border bg-surface-2 hover:border-border-strong transition-colors">
+      <DropdownMenu.Trigger className="h-9 touch:min-h-11 pl-2 pr-2.5 rounded-lg flex items-center gap-2.5 border border-border bg-surface-2 hover:border-border-strong transition-colors">
         <span className="h-6 w-6 rounded-md grid place-items-center text-[13px] font-bold bg-primary text-primary-fg shrink-0">
           {active?.name.slice(0, 1).toUpperCase() ?? '?'}
         </span>
-        <span className="text-[15px] font-medium max-w-44 truncate">
+        <span className="text-[15px] font-medium max-w-32 tablet:max-w-44 truncate">
           {active?.name ?? 'Nessuna azienda'}
         </span>
         <ChevronDown size={14} className="text-subtle" />
@@ -35,7 +35,7 @@ export function CompanySwitcher() {
         <DropdownMenu.Content
           align="start"
           sideOffset={6}
-          className="w-64 rounded-xl border border-border bg-surface shadow-[var(--shadow-lg)] p-1.5 z-40 data-[state=open]:animate-in"
+          className="w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface shadow-[var(--shadow-lg)] p-1.5 z-40 data-[state=open]:animate-in"
         >
           <DropdownMenu.Label className="px-2 py-1.5 text-[13px] uppercase tracking-wide text-subtle font-medium">
             Aziende
@@ -49,7 +49,7 @@ export function CompanySwitcher() {
               <DropdownMenu.RadioItem
                 key={company.id}
                 value={company.id}
-                className="w-full h-9 px-2 rounded-lg flex items-center gap-2.5 outline-none data-[highlighted]:bg-surface-3 transition-colors cursor-pointer"
+                className="w-full h-9 touch:min-h-11 px-2 rounded-lg flex items-center gap-2.5 outline-none data-[highlighted]:bg-surface-3 transition-colors cursor-pointer"
               >
                 <span className="h-5 w-5 rounded grid place-items-center text-[12px] font-bold bg-primary text-primary-fg shrink-0">
                   {company.name.slice(0, 1).toUpperCase()}

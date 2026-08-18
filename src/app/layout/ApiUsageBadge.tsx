@@ -22,7 +22,7 @@ export function ApiUsageBadge() {
   const savedPercent = attempts > 0 ? Math.round((usage.cacheHits / attempts) * 100) : 0
 
   return (
-    <Badge tone={usage.calls > 0 ? 'info' : 'neutral'} className="hidden sm:inline-flex">
+    <Badge tone={usage.calls > 0 ? 'info' : 'neutral'} className="hidden tablet:inline-flex">
       <Database size={11} />
       {usage.calls} chiamate oggi
       {savedPercent > 0 && <span className="text-success ml-1">· {savedPercent}% da cache</span>}

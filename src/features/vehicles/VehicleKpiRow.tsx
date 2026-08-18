@@ -5,7 +5,7 @@ import type { VehicleStats } from './useVehicleStats'
 
 export function VehicleKpiRow({ stats }: { stats: VehicleStats }) {
   return (
-    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 grid-cols-2 desktop:grid-cols-4">
       <Stat
         label="Viaggi"
         value={stats.trips}

@@ -48,7 +48,7 @@ export function RoutingServiceCard({ settings }: { settings: Settings }) {
                 href="https://openrouteservice.org/dev/#/signup"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline mt-2"
+                className="inline-flex items-center gap-1 touch:min-h-11 text-primary hover:underline mt-2"
               >
                 Richiedi una chiave gratuita <ExternalLink size={11} />
               </a>

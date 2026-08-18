@@ -53,8 +53,10 @@ export function StopItem({
       </div>
 
       {/* I controlli compaiono al passaggio del mouse, ma restano nell'ordine di tabulazione:
-          senza `focus-within` si finirebbe dentro bottoni invisibili. */}
-      <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+          senza `focus-within` si finirebbe dentro bottoni invisibili. Sotto `touch:` sono sempre
+          visibili, perché il passaggio del mouse su un dito non avviene mai — e senza di loro il
+          riordino delle tappe da telefono semplicemente non esisterebbe. */}
+      <div className="flex flex-col gap-0.5 opacity-0 touch:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
         <button
           type="button"
           onClick={(event) => {
@@ -62,7 +64,7 @@ export function StopItem({
             onMove(-1)
           }}
           disabled={isFirst}
-          className="h-5 w-5 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
+          className="h-5 w-5 touch:min-h-11 touch:min-w-11 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
           aria-label="Sposta su"
         >
           <ArrowUp size={12} />
@@ -74,7 +76,7 @@ export function StopItem({
             onMove(1)
           }}
           disabled={isLast}
-          className="h-5 w-5 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
+          className="h-5 w-5 touch:min-h-11 touch:min-w-11 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
           aria-label="Sposta giù"
         >
           <ArrowDown size={12} />
@@ -89,7 +91,7 @@ export function StopItem({
           onRemove()
         }}
         aria-label="Rimuovi tappa"
-        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
+        className="opacity-0 touch:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
       >
         <Trash2 size={14} />
       </Button>

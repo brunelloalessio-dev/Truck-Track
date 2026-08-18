@@ -49,7 +49,7 @@ export function CompaniesPage() {
           />
         </div>
       ) : (
-        <div className="flex-1 grid gap-3 content-start grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+        <div className="flex-1 grid gap-3 content-start grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))]">
           {companies.map((company) => (
             <CompanyCard
               key={company.id}

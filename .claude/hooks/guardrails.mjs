@@ -18,6 +18,12 @@ process.stdin.on('end', () => {
       blocchi.push('H1 — `@ts-ignore` senza commento che ne spieghi il motivo.');
     if (!/\/src\/db\//.test(file) && /from\s+['"][^'"]*(dexie|\/db\/db)['"]/.test(text))
       blocchi.push('H4 — import di Dexie fuori da src/db/: passa dai repository in src/db/repositories.ts.');
+    // H6 — le soglie predefinite di Tailwind sono state rimosse dal tema: una `md:` rimasta in
+    // giro non genera nulla e non se ne accorge nessuno. Il confine iniziale esclude le
+    // sottostringhe (`--shadow-sm:`, `icon-sm`), il seguito esclude le chiavi di oggetto, che
+    // Prettier scrive sempre con uno spazio dopo i due punti (`sm: 'h-8 px-2.5'`).
+    if (/(?<![\w-])(?:sm|md|lg|xl|2xl):(?=[a-z0-9[])/.test(text))
+      blocchi.push('H6 — soglia responsive predefinita di Tailwind: le soglie del progetto sono `tablet:`, `desktop:` e `touch:`.');
 
     const avvisi = [];
     if (!/\/src\/services\//.test(file) && /\bfetch\s*\(/.test(text))

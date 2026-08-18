@@ -79,12 +79,15 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
           // da "descrizione non ancora montata", ed è ciò che evita l'avviso a ogni apertura.
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'fixed z-[1000] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
-            'w-[calc(100vw-2rem)] sm:w-[calc(100vw-3rem)] flex flex-col',
-            'max-h-[calc(100dvh-3rem)]',
-            'bg-surface border border-border rounded-2xl shadow-[var(--shadow-lg)]',
+            // Su telefono la finestra è la schermata: una scheda centrata con i margini attorno
+            // sprecherebbe da entrambi i lati lo spazio che serve al modulo che contiene.
+            'fixed z-[1000] inset-0 flex flex-col',
+            'bg-surface border-border shadow-[var(--shadow-lg)]',
+            'tablet:inset-auto tablet:left-1/2 tablet:top-1/2 tablet:-translate-x-1/2 tablet:-translate-y-1/2',
+            'tablet:w-[calc(100vw-3rem)] tablet:max-h-[calc(100dvh-3rem)]',
+            'tablet:border tablet:rounded-2xl',
             'data-[state=open]:animate-in',
-            wide ? 'max-w-3xl' : 'max-w-lg',
+            wide ? 'tablet:max-w-3xl' : 'tablet:max-w-lg',
           )}
         >
           <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3 border-b border-border shrink-0">
@@ -109,7 +112,7 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
           <div className="px-5 py-4 overflow-y-auto flex-1 min-h-0">{children}</div>
 
           {footer && (
-            <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-border bg-surface-2/50 rounded-b-2xl shrink-0">
+            <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-border bg-surface-2/50 tablet:rounded-b-2xl shrink-0">
               {footer}
             </div>
           )}

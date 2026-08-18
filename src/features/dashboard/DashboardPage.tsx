@@ -35,13 +35,16 @@ export function DashboardPage() {
         activeVehicles={vehicles.filter((vehicle) => vehicle.status === 'active').length}
       />
 
-      <div className="flex-1 grid gap-4 lg:grid-cols-3 content-start">
-        <Card className="lg:col-span-2">
+      <div className="flex-1 grid gap-4 desktop:grid-cols-3 content-start">
+        <Card className="desktop:col-span-2">
           <CardHeader
             title="Andamento dei costi"
             subtitle="Ripartiti per voce, ultimi otto mesi"
             action={
-              <Link to="/reports" className="text-[14px] text-primary hover:underline">
+              <Link
+                to="/reports"
+                className="inline-flex items-center touch:min-h-11 text-[14px] text-primary hover:underline"
+              >
                 Vedi i report
               </Link>
             }
@@ -58,7 +61,7 @@ export function DashboardPage() {
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="desktop:col-span-3">
           <CardHeader title="Prossimi viaggi" subtitle="Bozze e viaggi già pianificati" />
           <CardBody>
             <UpcomingTrips summaries={data.summaries} />

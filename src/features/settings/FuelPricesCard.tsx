@@ -15,7 +15,7 @@ export function FuelPricesCard({ settings }: { settings: Settings }) {
         subtitle="Usati per convertire i chilometri percorsi in euro"
       />
       <CardBody>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3">
           {(Object.keys(FUEL_LABELS) as FuelType[]).map((fuel) => (
             <Field
               key={fuel}

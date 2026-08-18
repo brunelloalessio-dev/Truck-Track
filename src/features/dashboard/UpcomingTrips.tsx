@@ -37,7 +37,7 @@ export function UpcomingTrips({ summaries }: { summaries: TripSummary[] }) {
           <Badge tone={TRIP_STATUS_TONE[summary.trip.status]}>
             {TRIP_STATUS_LABELS[summary.trip.status]}
           </Badge>
-          <span className="text-[13px] text-muted tnum hidden sm:block w-16 text-right">
+          <span className="text-[13px] text-muted tnum hidden tablet:block w-16 text-right">
             {km(summary.distanceM, 0)}
           </span>
           <span className="text-[14px] tnum font-medium w-16 text-right">

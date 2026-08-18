@@ -48,7 +48,7 @@ export function ApiCacheCard() {
         }
       />
       <CardBody>
-        <div className="grid grid-cols-3 gap-3 mb-4">
+        <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3 mb-4">
           <div className="rounded-xl border border-border bg-surface-2 p-3">
             <p className="text-[13px] uppercase tracking-wide text-subtle">Chiamate oggi</p>
             <p className="text-[24px] font-semibold tnum mt-1">{callsToday}</p>

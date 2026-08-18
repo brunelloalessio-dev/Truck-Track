@@ -13,7 +13,9 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
           Ingombri — usati per evitare strade non percorribili
         </p>
-        <div className="grid grid-cols-4 gap-3">
+        {/* Ingombri e pesi restano a due colonne anche su telefono: sono numeri brevi che si
+            leggono confrontandoli, e in colonna singola finirebbero lontani l'uno dall'altro. */}
+        <div className="grid grid-cols-2 tablet:grid-cols-4 gap-3">
           <Field label="Lungh. (m)" error={errors.lengthM?.message}>
             <Input type="number" step="0.1" {...register('lengthM', { valueAsNumber: true })} />
           </Field>
@@ -33,7 +35,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
           Pesi e capacità
         </p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3">
           <Field label="Massa compl. (t)" error={errors.grossWeightT?.message}>
             <Input
               type="number"
@@ -54,7 +56,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
           Alimentazione
         </p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 tablet:grid-cols-3 gap-3">
           <Field label="Carburante">
             <Select {...register('fuelType')}>
               {Object.entries(FUEL_LABELS).map(([value, label]) => (

@@ -13,12 +13,12 @@ export function SettingsPage() {
   return (
     <PageContainer>
       <PageHeader title="Impostazioni" subtitle="Valori globali validi per tutte le aziende" />
-      <div className="grid gap-4 lg:grid-cols-2 max-w-5xl">
+      <div className="grid gap-4 desktop:grid-cols-2 max-w-5xl">
         <FuelPricesCard settings={settings} />
         <OperatingCostsCard settings={settings} />
         <RoutingServiceCard settings={settings} />
         <ApiCacheCard />
-        <div className="lg:col-span-2">
+        <div className="desktop:col-span-2">
           <DataManagementCard />
         </div>
       </div>

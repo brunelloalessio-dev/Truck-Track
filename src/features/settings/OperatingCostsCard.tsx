@@ -7,7 +7,7 @@ export function OperatingCostsCard({ settings }: { settings: Settings }) {
     <Card>
       <CardHeader title="Costi operativi" subtitle="Valori predefiniti applicati a tutti i mezzi" />
       <CardBody className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
           <Field label="Costo autista" hint="€/ora, se non specificato sul mezzo">
             <NumberInput
               value={settings.defaultDriverCostPerHour}

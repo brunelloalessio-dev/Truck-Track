@@ -16,7 +16,7 @@ export function VehicleFormIdentity({ form }: { form: VehicleFormApi }) {
         <VehicleTypePicker value={watch('typeId')} onChange={changeType} />
       </FieldGroup>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
         <Field label="Nome" error={errors.name?.message}>
           <Input {...register('name')} placeholder="Furgone 1" autoFocus />
         </Field>

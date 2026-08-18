@@ -123,7 +123,9 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
       <ul
         {...combobox.getMenuProps()}
         className={cn(
-          'absolute z-30 left-0 right-0 top-11 rounded-xl border border-border bg-surface',
+          // `top-12` sotto `touch:` perché lì il campo è alto 44 px e non più 38: l'elenco deve
+          // staccarsi da sotto il campo, non appoggiarcisi.
+          'absolute z-30 left-0 right-0 top-11 touch:top-12 rounded-xl border border-border bg-surface',
           'shadow-[var(--shadow-lg)] p-1.5 max-h-72 overflow-y-auto',
           aperto ? 'animate-in' : 'hidden',
         )}
@@ -134,7 +136,7 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
               key={`${item.placeId ?? 'geo'}-${item.lng}-${item.lat}-${index}`}
               {...combobox.getItemProps({ item, index })}
               className={cn(
-                'px-2 py-1.5 rounded-lg transition-colors flex items-start gap-2 cursor-pointer',
+                'px-2 py-1.5 touch:min-h-11 rounded-lg transition-colors flex items-start gap-2 cursor-pointer',
                 combobox.highlightedIndex === index && 'bg-surface-3',
               )}
             >

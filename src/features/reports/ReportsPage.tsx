@@ -31,7 +31,7 @@ export function ReportsPage() {
     <PageContainer>
       <PageHeader title="Report" subtitle="Andamento degli ultimi otto mesi" />
 
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 mb-5">
+      <div className="grid gap-3 grid-cols-2 desktop:grid-cols-5 mb-5">
         <Stat
           label="Costo totale"
           value={euro(data.totals.cost, true)}
@@ -63,8 +63,8 @@ export function ReportsPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid gap-4 desktop:grid-cols-3">
+        <Card className="desktop:col-span-2">
           <CardHeader
             title="Costi mensili per voce"
             subtitle="Carburante, pedaggi, autista e usura"
@@ -84,7 +84,7 @@ export function ReportsPage() {
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="desktop:col-span-2">
           <CardHeader title="Confronto tra mezzi" subtitle="Utilizzo e costo chilometrico reale" />
           <CardBody>
             <VehicleUsageTable rows={data.usage} />
@@ -98,7 +98,7 @@ export function ReportsPage() {
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="desktop:col-span-3">
           <CardHeader title="Chilometri percorsi per mese" />
           <CardBody>
             <DistanceChart data={data.monthly} />

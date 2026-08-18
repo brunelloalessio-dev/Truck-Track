@@ -2,6 +2,46 @@
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
 /* ---------------------------------------------------------------------------
+   Soglie di impaginazione — il perché sta in D18, la regola d'uso in CLAUDE.md.
+   Le soglie sono due e i nomi predefiniti di Tailwind (sm, md, lg, xl, 2xl) vengono
+   rimossi apposta: con due vocabolari attivi la stessa soglia si scriverebbe in due
+   modi, e la scala smetterebbe di essere una sola.
+   --------------------------------------------------------------------------- */
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+}
+
+/*
+ * `touch:` — il bersaglio si allarga quando è probabile che lo si tocchi con un dito.
+ *
+ * Due condizioni, non una: un puntatore grosso vale a qualsiasi larghezza (un tablet in
+ * orizzontale sta oltre i 1024 px ed è comunque un dito), e una larghezza sotto la soglia
+ * `desktop` vale a qualsiasi puntatore, perché quella è l'impaginazione da telefono o da
+ * tablet ed è lì che i bersagli vanno verificati.
+ *
+ * 1023.98px è `--breakpoint-desktop` meno un pixel: dentro una `@media` le variabili del
+ * tema non sono utilizzabili, quindi il valore è ripetuto qui e soltanto qui.
+ *
+ * La forma estesa con due `@slot` non è una preferenza di stile. La forma abbreviata —
+ * `@custom-variant touch (@media (pointer: coarse), (max-width: 1023.98px))` — **interseca** le
+ * due condizioni invece di unirle, e il difetto non si vede dove si guarda per primo: a 375 px in
+ * emulazione mobile sono vere entrambe e i bersagli risultano a 44 px, mentre a 768 px con il
+ * mouse restano a 36. Scritta così, ogni `@media` porta la propria copia della regola e l'unione
+ * è vera.
+ */
+@custom-variant touch {
+  @media (pointer: coarse) {
+    @slot;
+  }
+  @media (max-width: 1023.98px) {
+    @slot;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Design token — un'unica sorgente di verità per i colori.
    Il tema si cambia sostituendo le variabili, non le classi dei componenti.
    --------------------------------------------------------------------------- */
@@ -104,8 +144,7 @@
   --color-chart-5: var(--chart-5);
 
   --font-sans:
-    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
-    sans-serif;
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
 
   --radius-card: 14px;
@@ -130,7 +169,11 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'tnum' 0;
+    font-feature-settings:
+      'cv02',
+      'cv03',
+      'cv04',
+      'tnum' 0;
   }
 
   ::selection {
@@ -169,13 +212,27 @@
 
   .surface-grid {
     background-image:
-      linear-gradient(to right, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px);
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--border) 55%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--border) 55%, transparent) 1px,
+        transparent 1px
+      );
     background-size: 28px 28px;
   }
 
   .animate-in {
     animation: fade-rise 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Il pannello della navigazione arriva da sinistra, cioè da dove sta la barra quando lo
+     schermo è largo: il movimento dice da dove viene, non decora. */
+  .animate-in-left {
+    animation: slide-in-left 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
@@ -183,6 +240,17 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
   }
   to {
     opacity: 1;

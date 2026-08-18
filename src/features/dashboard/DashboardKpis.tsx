@@ -13,7 +13,7 @@ export function DashboardKpis({ data, fleetSize, activeVehicles }: DashboardKpis
   const lastMonth = data.monthly.at(-1)
 
   return (
-    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
+    <div className="grid gap-3 grid-cols-2 desktop:grid-cols-4 mb-5">
       <Stat
         label="Costo del mese"
         value={euro(lastMonth?.costo ?? 0, true)}

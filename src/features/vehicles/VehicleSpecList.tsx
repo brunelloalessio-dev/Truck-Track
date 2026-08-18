@@ -62,7 +62,7 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
   ]
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 tablet:grid-cols-2">
       {groups.map((group) => (
         <div key={group.title} className="rounded-xl border border-border bg-surface p-4">
           <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-3">

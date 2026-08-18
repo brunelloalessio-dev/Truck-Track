@@ -42,7 +42,7 @@ export function PlacesPage() {
         subtitle={`${places.length} luoghi salvati · riutilizzabili in qualsiasi viaggio`}
       />
 
-      <div className="grid gap-3 md:grid-cols-2 mb-4">
+      <div className="grid gap-3 tablet:grid-cols-2 mb-4">
         <StopSearchBox
           apiKey={settings.orsApiKey || undefined}
           places={[]}

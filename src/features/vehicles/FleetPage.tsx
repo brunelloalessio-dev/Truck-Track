@@ -72,7 +72,7 @@ export function FleetPage() {
           />
         </div>
       ) : (
-        <div className="flex-1 grid gap-3 content-start grid-cols-[repeat(auto-fill,minmax(290px,1fr))]">
+        <div className="flex-1 grid gap-3 content-start grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))]">
           {filtered.map((vehicle) => (
             <VehicleCard key={vehicle.id} vehicle={vehicle} />
           ))}

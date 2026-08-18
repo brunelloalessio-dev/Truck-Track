@@ -31,12 +31,17 @@ export function ConfirmDialog({ open, options, onResolve }: ConfirmDialogProps) 
         <AlertDialog.Content
           className={cn(
             'fixed z-[1100] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
-            'w-[calc(100vw-2rem)] max-w-md',
+            'w-[calc(100vw-2rem)] max-w-md flex flex-col',
+            // Una conferma resta una scheda anche su telefono: è corta, e occupare la schermata
+            // intera per due righe farebbe sembrare irreversibile anche un annullamento. La
+            // descrizione però può essere lunga — l'elenco di ciò che verrà cancellato — e allora
+            // è il corpo a scorrere, invece della finestra a uscire dallo schermo.
+            'max-h-[calc(100dvh-2rem)]',
             'bg-surface border border-border rounded-2xl shadow-[var(--shadow-lg)]',
             'data-[state=open]:animate-in',
           )}
         >
-          <div className="px-5 pt-5 pb-4">
+          <div className="px-5 pt-5 pb-4 overflow-y-auto min-h-0">
             <AlertDialog.Title className="text-[17px] font-semibold tracking-tight">
               {title}
             </AlertDialog.Title>
@@ -47,7 +52,7 @@ export function ConfirmDialog({ open, options, onResolve }: ConfirmDialogProps) 
             )}
           </div>
 
-          <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-border bg-surface-2/50 rounded-b-2xl">
+          <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-border bg-surface-2/50 rounded-b-2xl shrink-0">
             <AlertDialog.Cancel asChild>
               <Button onClick={() => onResolve(false)}>{cancelLabel}</Button>
             </AlertDialog.Cancel>

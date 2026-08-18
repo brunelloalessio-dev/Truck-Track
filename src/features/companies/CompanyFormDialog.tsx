@@ -56,7 +56,7 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
             placeholder="Trasporti Rossi Srl"
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
           <Field label="Partita IVA">
             <Input value={vat} onChange={(event) => setVat(event.target.value)} />
           </Field>

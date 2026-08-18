@@ -14,8 +14,12 @@ export function VehicleTripHistory({ history }: { history: VehicleStats['history
   }
 
   return (
-    <div className="rounded-xl border border-border bg-surface overflow-hidden">
-      <table className="w-full text-[15px]">
+    /* Su schermo stretto la tabella scorre dentro il proprio riquadro invece di trascinarsi
+       dietro tutta la pagina. La larghezza minima serve: quattro colonne con `px-4` per cella
+       fanno 128 px di solo margine interno, e sotto quella misura il contenuto verrebbe
+       schiacciato fino a diventare illeggibile invece che scorrevole. */
+    <div className="rounded-xl border border-border bg-surface overflow-x-auto">
+      <table className="w-full min-w-[480px] text-[15px]">
         <thead>
           <tr className="text-left text-[13px] uppercase tracking-wide text-subtle border-b border-border">
             <th className="font-medium px-4 py-2.5">Data</th>
@@ -34,7 +38,7 @@ export function VehicleTripHistory({ history }: { history: VehicleStats['history
               <td className="px-4 py-2.5">
                 <Link
                   to={`/trips/${row.tripId}`}
-                  className="text-fg hover:text-primary transition-colors"
+                  className="flex items-center touch:min-h-11 text-fg hover:text-primary transition-colors"
                 >
                   {row.name}
                 </Link>

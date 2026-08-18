@@ -91,7 +91,7 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
             autoFocus
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
           <Field label="Data">
             <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </Field>

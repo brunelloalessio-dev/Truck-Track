@@ -17,35 +17,39 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
   }
 
   return (
-    <table className="w-full text-[15px]">
-      <thead>
-        <tr className="text-left text-[13px] uppercase tracking-wide text-subtle border-b border-border">
-          <th className="font-medium py-2">Mezzo</th>
-          <th className="font-medium py-2 text-right">Viaggi</th>
-          <th className="font-medium py-2 text-right">Distanza</th>
-          <th className="font-medium py-2 text-right">Costo</th>
-          <th className="font-medium py-2 text-right">€/km</th>
-        </tr>
-      </thead>
-      <tbody>
-        {active.map((row) => (
-          <tr key={row.vehicle.id} className="border-b border-border last:border-0">
-            <td className="py-2.5">
-              <Link
-                to={`/fleet/${row.vehicle.id}`}
-                className="flex items-center gap-2 hover:text-primary transition-colors"
-              >
-                <VehicleTypeIcon typeId={row.vehicle.typeId} size={17} className="text-subtle" />
-                <span className="truncate">{row.vehicle.name}</span>
-              </Link>
-            </td>
-            <td className="py-2.5 text-right tnum text-muted">{row.trips}</td>
-            <td className="py-2.5 text-right tnum">{num(row.km, 0)} km</td>
-            <td className="py-2.5 text-right tnum">{euro(row.cost, true)}</td>
-            <td className="py-2.5 text-right tnum font-medium">{num(row.costPerKm, 2)}</td>
+    /* Cinque colonne di numeri non scendono sotto una certa misura restando leggibili: sotto la
+       soglia scorre la tabella, non la pagina. */
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[420px] text-[15px]">
+        <thead>
+          <tr className="text-left text-[13px] uppercase tracking-wide text-subtle border-b border-border">
+            <th className="font-medium py-2">Mezzo</th>
+            <th className="font-medium py-2 text-right">Viaggi</th>
+            <th className="font-medium py-2 text-right">Distanza</th>
+            <th className="font-medium py-2 text-right">Costo</th>
+            <th className="font-medium py-2 text-right">€/km</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {active.map((row) => (
+            <tr key={row.vehicle.id} className="border-b border-border last:border-0">
+              <td className="py-2.5">
+                <Link
+                  to={`/fleet/${row.vehicle.id}`}
+                  className="flex items-center gap-2 touch:min-h-11 hover:text-primary transition-colors"
+                >
+                  <VehicleTypeIcon typeId={row.vehicle.typeId} size={17} className="text-subtle" />
+                  <span className="truncate">{row.vehicle.name}</span>
+                </Link>
+              </td>
+              <td className="py-2.5 text-right tnum text-muted">{row.trips}</td>
+              <td className="py-2.5 text-right tnum">{num(row.km, 0)} km</td>
+              <td className="py-2.5 text-right tnum">{euro(row.cost, true)}</td>
+              <td className="py-2.5 text-right tnum font-medium">{num(row.costPerKm, 2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

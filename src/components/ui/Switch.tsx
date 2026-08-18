@@ -21,7 +21,7 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
   const id = useId()
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2.5 touch:min-h-11">
       <RadixSwitch.Root
         id={id}
         checked={checked}
@@ -29,7 +29,11 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
         disabled={disabled}
         className={cn(
           'relative h-5 w-9 shrink-0 rounded-full transition-colors',
+          // L'area cliccabile si allarga senza toccare il disegno: 32 px per lato con il mouse,
+          // 44 con un dito. Qui lo pseudo-elemento è la soluzione giusta e non un ripiego —
+          // ingrandire l'interruttore lo renderebbe un altro interruttore.
           'before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[""]',
+          'touch:before:-inset-y-3',
           'data-[state=checked]:bg-primary data-[state=unchecked]:bg-border-strong',
           'disabled:opacity-45 disabled:pointer-events-none',
         )}
@@ -41,7 +45,12 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
           )}
         />
       </RadixSwitch.Root>
-      <Label htmlFor={id} className="text-[16px] text-fg cursor-pointer select-none">
+      {/* L'etichetta occupa tutta l'altezza della riga: con un dito è il bersaglio più grande dei
+          due, ed è quello che si centra senza guardare. */}
+      <Label
+        htmlFor={id}
+        className="text-[16px] text-fg cursor-pointer select-none self-stretch flex items-center"
+      >
         {label}
       </Label>
     </div>

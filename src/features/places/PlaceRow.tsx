@@ -30,10 +30,10 @@ export function PlaceRow({ place }: { place: Place }) {
         <p className="text-[15px] font-medium truncate">{place.label}</p>
         <p className="text-[13px] text-subtle truncate">{place.address}</p>
       </div>
-      <span className="text-[13px] text-muted tnum hidden sm:block">
+      <span className="text-[13px] text-muted tnum hidden tablet:block">
         {place.defaultServiceMinutes} min di sosta
       </span>
-      <span className="text-[13px] text-subtle tnum hidden md:block font-mono">
+      <span className="text-[13px] text-subtle tnum hidden desktop:block font-mono">
         {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
       </span>
       <Button
@@ -41,7 +41,9 @@ export function PlaceRow({ place }: { place: Place }) {
         size="icon-sm"
         onClick={() => void remove()}
         aria-label="Rimuovi luogo"
-        className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
+        // Il passaggio del mouse non esiste su un dito: sotto `touch:` il pulsante è sempre lì,
+        // altrimenti da telefono un luogo non si potrebbe togliere in nessun modo.
+        className="opacity-0 touch:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
       >
         <Trash2 size={14} />
       </Button>

@@ -46,7 +46,7 @@ L'interfaccia è **monocromatica**. La decisione e il suo perché stanno in D12 
 ### Colore
 
 - **Il colore comunica uno stato, mai altro.** Scadenza superata, mezzo fermo, costo in aumento,
-  errore di validazione. Se una cosa è colorata e non sta dicendo *in che stato si trova*, il colore
+  errore di validazione. Se una cosa è colorata e non sta dicendo _in che stato si trova_, il colore
   va tolto.
 - Tutto il resto — logo, pulsanti, chiamate all'azione, KPI, tabelle, grafici, icone, bordi, stati
   attivi e selezionati — vive di `--primary`, dei grigi e del contrasto.
@@ -63,17 +63,17 @@ L'interfaccia è **monocromatica**. La decisione e il suo perché stanno in D12 
 Le dimensioni si scrivono in pixel espliciti, come già fa tutto il progetto. La scala è questa e non
 si allarga senza motivo:
 
-| Misura | Uso |
-|---|---|
-| `text-[12px]` | solo dove lo spazio non concede altro |
+| Misura        | Uso                                                                 |
+| ------------- | ------------------------------------------------------------------- |
+| `text-[12px]` | solo dove lo spazio non concede altro                               |
 | `text-[13px]` | etichette, badge, suggerimenti, didascalie, intestazioni di tabella |
-| `text-[14px]` | testo secondario dentro riquadri densi |
-| `text-[15px]` | **testo di corpo**, il valore più frequente dell'applicazione |
-| `text-[16px]` | testo di corpo in evidenza |
-| `text-[17px]` | titolo di una finestra di dialogo |
-| `text-[19px]` | titolo di sezione, marchio |
-| `text-[24px]` | titolo di pagina |
-| `text-[28px]` | valore di un KPI |
+| `text-[14px]` | testo secondario dentro riquadri densi                              |
+| `text-[15px]` | **testo di corpo**, il valore più frequente dell'applicazione       |
+| `text-[16px]` | testo di corpo in evidenza                                          |
+| `text-[17px]` | titolo di una finestra di dialogo                                   |
+| `text-[19px]` | titolo di sezione, marchio                                          |
+| `text-[24px]` | titolo di pagina                                                    |
+| `text-[28px]` | valore di un KPI                                                    |
 
 Le classi nominate di Tailwind (`text-sm`, `text-xs`) non si usano: la scala è una sola ed è questa.
 Pesi: `font-medium` per etichette e voci attive, `font-semibold` per i titoli. Nient'altro.
@@ -90,6 +90,57 @@ I numeri che stanno in colonna vogliono `.tnum`, altrimenti le cifre ballano fra
   le schede, `rounded-2xl` per le finestre di dialogo, `rounded-full` solo per pastiglie e pallini.
 - Le ombre passano dai token `--shadow-sm/md/lg`, che cambiano con il tema. Le utility `shadow-*` di
   Tailwind vengono compilate a valori fissi e nel tema scuro non si scuriscono: non si usano.
+
+### Soglie e schermi stretti
+
+Le soglie sono **due**, e i nomi predefiniti di Tailwind — `sm:`, `md:`, `lg:`, `xl:`, `2xl:` — sono
+stati **rimossi** dal tema. Il motivo sta in [D18](docs/work-plan/00-decisioni-tecniche.md): con due
+vocabolari attivi la stessa soglia si scriverebbe in due modi. Chi ne scrive uno non ottiene un
+errore, ottiene **una classe che non esiste e non fa nulla**: per questo è il guardrail **H6**, è
+bloccante, e l'hook lo intercetta mentre si scrive.
+
+| Prefisso    | Da      | Che cos'è                                             |
+| ----------- | ------- | ----------------------------------------------------- |
+| _(nessuno)_ | 0 px    | **telefono**: è il caso di partenza, non l'eccezione  |
+| `tablet:`   | 768 px  | tablet, e finestra stretta sulla scrivania            |
+| `desktop:`  | 1024 px | scrivania                                             |
+| `touch:`    | —       | puntatore grosso **oppure** larghezza sotto `desktop` |
+
+**Si scrive prima il telefono.** La classe senza prefisso descrive lo schermo stretto, `tablet:` e
+`desktop:` allargano. Partire dal largo e restringere obbligherebbe a scrivere due regole per ogni
+elemento invece di una.
+
+`touch:` non è una soglia di larghezza, ed è l'unico modo per dire «questo si tocca con un dito».
+Sono due condizioni perché nessuna delle due basta: un tablet in orizzontale sta oltre i 1024 px ed
+è comunque un dito, e una finestra stretta sulla scrivania va comunque verificata a quelle misure.
+
+**Le griglie.** Quattro casi, e non se ne inventano altri:
+
+| Contenuto                 | Sotto la soglia                                             | Sopra                 |
+| ------------------------- | ----------------------------------------------------------- | --------------------- |
+| KPI e tessere numeriche   | `grid-cols-2`                                               | `desktop:grid-cols-N` |
+| campi di un form          | `grid-cols-1`, una colonna                                  | `tablet:grid-cols-N`  |
+| schede di un elenco       | `grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))]` | la stessa             |
+| pannelli grandi e grafici | una colonna                                                 | `desktop:grid-cols-N` |
+
+Il `min(290px,100%)` della griglia di schede non è un vezzo: senza, una scheda con minimo 290 px
+dentro un contenitore da 280 px sborda invece di stringersi.
+
+**L'unica eccezione alla colonna singola** sono i gruppi di **campi numerici brevi con etichetta
+breve** — ingombri, pesi, prezzi dei carburanti — che restano a `grid-cols-2`. Non è densità: sono
+valori che si leggono confrontandoli fra loro, e una colonna sola li allontanerebbe proprio dove
+vanno guardati insieme. Se l'etichetta non entra su una riga, l'eccezione non vale.
+
+**Bersagli toccabili.** Sotto `touch:` ogni controllo cliccabile arriva ad almeno **44 px** per lato,
+e ci arriva **crescendo davvero** (`touch:min-h-11`), non allargando l'area con uno pseudo-elemento:
+due aree allargate adiacenti si sovrappongono e il bersaglio torna sotto misura. I 24 px per lato
+delle _Regole grafiche_ restano il minimo con il mouse.
+
+**Un controllo che compare al passaggio del mouse non esiste su un dito.** Se sta dietro a
+`opacity-0` e a `group-hover`, sotto `touch:` deve essere sempre visibile.
+
+**Nessuno sbordo orizzontale a 375, 768 e 1024 px.** Una tabella larga scorre dentro il proprio
+contenitore (`overflow-x-auto`), non trascina con sé la pagina.
 
 ### Movimento
 
@@ -135,34 +186,35 @@ Interfaccia e commenti in italiano. Nomi di variabili, funzioni, tipi e file in 
 Gli ID servono a citare la regola invece di riparafrasarla: li usano l'hook, il subagent
 `critic` e chi corregge.
 
-| ID | Tipo | Regola |
-|----|------|--------|
-| H1 | HARD | Nessun `any` esplicito (`: any`, `as any`, `<any>`) né `@ts-ignore` senza commento che ne spieghi il motivo |
-| H2 | HARD | Un solo componente React per file; il nome del file coincide con quello del componente |
-| H3 | HARD | Massimo 350 righe per file |
-| H4 | HARD | Import di `dexie` o di `src/db/db.ts` vietato fuori da `src/db/**`: la UI passa dai repository |
-| H5 | HARD | Chiamate a geocoding, routing o matrice distanze solo attraverso `src/services/cache.ts` |
-| S1 | SOFT | Unità non di base nel modello di dominio, o formattazione fatta fuori da `src/lib/format.ts` |
-| S2 | SOFT | Lingua: interfaccia e commenti in italiano, identificatori in inglese |
-| S3 | SOFT | Funzioni di dominio (costi, ottimizzazione, geometria) che importano React o Dexie |
-| S4 | SOFT | Colore usato per decorare invece che per comunicare uno stato; valori esadecimali scritti nei componenti invece dei token |
-| S5 | SOFT | Dimensione tipografica, spaziatura, raggio o altezza di controllo fuori dalla scala documentata in *Regole grafiche*; utility `shadow-*` di Tailwind al posto dei token d'ombra |
-| S6 | SOFT | Animazione che non comunica un cambiamento di stato, o più lunga di 250 ms |
+| ID  | Tipo | Regola                                                                                                                                                                                                                                                                       |
+| --- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | HARD | Nessun `any` esplicito (`: any`, `as any`, `<any>`) né `@ts-ignore` senza commento che ne spieghi il motivo                                                                                                                                                                  |
+| H2  | HARD | Un solo componente React per file; il nome del file coincide con quello del componente                                                                                                                                                                                       |
+| H3  | HARD | Massimo 350 righe per file                                                                                                                                                                                                                                                   |
+| H4  | HARD | Import di `dexie` o di `src/db/db.ts` vietato fuori da `src/db/**`: la UI passa dai repository                                                                                                                                                                               |
+| H5  | HARD | Chiamate a geocoding, routing o matrice distanze solo attraverso `src/services/cache.ts`                                                                                                                                                                                     |
+| H6  | HARD | Prefissi responsive predefiniti di Tailwind (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`): le soglie del progetto sono `tablet:`, `desktop:` e `touch:`. Gli altri nomi non esistono più nel tema e non generano nulla, **in silenzio**                                               |
+| S1  | SOFT | Unità non di base nel modello di dominio, o formattazione fatta fuori da `src/lib/format.ts`                                                                                                                                                                                 |
+| S2  | SOFT | Lingua: interfaccia e commenti in italiano, identificatori in inglese                                                                                                                                                                                                        |
+| S3  | SOFT | Funzioni di dominio (costi, ottimizzazione, geometria) che importano React o Dexie                                                                                                                                                                                           |
+| S4  | SOFT | Colore usato per decorare invece che per comunicare uno stato; valori esadecimali scritti nei componenti invece dei token                                                                                                                                                    |
+| S5  | SOFT | Dimensione tipografica, spaziatura, raggio o altezza di controllo fuori dalla scala documentata in _Regole grafiche_; utility `shadow-*` di Tailwind al posto dei token d'ombra; bersaglio sotto i 44 px con `touch:`, o controllo raggiungibile solo al passaggio del mouse |
+| S6  | SOFT | Animazione che non comunica un cambiamento di stato, o più lunga di 250 ms                                                                                                                                                                                                   |
 
 Una violazione HARD è bloccante e non è discrezionale. Le SOFT si valutano nel contesto e
 non superano mai la severità intermedia.
 
-L'hook `.claude/hooks/guardrails.mjs` intercetta automaticamente H1, H4 e H5 sul testo
+L'hook `.claude/hooks/guardrails.mjs` intercetta automaticamente H1, H4, H5 e H6 sul testo
 appena scritto. H2 e H3 restano al `critic`: come espressioni regolari darebbero troppi
 falsi positivi.
 
 ## Soglie di revisione multiagente
 
-| Momento | Condizione | Azione |
-|---------|------------|--------|
-| Prima di implementare | il piano tocca più di 3 file, cambia lo schema Dexie, o introduce un nuovo layer | invoca il subagent `supervisor` sul riepilogo del piano |
-| Fine implementazione | più di 2 file toccati, oppure più di 80 righe complessive | invoca il subagent `critic`, oppure lancia `/review` |
-| Sempre | tocchi `src/db/`, `src/services/cache.ts` o una funzione di calcolo costi o di ottimizzazione | invoca il subagent `critic`, a prescindere dalla dimensione |
+| Momento               | Condizione                                                                                    | Azione                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Prima di implementare | il piano tocca più di 3 file, cambia lo schema Dexie, o introduce un nuovo layer              | invoca il subagent `supervisor` sul riepilogo del piano     |
+| Fine implementazione  | più di 2 file toccati, oppure più di 80 righe complessive                                     | invoca il subagent `critic`, oppure lancia `/review`        |
+| Sempre                | tocchi `src/db/`, `src/services/cache.ts` o una funzione di calcolo costi o di ottimizzazione | invoca il subagent `critic`, a prescindere dalla dimensione |
 
 Sotto soglia si procede senza cerimonia: il costo del flusso multiagente deve restare
 proporzionato al rischio della modifica.
