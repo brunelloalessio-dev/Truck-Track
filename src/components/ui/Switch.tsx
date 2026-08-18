@@ -1,37 +1,49 @@
 import { useId, type ReactNode } from 'react'
+import * as RadixSwitch from '@radix-ui/react-switch'
+import { Label } from '@radix-ui/react-label'
 import { cn } from '@/lib/cn'
 
 export interface SwitchProps {
   checked: boolean
   onChange: (value: boolean) => void
   label: ReactNode
+  disabled?: boolean
 }
 
-export function Switch({ checked, onChange, label }: SwitchProps) {
+/**
+ * Interruttore su Radix.
+ *
+ * La versione scritta a mano era già corretta nei ruoli: quello che mancava era la possibilità di
+ * disabilitarlo e la partecipazione a un form. Il bersaglio è stato portato oltre i 24 px per lato
+ * allargando l'area cliccabile senza ingrandire il disegno, che resta quello di prima.
+ */
+export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
   const id = useId()
+
   return (
     <div className="flex items-center gap-2.5">
-      <button
+      <RadixSwitch.Root
         id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
+        checked={checked}
+        onCheckedChange={onChange}
+        disabled={disabled}
         className={cn(
           'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-          checked ? 'bg-primary' : 'bg-border-strong',
+          'before:absolute before:-inset-y-1.5 before:-inset-x-1 before:content-[""]',
+          'data-[state=checked]:bg-primary data-[state=unchecked]:bg-border-strong',
+          'disabled:opacity-45 disabled:pointer-events-none',
         )}
       >
-        <span
+        <RadixSwitch.Thumb
           className={cn(
-            'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
-            checked ? 'translate-x-4.5' : 'translate-x-0.5',
+            'block h-4 w-4 rounded-full bg-surface shadow transition-transform',
+            'translate-x-0.5 data-[state=checked]:translate-x-4.5',
           )}
         />
-      </button>
-      <label htmlFor={id} className="text-[16px] text-fg cursor-pointer select-none">
+      </RadixSwitch.Root>
+      <Label htmlFor={id} className="text-[16px] text-fg cursor-pointer select-none">
         {label}
-      </label>
+      </Label>
     </div>
   )
 }

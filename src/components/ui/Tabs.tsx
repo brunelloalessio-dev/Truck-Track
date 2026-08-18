@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { TabsContext } from './tabsContext'
+import type { ReactNode } from 'react'
+import * as RadixTabs from '@radix-ui/react-tabs'
 
 export interface TabsProps {
   defaultValue: string
@@ -11,36 +11,24 @@ export interface TabsProps {
 }
 
 /**
- * Le schede funzionano da sole, ma accettano anche di essere pilotate dall'esterno: serve a
- * chi deve spostare l'utente su una scheda diversa da quella che sta guardando, per esempio
- * per mostrargli un errore di validazione che vive altrove.
+ * Schede costruite su Radix.
+ *
+ * Rispetto alla versione scritta a mano cambia ciò che non si vede: le frecce sinistra e destra
+ * spostano fra le schede, la sola scheda attiva è una fermata del tabulatore, e un lettore di
+ * schermo annuncia "scheda 2 di 3, selezionata" invece di tre bottoni scollegati.
+ *
+ * Le schede restano pilotabili dall'esterno, perché serve a portare l'utente su un errore di
+ * validazione che vive in un pannello chiuso: i pannelli non attivi non sono montati.
  */
-export function Tabs({
-  defaultValue,
-  value: controlledValue,
-  onValueChange,
-  children,
-  className,
-}: TabsProps) {
-  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue)
-  const isControlled = controlledValue !== undefined
-  const value = isControlled ? controlledValue : uncontrolledValue
-
-  const setValue = useCallback(
-    (next: string) => {
-      // Lo stato interno si aggiorna anche quando le schede sono controllate: così, se un giorno
-      // smettessero di esserlo, non riemergerebbe la scheda ferma a prima del passaggio.
-      setUncontrolledValue(next)
-      onValueChange?.(next)
-    },
-    [onValueChange],
-  )
-
-  const context = useMemo(() => ({ value, setValue }), [value, setValue])
-
+export function Tabs({ defaultValue, value, onValueChange, children, className }: TabsProps) {
   return (
-    <TabsContext.Provider value={context}>
-      <div className={className}>{children}</div>
-    </TabsContext.Provider>
+    <RadixTabs.Root
+      defaultValue={defaultValue}
+      value={value}
+      onValueChange={onValueChange}
+      className={className}
+    >
+      {children}
+    </RadixTabs.Root>
   )
 }
