@@ -28,7 +28,7 @@ Numeri misurati sul codice, non stime. Servono a spiegare l'ordine dei lotti.
 | Costo di sostituire `Dialog`, `Tabs`, `Switch` con Radix | **0 call site** |
 | Chiamate a `.focus()` in tutto `src/` | **0** — nessun focus trap, nessuna restituzione del focus |
 | Occorrenze di `focus-within` | **0** — controlli focalizzabili ma invisibili |
-| `window.confirm` su azioni irreversibili | 5, nessuna con gestione dell'errore |
+| `window.confirm` su azioni irreversibili | 5, nessuna con gestione dell'errore (i punti di conferma sono poi diventati 6: il Lotto 4 ne ha aggiunto uno per l'import dei backup) |
 | Import di `zod` in `src/` | **0**, pur essendo in `package.json` |
 | Dimensioni tipografiche arbitrarie contro scala nominata | 93 contro 8 |
 | Nomi di file in collisione con shadcn su filesystem case-insensitive | 9 su 21 |
@@ -52,7 +52,7 @@ Correzioni che nessuna libreria risolve, perché non sono problemi di componente
 - [x] Il salvataggio del form mezzo restava muto quando l'errore era su una scheda non aperta,
       perché le schede chiuse vengono smontate. `Tabs` ora è pilotabile dall'esterno e il
       salvataggio porta l'utente sulla scheda dell'errore.
-- [x] Svuotare la data del viaggio sollevava `RangeError` su una promise senza gestione: il pulsante
+- [~] Svuotare la data del viaggio sollevava `RangeError` su una promise senza gestione: il pulsante
       sembrava semplicemente non funzionare. Guardia sulla data, `try/catch` e messaggio con
       `role="alert"`.
 - [x] Nelle impostazioni i campi numerici erano legati direttamente al dato salvato, e ogni tasto
@@ -98,7 +98,8 @@ a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
 
 ### Lotto 3 — Conferme e notifiche · **[x] fatto**
 
-- [x] `ConfirmDialog` su `AlertDialog` più notifiche `sonner`, al posto dei 5 `window.confirm`
+- [x] `ConfirmDialog` su `AlertDialog` più notifiche `sonner`, al posto dei 5 `window.confirm`.
+      I punti di conferma sono oggi **sei**: il Lotto 4 ne ha aggiunto uno per l'import dei backup
 - [x] Vincolo d'ordine rispettato: fatto **dopo** il Lotto 2, perché `window.confirm` è nativo e
       corretto e sostituirlo con il vecchio `Dialog` scritto a mano sarebbe stato un peggioramento
 - [x] La conferma è **imperativa** e restituisce una promessa: i cinque punti mantengono la stessa
@@ -109,7 +110,8 @@ a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
 
 ### Lotto 4 — Form e validazione · **[x] fatto**
 
-- [x] Schemi Zod del dominio in `src/entities/schemas.ts`, con **54 test**: i primi del progetto
+- [x] Schemi Zod del dominio in `src/entities/schemas.ts`, con **54 test**: i primi del progetto.
+      Sono la somma di due file — 41 in `schemas.test.ts` e 13 in `backupSchema.test.ts`
 - [x] `react-hook-form` più `zod` sul **solo** form mezzo: azienda e viaggio non ripagano
 - [x] Lo schema del form estende quello di dominio invece di duplicarlo, e ne riscrive solo i
       messaggi: le regole restano in un posto solo e non possono divergere
@@ -123,6 +125,28 @@ a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
 
 **Cambio di comportamento da conoscere:** la targa è ora obbligatoria, perché lo è nello schema di
 dominio. Prima si poteva salvare un mezzo senza targa.
+
+## Rilievi della verifica del 18 agosto 2026
+
+Lo step è confermato chiuso: 33 caselle su 34 reggono la verifica, e i cinque lotti sono davvero
+cinque — non ne è rimasto nessuno aperto. Restano tre cose da sapere.
+
+**Un difetto del Lotto 0 sopravvive in un secondo punto.** La guardia sulla data del viaggio è stata
+messa in `TripFormDialog` ma non in `TripPlannerHeader`, che fa la stessa
+`new Date(valore).toISOString()` senza protezione su un campo etichettato "Data del viaggio":
+svuotandolo si solleva un `RangeError` non intercettato e il campo sembra semplicemente non
+funzionare. È l'unica casella declassata. **Corretto il 18 agosto 2026** insieme al riordino del
+piano.
+
+**Due violazioni S5 sulle ombre**, in file di libreria e quindi diffuse ovunque: `Button.tsx` usa
+l'utility Tailwind `shadow-sm` e `Switch.tsx` usa `shadow` nudo. `CLAUDE.md` le vieta perché si
+compilano a valori fissi che nel tema scuro non si scuriscono. Gli altri otto punti passano
+correttamente dai token. **Corrette il 18 agosto 2026.**
+
+**Il resto dei guardrail grafici è pulito**, verificato: zero `text-sm`/`text-xs`, e dei 62
+esadecimali nel progetto tutti sono legittimi — le definizioni dei token, l'eccezione dichiarata
+della tavolozza di mappa, i dati di seed, e i `#fff`/`#000` di `LogoMark`, che non sono colori ma i
+valori-stencil di una maschera SVG.
 
 ## Da non fare
 

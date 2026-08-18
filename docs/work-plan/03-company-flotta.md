@@ -1,6 +1,8 @@
 # Step 03 — Company e gestione flotta
 
-> Stato: **[~] In corso — 20/22 punti completati** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
+>
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6, tranne il contrassegno di motorizzazione che passa al blocco 4.
 
 ## Obiettivo
 Poter creare aziende e popolarle di mezzi, con una griglia della flotta immediatamente
@@ -9,8 +11,8 @@ leggibile grazie alle icone per tipologia.
 ## Task
 
 ### Company
-- [x] Elenco company con indicatori sintetici: numero mezzi, viaggi del mese, costo del mese
-- [x] Creazione e modifica: ragione sociale, partita IVA, sede, contatti, logo
+- [~] Elenco company con indicatori sintetici: numero mezzi, viaggi del mese, costo del mese
+- [~] Creazione e modifica: ragione sociale, partita IVA, sede, contatti, logo
 - [x] Selettore di company attiva nell'intestazione, con persistenza della scelta
 - [ ] Gestione sedi e magazzini, con posizione scelta sulla mappa
 - [x] Eliminazione con conferma esplicita e riepilogo di cosa verrà eliminato a cascata
@@ -22,22 +24,28 @@ leggibile grazie alle icone per tipologia.
 
 ### Mezzi
 - [x] Griglia della flotta a schede, con icona, targa, nome e stato
-- [x] Filtri per tipologia, stato e disponibilità; ricerca testuale
+- [~] Filtri per tipologia, stato e disponibilità; ricerca testuale
 - [x] Creazione mezzo con form a sezioni:
-  - [x] Identità: nome, targa, marca, modello, anno, telaio, tipologia
-  - [x] Tecnica: dimensioni, peso a vuoto, massa complessiva, assi, merci pericolose
+  - [~] Identità: nome, targa, marca, modello, anno, telaio, tipologia
+  - [~] Tecnica: dimensioni, peso a vuoto, massa complessiva, assi, merci pericolose
   - [x] Capacità: portata in kg e volume in m³
   - [x] Consumi: km/l, tipo di carburante, capacità serbatoio
   - [x] Costi: costo extra al km, costo fisso per viaggio, costo orario autista
-  - [x] Operatività: autista assegnato, sede base, stato, note
+  - [~] Operatività: autista assegnato, sede base, stato, note
 - [x] Precompilazione intelligente dei campi dai default della tipologia scelta
 - [x] Duplicazione di un mezzo esistente (una flotta ha spesso mezzi gemelli)
 - [x] Validazione con messaggi chiari e in italiano
 
 ### Motorizzazione
-- [ ] Estendere le motorizzazioni con **ibrido** e **ibrido plug-in** (oggi ci sono gasolio,
-      benzina, GPL, metano ed elettrico). Vedi la nota sul plug-in in
-      [08-costi-carburante.md](08-costi-carburante.md): non è un valore in più nell'elenco
+
+L'estensione delle motorizzazioni (**ibrido** e **ibrido plug-in**) **è stata spostata allo
+[Step 08](08-costi-carburante.md)**, dove vive il modello a due fonti di energia. Era scritta in
+entrambi i documenti, e lo stesso lavoro veniva contato due volte: il motivo dello spostamento è in
+[D14](00-decisioni-tecniche.md).
+
+Qui resta solo la parte che **non dipende dal modello dei costi** e che si può fare già oggi sui
+cinque valori esistenti:
+
 - [ ] **Contrassegno di motorizzazione** su ogni mezzo, leggibile a colpo d'occhio nella griglia
       flotta, nella scheda del mezzo e ovunque compaia un mezzo scelto (pianificatore, report)
 - [ ] Il contrassegno deve funzionare **senza colore**, perché l'interfaccia è monocromatica
@@ -46,12 +54,29 @@ leggibile grazie alle icone per tipologia.
 - [ ] Filtro della flotta per motorizzazione, accanto a quelli per tipologia e stato
 
 ### Manutenzione
-- [ ] Registro scadenze per mezzo: revisione, assicurazione, bollo, tagliando
+- [~] Registro scadenze per mezzo: revisione, assicurazione, bollo, tagliando
 - [x] Segnalazione visiva delle scadenze imminenti o superate nella griglia flotta
 
 ## Definizione di completato
 Si creano due company con mezzi diversi, la griglia li mostra correttamente con le icone
 giuste, i filtri funzionano, e cambiando company attiva l'elenco cambia di conseguenza.
+
+## Rilievi della verifica del 18 agosto 2026
+
+Il contatore diceva 20/22, ma le caselle in questo documento sono 26 e le spuntate meritate sono 14.
+Sei caselle segnate come fatte sono in realtà a metà, e **sono tutte assenze di campo nel modello,
+non solo di interfaccia**: mancano il logo dell'azienda, il numero di telaio, il peso a vuoto, la
+sede base del mezzo, gli indicatori "viaggi del mese" e "costo del mese" sulla scheda azienda, e il
+filtro per disponibilità. Aggiungerle tocca `types.ts`, `schemas.ts`, lo schema Dexie e
+`backupSchema.ts`, quindi impone il passaggio dal `critic`.
+
+Una casella lasciata vuota era invece **sottostimata**: il registro scadenze ha già revisione e
+assicurazione modificabili dal form; mancano bollo e tagliando e la vista di registro.
+
+**I depositi sono già completi nel modello e mai scritti dall'interfaccia** — `Depot`, `depotSchema`
+e `depotRepo` con create/update/remove esistono, ma nessun componente li chiama in scrittura. Il
+lavoro della casella "Gestione sedi" è quindi solo di interfaccia, ed è la dipendenza che sblocca la
+"sede base" del mezzo.
 
 ## Note
 I campi tecnici (altezza, peso, assi) non sono decorativi: alimentano direttamente il

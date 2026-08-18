@@ -284,6 +284,190 @@ inizialmente per difetti del codice:
 misurare il duplicato. Il clone nasce già al valore finale, senza transizioni in sospeso: se il
 clone è corretto e l'originale no, non c'è nulla da correggere nel codice.
 
+---
+
+## D14 — Il piano si ordina per lavoro, non per numero
+
+**Scelta:** gli step restano numerati come sono — sono unità di *argomento* e i numeri sono
+citati ovunque — ma il lavoro si esegue in **blocchi**, che li attraversano. La sequenza sta
+in [README.md](README.md); qui c'è il motivo di ogni spostamento.
+
+**Il criterio è uno solo: togliere lavoro doppio.** Non "raggruppare per affinità", non
+"prima le cose facili". Ogni riga qui sotto risponde alla domanda *che cosa verrebbe fatto
+due volte se lasciassimo l'ordine di prima?*
+
+### Gli spostamenti, con la prova
+
+**16A prima di tutto il resto (era ultimo).** Il progetto ha **24 utility responsive su 137
+file** e **14 griglie a colonne fisse non condizionate**: non esiste una convenzione di
+impaginazione da far ereditare a una schermata nuova. I blocchi 3, 4, 5 e 8 costruiscono
+quattro schermate nuove — dialogo di dettaglio tappa, storico dei prezzi, pannello di
+ripartizione, area personale. Costruirle prima delle convenzioni significa costruirle due
+volte. Lo Step 16 non porta funzionalità e si fa lo stesso adesso: **il suo ritorno non è
+una funzione, è il lavoro che non si rifà.**
+
+**16B resta dov'era, cioè in fondo (e viene separato da 16A).** È il rovescio esatto dello
+stesso argomento, ed è la ragione per cui lo Step 16 va spezzato invece che semplicemente
+anticipato. Il pianificatore è la schermata che il blocco 3 (dettaglio tappa) e il blocco 5
+(ripartizione fra i mezzi) devono riscrivere. Renderlo responsive prima di loro è
+esattamente il lavoro doppio che 16A serve a evitare, fatto al contrario. Il documento dello
+Step 16 lo diceva già nel suo ordine interno — «il pianificatore è il caso difficile e va
+deciso prima di essere scritto» — ma lo diceva solo di sé stesso: messo accanto al resto del
+piano quel "per ultimo" diventa un vincolo verso gli altri blocchi, non una preferenza.
+
+**06 (dettaglio tappa) prima di 07 (ripartizione).** È lo spostamento che vale di più.
+`assignStopsToVehicles` è già scritta, con i vincoli di kg, m³ e tipologia implementati e le
+motivazioni delle tappe non assegnabili già formulate — e ha **zero chiamanti**. Sembra che
+manchi solo un pannello. Non è così: `stopRepo.update` non ha un solo chiamante in tutto il
+progetto, quindi **ogni tappa creata dall'interfaccia nasce con `demandKg` 0, `demandM3` 0 e
+nessuna tipologia richiesta, e resta così per sempre.** Un pannello di ottimizzazione
+costruito su questi dati mostrerebbe vincoli che non possono mai mordere: si vedrebbe
+funzionare, e andrebbe rifatto il giorno in cui i carichi diventano veri. Un solo dialogo di
+dettaglio tappa sblocca tre caselle dello Step 06 e rende sensato l'intero Step 07.
+
+**08 (costi) prima di 07 (ripartizione).** Due motivi indipendenti, entrambi misurati.
+Il primo: la funzione obiettivo dell'ottimizzatore **minimizza metri, non euro** — è il
+tratto che le note dello Step 07 indicano come distintivo del modulo, e non è realizzato.
+Il secondo, più insidioso: `optimizer.ts` non importa `costs.ts`, ha una propria `costPerKm`
+che duplica la logica carburante + pedaggi e **ignora il costo fisso e il costo autista**.
+Finché restano due formule, ogni modifica al modello dei costi — il prezzo storicizzato, il
+plug-in — va applicata due volte, e se se ne dimentica una l'ottimizzatore assegna le tappe
+a costi diversi da quelli che poi rendiconta. La correzione giusta non è allinearle: è farne
+sparire una.
+
+**08 (costi) prima di 09 (report).** Il prezzo carburante non è storicizzato, benché la
+casella fosse spuntata: `CostInput` non riceve nemmeno una data. La conseguenza esce dallo
+Step 08 — `analytics.ts` costruisce le serie mensili **rivalorizzando ogni viaggio passato
+al prezzo di oggi**. Continuare a costruire report sopra questi numeri significa rifarli
+quando i numeri diventano giusti.
+
+**La motorizzazione ibrida e plug-in passa da 03 a 08.** Erano nove caselle in due
+documenti per lo stesso lavoro: quattro nello Step 03, cinque nello Step 08 con il modello a
+due fonti di energia. Lo stesso lavoro contato due volte. Vive nello Step 08, dove sta il
+modello dei costi che ne è la sostanza. Nello Step 03 resta il **contrassegno visivo**, che
+non dipende dal modello e si può fare già oggi sui cinque valori esistenti.
+
+**L'esportazione CSV e PDF passa da 09 a 10.** Stesso schema: due caselle nello Step 09,
+sei nello Step 10, per lo stesso generatore. Non essendo di nessuno dei due, non è stata
+fatta da nessuno dei due. Tappe, rendiconto costi e serie dei grafici sono tre chiamanti
+di un modulo solo.
+
+**15 (proprietario esplicito) prima di 13 (account e condivisione), ma non fusi.**
+L'ipotesi che fossero la stessa modifica **non regge alla verifica, e va corretta**: lo
+Step 15 cambia lo schema Dexie locale — `Vehicle.companyId` obbligatorio diventa un
+proprietario polimorfo, con `version(2)` e `upgrade`, e con esso vanno rivisti gli schemi
+Zod, il backup, tutti i repository e i tredici accessi diretti degli hook di lettura. Lo
+Step 13 introduce un archivio **remoto** con tabelle `profiles` e `memberships`. Sono due
+modifiche diverse. Quello che condividono è il concetto di *titolare di un dato*, ed è
+sufficiente a fissarne l'ordine: **prima il proprietario esplicito in locale, poi la
+membership remota che vi si appoggia.** L'ordine inverso migra due volte lo stesso schema.
+
+**03, 04 e 05 residui scendono al blocco 6.** Non è una retrocessione: sono il lavoro più
+ampio rimasto e non bloccano nessuno. Con una sola eccezione da tenere d'occhio — la
+**gestione delle sedi**, che è la dipendenza della "sede base" del mezzo ed è il punto di
+partenza di ogni viaggio. `Depot`, `depotSchema` e `depotRepo` esistono completi e non li
+chiama nessuno in scrittura: è lavoro di sola interfaccia.
+
+**Conseguenza:** ogni file di step porta in testa la propria posizione nella sequenza. Se un
+blocco si sposta ancora, si aggiornano la tabella del README e quelle intestazioni, e il
+motivo si scrive qui.
+
+---
+
+## D15 — Il backup vive dentro `src/db/`, e H4 aveva una terza violazione non censita
+
+**Scelta:** `backup.ts` e `backupSchema.ts` (con i test) si spostano da `src/services/` a
+`src/db/`. `src/services/cache.ts` **resta dov'è** e riceve il suo accesso al database da
+un repository, non dall'istanza Dexie.
+
+**Perché lo spostamento e non un repository anche per il backup:** [D09](#d09--struttura-delle-cartelle)
+colloca già "backup" dentro `db/`. Il backup non è un servizio esterno: è un'operazione
+sull'intero database, che ha bisogno di `db.transaction` su otto tabelle insieme. Passarla
+dai repository significherebbe inventare un repository che espone la transazione — cioè
+riesportare Dexie con un altro nome. Spostare il file mette il codice dalla parte del
+confine in cui già opera.
+
+**Effetto collaterale che ripaga da solo:** `backupSchema.ts` duplicava a mano l'elenco delle
+tabelle di `backup.ts` *proprio per non violare H4*, con un commento che avvertiva di
+tenerli allineati. Con entrambi i file dentro `src/db/` la duplicazione non serve più:
+l'elenco torna a essere uno solo.
+
+**Per `cache.ts` la scelta è diversa perché il problema è diverso.** `apiCache` e `apiUsage`
+non sono tabelle di dominio: sono infrastruttura di quota. Spostare `cache.ts` dentro
+`src/db/` contraddirebbe H5, che ne fa il punto obbligato di ogni chiamata esterna, e ne
+farebbe un modulo di database che sa di HTTP. Meglio il contrario: il repository sta in
+`src/db/repositories.ts` accanto agli altri, e `cache.ts` lo usa.
+
+**La terza violazione, che nessun documento aveva censito:** `src/app/data.ts` importa
+`@/db/db` e interroga Dexie direttamente in tredici punti, ed è importato da **17 file**. È
+una violazione H4 più grande delle due dichiarate messe insieme, e nasce da una tensione
+dentro `CLAUDE.md`, che da un lato colloca gli hook di lettura in `data.ts` e dall'altro
+vieta l'import. La tensione si scioglie distinguendo: `dexie-react-hooks` è la libreria di
+reattività di React e resta lecita in `data.ts`; l'istanza `db` no. **Non è lavoro
+meccanico** — due hook fanno join a mano fra viaggi, percorsi e tappe che i repository non
+espongono — quindi non entra nel blocco 1 con gli altri: è registrato nello Step 02 e va
+fatto nel blocco 6, insieme al resto del lavoro sul layer dati. L'hook dei guardrail lo
+segnalerà a ogni modifica del file, ed è corretto che lo faccia.
+
+---
+
+## D16 — `Company.color` si rimuove
+
+**Scelta:** il campo `color` sparisce da `Company`, dallo schema Zod, dalle fixture, dal
+seed e dal form. Non viene riusato per altro.
+
+**Perché non tenerlo:** era la tinta identificativa dell'azienda, e [D12](#d12--identità-visiva-monocromatica)
+l'ha resa priva di effetto — la tessera dell'azienda identifica l'iniziale, non un colore.
+Il campo è rimasto **scritto e mai letto**: il form continuava a salvare un valore
+predefinito che nessun componente rende. Un campo che si scrive e non si legge è peggio di
+un campo assente, perché il prossimo lettore del modello presume che serva a qualcosa.
+
+**Perché non riusarlo:** riusare un campo cambiandogli il significato lascia il nome
+sbagliato addosso al dato per sempre. Se domani servirà un contrassegno per azienda, avrà un
+nome che dice cosa è.
+
+**Costo verificato prima di procedere:** otto punti, nessuna migrazione Dexie. Gli indici
+dichiarati (`companies: 'id, name'`) non citano `color`, e IndexedDB salva l'oggetto intero:
+togliere una proprietà non indicizzata non cambia lo schema del database. `SCHEMA_VERSION`
+non si tocca — è la versione del *file di backup*, e i backup vecchi che contengono `color`
+continuano a validare, perché Zod scarta di default le chiavi ignote. Le righe già in
+IndexedDB conserveranno un `color` orfano finché non vengono riscritte: innocuo, perché
+nessuno lo legge.
+
+---
+
+## D17 — ESLint e Prettier configurati sullo stile che il progetto ha già
+
+**Scelta:** ESLint in flat config con `typescript-eslint` e `eslint-plugin-react-hooks`;
+Prettier configurato **misurando il codice esistente**, non applicando i valori predefiniti.
+
+**Perché adesso:** `package.json` dichiarava `"lint": "eslint ."` da sempre, ma ESLint non
+era installato: lo script falliva, e la Definizione di completato dello Step 01 — «`npm run
+lint` passa pulito» — non era verificabile. Uno script che non si può eseguire è peggio di
+uno script assente, perché sembra una garanzia.
+
+**La configurazione di Prettier è stata misurata, non scelta.** Un formattatore introdotto
+con i valori predefiniti riformatta l'intero progetto al primo salvataggio e seppellisce
+ogni diff futuro sotto il rumore. I numeri, presi su tutto `src/`:
+
+| Impostazione | Misura sul codice | Valore |
+|---|---|---|
+| Virgolette | 463 import con `'`, **0** con `"` | `singleQuote: true` |
+| Virgolette JSX | 766 attributi con `"`, **0** con `'` | `jsxSingleQuote: false` |
+| Punto e virgola | **0** statement terminati con `;` (le 8 righe trovate sono dentro un template CSS) | `semi: false` |
+| Indentazione | 2 spazi, zero tab in tutto il progetto | `tabWidth: 2` |
+| Larghezza | 843 righe oltre 80, **162 oltre 100**, 44 oltre 120 | `printWidth: 100` |
+| Virgola finale | 195 chiusure multilinea precedute da virgola | `trailingComma: 'all'` |
+| Parentesi arrow | 160 con parentesi, 0 senza | `arrowParens: 'always'` |
+
+Con `printWidth: 80` — il predefinito — si riformatterebbero **843 righe**. Con 100 se ne
+toccano 162, quasi tutte dati letterali del seed e stringhe `className` che Prettier non
+spezza comunque. La differenza fra le due scelte è se il primo commit dopo l'introduzione
+sia leggibile o no.
+
+**`eslint-config-prettier` è incluso** per spegnere in ESLint le regole di formattazione:
+due strumenti che discutono della stessa virgola sono peggio di uno solo.
+
 
 ## Changelog delle decisioni
 
@@ -296,3 +480,8 @@ clone è corretto e l'originale no, non c'è nulla da correggere nel codice.
 | 2026-08-18 | D11 | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati |
 | 2026-08-18 | D12 | Identità visiva monocromatica, colore riservato allo stato |
 | 2026-08-18 | D13 | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni |
+| 2026-08-18 | D14 | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo |
+| 2026-08-18 | D14 | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13 |
+| 2026-08-18 | D15 | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts` |
+| 2026-08-18 | D16 | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica |
+| 2026-08-18 | D17 | ESLint e Prettier, con Prettier misurato sullo stile esistente |

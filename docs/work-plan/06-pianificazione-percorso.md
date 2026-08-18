@@ -1,6 +1,8 @@
 # Step 06 — Pianificazione percorso per singolo mezzo
 
-> Stato: **[~] In corso — 14/21 punti completati** · Taglia: **L** · Dipende da: Step 04, Step 05
+> Stato: **[~] In corso — 10/21 fatti, 9 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
+>
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3.
 
 ## Obiettivo
 Il cuore dell'applicazione: creare un viaggio, aggiungere tappe, ottenere l'itinerario reale
@@ -9,19 +11,21 @@ calcolato sul profilo del mezzo scelto.
 ## Task
 
 ### Gestione viaggi
-- [x] Elenco viaggi della company con filtri per stato, data e mezzo
-- [x] Creazione viaggio: nome, data, mezzo assegnato, sede di partenza e di arrivo
+- [~] Elenco viaggi della company con filtri per stato, data e mezzo
+- [~] Creazione viaggio: nome, data, mezzo assegnato, sede di partenza e di arrivo
 - [x] Stati del viaggio: bozza, pianificato, in corso, completato, annullato
-- [ ] Duplicazione di un viaggio (le consegne ricorrenti sono la norma)
+- [~] Duplicazione di un viaggio (le consegne ricorrenti sono la norma)
 
 ### Editor delle tappe
 - [x] Interfaccia a due pannelli: elenco tappe a sinistra, mappa a destra, in sincronia
 - [x] Aggiunta tappa da ricerca indirizzo, da rubrica o con clic diretto sulla mappa
-- [ ] Riordino delle tappe con trascinamento
-- [ ] Dettaglio tappa: carico in kg e m³, tempo di servizio, finestra oraria, priorità, note
-- [ ] Campo "tipologia di mezzo richiesta" sulla singola tappa (usato nello Step 07)
+- [~] Riordino delle tappe con trascinamento
+- [~] Dettaglio tappa: carico in kg e m³, tempo di servizio, finestra oraria, priorità, note.
+      **`timeWindow` e `priority` non esistono nemmeno nel modello dati**: vanno aggiunti qui,
+      insieme al dialogo, altrimenti li scopre lo Step 07 a lavoro iniziato
+- [~] Campo "tipologia di mezzo richiesta" sulla singola tappa (usato nello Step 07)
 - [x] Selezione incrociata: evidenziare una tappa nell'elenco la evidenzia sulla mappa
-- [x] Eliminazione tappa con possibilità di annullare
+- [~] Eliminazione tappa con possibilità di annullare
 
 ### Calcolo dell'itinerario
 - [x] Client di routing con interfaccia astratta e implementazione OpenRouteService
@@ -29,8 +33,8 @@ calcolato sul profilo del mezzo scelto.
 - [x] Chiamata al profilo mezzi pesanti con i vincoli corretti
 - [x] Decodifica della geometria e disegno del percorso sulla mappa
 - [ ] Riepilogo per tratta: distanza, durata, orario di arrivo previsto
-- [x] Ricalcolo automatico alla modifica delle tappe, con antirimbalzo
-- [ ] Opzioni: evitare pedaggi, evitare traghetti, evitare autostrade
+- [~] Ricalcolo automatico alla modifica delle tappe, con antirimbalzo
+- [~] Opzioni: evitare pedaggi, evitare traghetti, evitare autostrade
 - [ ] Indicazioni stradali passo-passo in un pannello richiudibile
 - [x] Ripiego su stima in linea d'aria quando il servizio non è disponibile, con avviso esplicito
 - [x] Salvataggio del percorso calcolato per non ricalcolarlo a ogni apertura
@@ -39,6 +43,33 @@ calcolato sul profilo del mezzo scelto.
 Si crea un viaggio con cinque tappe reali, si assegna un camion, e l'applicazione mostra
 l'itinerario percorribile con distanza e durata credibili. Riaprendo il viaggio, il percorso
 è già lì senza nuove chiamate al servizio.
+
+## Rilievi della verifica del 18 agosto 2026
+
+**Il tema di questo step è il divario fra modello e interfaccia.** Il modello `Stop` è completo —
+`demandKg`, `demandM3`, `serviceMinutes`, `requiredTypeId`, `assignedVehicleId`, `notes` — gli schemi
+Zod lo validano e l'ottimizzatore già lo legge. Ma **`stopRepo.update` non ha un solo chiamante in
+tutto il progetto**: dall'interfaccia una tappa si può soltanto creare, spostare su e giù, e
+cancellare. Ogni tappa nasce con carico 0 kg, 0 m³ e 20 minuti di sosta e resta così per sempre; i
+dati realistici si vedono solo perché li genera il seed.
+
+È la ragione per cui questo step precede lo Step 07 nella nuova sequenza: far girare l'ottimizzatore
+su tappe che pesano tutte zero significa costruire un pannello i cui vincoli non possono mai
+mordere, e riscriverlo quando arrivano i carichi veri. Un solo dialogo di dettaglio tappa sblocca
+tre caselle qui e i vincoli rigidi là.
+
+**Stesso divario per la duplicazione del viaggio:** `tripRepo.duplicate` è scritta e collaudata —
+copia le tappe, azzera `assignedVehicleId`, forza lo stato a bozza, aggiunge " (copia)" al nome — e
+non è raggiungibile da nessuna parte. Manca il pulsante, e il modello da cui copiarlo esiste già
+nell'intestazione del mezzo.
+
+**Le tratte (`legs`) sono già calcolate e restituite** dal client di routing, e poi scartate perché
+`VehicleRoute` non ha il campo. La casella "Riepilogo per tratta" richiede quindi una migrazione
+dello schema Dexie, non solo un componente: da mettere a preventivo insieme alle altre.
+
+**Sul trascinamento:** il riordino a frecce è accessibile da tastiera e c'è già l'ottimizzazione
+automatica dell'ordine. Il trascinamento richiede una dipendenza nuova e va reso utilizzabile anche
+al tocco. Vale la pena chiedersi se serve davvero prima di prenderlo.
 
 ## Note
 Questo è il primo momento in cui l'applicazione è realmente utile. Vale la pena fermarsi qui

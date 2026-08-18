@@ -1,7 +1,8 @@
 # Step 15 — Area personale e comparatore di mezzi
 
-> Stato: **[ ] Da fare** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi). Trae vantaggio dal
-> modello a due fonti di energia previsto in [08-costi-carburante.md](08-costi-carburante.md)
+> Stato: **[ ] Da fare — 0/16, 1 a metà** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi e modello a due fonti di energia)
+>
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 8.
 
 ## Il punto
 
@@ -52,7 +53,8 @@ quello lo modelliamo noi.
 
 ### Anagrafica personale
 - [ ] Proprietario esplicito nel modello dati, con migrazione Dexie
-- [ ] Tipologie nuove: automobile, motociclo, scooter, con le rispettive icone
+- [~] Tipologie nuove: **motociclo e scooter**, con le rispettive icone. L'automobile esiste già,
+      con la sua icona: la casella prometteva più lavoro di quanto ne resti
 - [ ] Scheda del mezzo personale: targa, marca, modello, anno, motorizzazione, consumo reale,
       capacità del serbatoio o della batteria
 - [ ] Consumo reale invece di quello dichiarato: chi tiene i pieni sa che sono due numeri diversi

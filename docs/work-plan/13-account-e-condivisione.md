@@ -1,6 +1,8 @@
 # Step 13 — Account, inviti e condivisione delle aziende
 
-> Stato: **[ ] Da valutare** · Taglia: **L** · Dipende da: una decisione del committente
+> Stato: **[ ] Da valutare — 0/12** · Taglia: **L** · Dipende da: una decisione del committente, e dal proprietario esplicito dello Step 15
+>
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11, dopo il blocco 8.
 
 ## La richiesta
 

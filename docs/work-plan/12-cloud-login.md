@@ -1,6 +1,8 @@
 # Step 12 — Versione centralizzata, multiutente e login
 
-> Stato: **[ ] Da fare** · Taglia: **XL** · Dipende da: Step 11
+> Stato: **[ ] Da fare — 0/20** · Taglia: **XL** · Dipende da: Step 11
+>
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11.
 
 ## Obiettivo
 Passare da applicazione locale a servizio accessibile da più utenti su un dominio proprio,
