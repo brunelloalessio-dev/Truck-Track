@@ -197,7 +197,15 @@ export const settingsRepo = {
 export const apiCacheRepo = {
   get: (key: string) => db.apiCache.get(key),
   put: (entry: ApiCacheEntry) => db.apiCache.put(entry),
-  /** Registra un accesso servito dalla cache: è il numero che dice quanta quota si è risparmiata. */
+  /**
+   * Registra un accesso servito dalla cache: è il numero che dice quanta quota si è risparmiata.
+   *
+   * Il conteggio arriva già incrementato da chi chiama, quindi due richieste concorrenti sulla
+   * stessa chiave possono leggere lo stesso valore e perdere un hit. È accettato: `hits` è un
+   * indicatore di quota risparmiata mostrato nelle impostazioni, non un dato di dominio. Se un
+   * domani dovesse diventare esatto, la forma giusta è `modify` di Dexie, che incrementa dentro
+   * la transazione — e cambia questa firma.
+   */
   countHit: (key: string, hits: number) => db.apiCache.update(key, { hits }),
   list: () => db.apiCache.toArray(),
   clear: () => db.apiCache.clear(),
@@ -207,7 +215,8 @@ export const apiCacheRepo = {
 }
 
 export const apiUsageRepo = {
-  get: (day: string) => db.apiUsage.get(day),
+  /** La chiave è composita — giorno e servizio insieme — non il solo giorno. */
+  get: (key: string) => db.apiUsage.get(key),
   put: (entry: ApiUsageEntry) => db.apiUsage.put(entry),
   list: () => db.apiUsage.toArray(),
 }

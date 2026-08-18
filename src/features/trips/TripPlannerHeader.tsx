@@ -37,8 +37,15 @@ export function TripPlannerHeader({
 
       {/* La guardia non è difensiva per abitudine: `new Date('').toISOString()` solleva
           RangeError, e un campo data svuotato produce esattamente quella stringa vuota. Senza,
-          l'eccezione parte dentro il gestore dell'evento e il campo sembra non funzionare. Un
-          viaggio deve avere una data, quindi svuotarla non è un'operazione valida: si ignora. */}
+          l'eccezione parte dentro il gestore dell'evento e il campo sembra non funzionare.
+
+          Che cosa vede l'utente svuotandolo, verificato nel browser e non dedotto: il campo
+          torna subito alla data salvata, perché è un controllo controllato e React ne
+          ripristina il valore quando il gestore non lo cambia. È il segnale giusto — un
+          viaggio deve avere una data, e svuotarla non è un'operazione valida — ed è anche il
+          motivo per cui qui non c'è il messaggio d'errore che invece `TripFormDialog` mostra:
+          là il campo è dentro un form con spazio per un messaggio, qui è un'intestazione alta
+          56 px, e il ritorno immediato al valore precedente dice già che non si può fare. */}
       <Input
         type="date"
         value={trip.date.slice(0, 10)}
