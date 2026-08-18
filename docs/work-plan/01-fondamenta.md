@@ -1,6 +1,6 @@
 # Step 01 — Impalcatura del progetto
 
-> Stato: **[~] In corso — 14/21 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
+> Stato: **[~] In corso — 15/21 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1 e 6.
 
@@ -45,7 +45,9 @@ ha sostituito i18next con un vocabolario di dominio centralizzato e ha rimosso l
 come `[ ]` teneva il contatore permanentemente sotto il totale per un lavoro che nessuno intende fare.
 
 ### Qualità
-- [ ] ESLint + Prettier con regole condivise e script `lint` / `format`
+- [x] Linter e formattatore con script `lint`, `lint:fix`, `format`, `format:check`. Il linter
+      è **oxlint**, non ESLint: typescript-eslint rifiuta TypeScript 7 e non c'è modo pulito di
+      affiancargli la 6 — la verifica completa è in [D17](00-decisioni-tecniche.md)
 - [~] Vitest + Testing Library configurati, con un test di esempio che passa. Vitest gira (54 test
       verdi: 41 in `schemas.test.ts`, 13 in `backupSchema.test.ts`), ma Testing Library non è
       installata e non esiste un ambiente DOM: oggi un test di componente è fisicamente impossibile
@@ -57,6 +59,10 @@ L'applicazione parte con `npm run dev`, mostra il layout completo con navigazion
 funzionante tra pagine ancora vuote, il tema si alterna tra chiaro e scuro, `npm run build`
 e `npm run lint` passano puliti.
 
+**Al 18 agosto 2026:** `npm run build` verde, `npm run lint` esce con 0 (16 avvisi, zero errori),
+`npm run format:check` pulito, `npx vitest run` 54 test verdi. Restano fuori dalla DoD la schermata
+per le eccezioni non gestite, l'icona applicazione, e Tooltip e Table.
+
 ## Note
 
 La nota originale di questo step imponeva che nessun testo stesse dentro i componenti e che tutto
@@ -66,6 +72,11 @@ principio ridotto: il vocabolario ricorrente — etichette di tipologie, stati, 
 formattazioni — sta in moduli condivisi, i testi di pagina no. È questa parte che rende meccanico un
 eventuale ritorno a i18next.
 
-La sezione **Qualità** è l'unica quasi interamente scoperta, ed è il motivo per cui la Definizione di
-completato non è verificabile: `package.json` dichiara lo script `"lint": "eslint ."` ma ESLint non è
-installato, quindi `npm run lint` fallisce. Chiuso nel blocco 1 della sequenza di [D14](00-decisioni-tecniche.md).
+La sezione **Qualità** era l'unica quasi interamente scoperta, ed era il motivo per cui la
+Definizione di completato non era verificabile: `package.json` dichiarava lo script
+`"lint": "eslint ."` ma ESLint non era installato, quindi `npm run lint` falliva. **Chiuso nel
+blocco 1**, il 18 agosto 2026, con un linter diverso da quello previsto e per un motivo che vale
+la pena conoscere prima di riprovarci — vedi [D17](00-decisioni-tecniche.md).
+
+Resta scoperto il solo Testing Library: manca l'ambiente DOM, quindi un test di componente è ancora
+fisicamente impossibile. È lavoro del blocco 6, insieme a `fake-indexeddb` per i test dei repository.

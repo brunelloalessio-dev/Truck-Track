@@ -52,7 +52,7 @@ Correzioni che nessuna libreria risolve, perché non sono problemi di componente
 - [x] Il salvataggio del form mezzo restava muto quando l'errore era su una scheda non aperta,
       perché le schede chiuse vengono smontate. `Tabs` ora è pilotabile dall'esterno e il
       salvataggio porta l'utente sulla scheda dell'errore.
-- [~] Svuotare la data del viaggio sollevava `RangeError` su una promise senza gestione: il pulsante
+- [x] Svuotare la data del viaggio sollevava `RangeError` su una promise senza gestione: il pulsante
       sembrava semplicemente non funzionare. Guardia sulla data, `try/catch` e messaggio con
       `role="alert"`.
 - [x] Nelle impostazioni i campi numerici erano legati direttamente al dato salvato, e ogni tasto
@@ -128,15 +128,17 @@ dominio. Prima si poteva salvare un mezzo senza targa.
 
 ## Rilievi della verifica del 18 agosto 2026
 
-Lo step è confermato chiuso: 33 caselle su 34 reggono la verifica, e i cinque lotti sono davvero
-cinque — non ne è rimasto nessuno aperto. Restano tre cose da sapere.
+Lo step è confermato chiuso: **34 caselle su 34**, e i cinque lotti sono davvero cinque — non ne è
+rimasto nessuno aperto. La verifica ha però trovato due cose vere dove lo si dava per finito, ed
+entrambe sono state corrette il 18 agosto 2026 nel blocco 1.
 
 **Un difetto del Lotto 0 sopravvive in un secondo punto.** La guardia sulla data del viaggio è stata
 messa in `TripFormDialog` ma non in `TripPlannerHeader`, che fa la stessa
 `new Date(valore).toISOString()` senza protezione su un campo etichettato "Data del viaggio":
 svuotandolo si solleva un `RangeError` non intercettato e il campo sembra semplicemente non
-funzionare. È l'unica casella declassata. **Corretto il 18 agosto 2026** insieme al riordino del
-piano.
+funzionare. **Corretto**, con la stessa guardia già usata nel form, e verificato nel browser:
+svuotando il campo non parte più alcuna eccezione e il valore torna alla data salvata, perché un
+viaggio deve avere una data.
 
 **Due violazioni S5 sulle ombre**, in file di libreria e quindi diffuse ovunque: `Button.tsx` usa
 l'utility Tailwind `shadow-sm` e `Switch.tsx` usa `shadow` nudo. `CLAUDE.md` le vieta perché si

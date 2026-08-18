@@ -62,7 +62,7 @@ lavoro doppio. Ogni spostamento ha il suo motivo in [D14](00-decisioni-tecniche.
 ### FASE A — Fondamenta
 
 - [x] **Step 00 — [Decisioni tecniche](00-decisioni-tecniche.md)** · S · *Stack, provider, architettura*
-- [~] **Step 01 — [Impalcatura progetto](01-fondamenta.md)** · M · *14/21, 4 a metà, 2 rientrati* · *blocchi 1 e 6*
+- [~] **Step 01 — [Impalcatura progetto](01-fondamenta.md)** · M · *15/21, 4 a metà, 2 rientrati* · *blocco 6*
 - [~] **Step 02 — [Modello dati e persistenza](02-modello-dati.md)** · M · *6/15, 6 a metà* · *blocchi 1, 3 e 6*
 
 ### FASE B — Anagrafiche
@@ -93,7 +93,7 @@ lavoro doppio. Ogni spostamento ha il suo motivo in [D14](00-decisioni-tecniche.
 ### Trasversali
 
 - [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *0/12* · *blocco 11, dopo l'8*
-- [x] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *33/34* · **chiuso**
+- [x] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *34/34* · **chiuso**
 - [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · *0/16, 1 a metà* · *blocco 8*
 - [ ] **Step 16 — [Tablet e schermi piccoli](16-tablet-e-mobile.md)** · L · *0/10* · *16A → blocco 2 · 16B → blocco 5 bis*
 
@@ -125,11 +125,13 @@ report, su otto mesi di dati dimostrativi.
 | TypeScript in `src/` | 8.522 righe su 137 file |
 | `npm run build` | verde |
 | `npx vitest run` | 54 test verdi (41 sugli schemi, 13 sul backup) |
+| `npm run lint` | esce con 0: 16 avvisi, zero errori |
+| `npm run format:check` | pulito |
 | Moduli di logica pura senza test | 662 righe, 29 funzioni esportate |
 | Violazioni H1 (`any`, `@ts-ignore`) | **0** |
 | Violazioni H2 (un componente per file) | **0** |
 | Violazioni H3 (350 righe) | **0** — il file più lungo è `db/seed.ts` con 321 |
-| Violazioni H4 (Dexie fuori da `src/db/`) | **1**: `src/app/data.ts`, con 17 dipendenti |
+| Violazioni H4 (Dexie fuori da `src/db/`) | **1**: `src/app/data.ts`, con 17 dipendenti — era 3 |
 | Utility responsive | 24, su 13 file dei 137 |
 | Sbordo orizzontale a 375 px | 113 px; la mappa del pianificatore è larga 0 |
 

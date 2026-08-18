@@ -436,19 +436,55 @@ nessuno lo legge.
 
 ---
 
-## D17 — ESLint e Prettier configurati sullo stile che il progetto ha già
+## D17 — Un linter che non dipende dal compilatore, e Prettier misurato sul codice
 
-**Scelta:** ESLint in flat config con `typescript-eslint` e `eslint-plugin-react-hooks`;
-Prettier configurato **misurando il codice esistente**, non applicando i valori predefiniti.
+**Scelta:** **oxlint** come linter, **Prettier** come formattatore, configurato sui numeri del
+codice esistente e non sui valori predefiniti.
 
-**Perché adesso:** `package.json` dichiarava `"lint": "eslint ."` da sempre, ma ESLint non
-era installato: lo script falliva, e la Definizione di completato dello Step 01 — «`npm run
-lint` passa pulito» — non era verificabile. Uno script che non si può eseguire è peggio di
-uno script assente, perché sembra una garanzia.
+**Perché adesso:** `package.json` dichiarava `"lint": "eslint ."` da sempre, ma ESLint non era
+installato: lo script falliva, e la Definizione di completato dello Step 01 — «`npm run lint`
+passa pulito» — non era verificabile. Uno script che non si può eseguire è peggio di uno script
+assente, perché sembra una garanzia.
 
-**La configurazione di Prettier è stata misurata, non scelta.** Un formattatore introdotto
-con i valori predefiniti riformatta l'intero progetto al primo salvataggio e seppellisce
-ogni diff futuro sotto il rumore. I numeri, presi su tutto `src/`:
+### Perché non ESLint, che era la scelta di D08
+
+Non è una preferenza: è un blocco a monte, verificato e non supposto.
+
+`typescript-eslint` **rifiuta esplicitamente TypeScript 7**, e il progetto è su 7.0.2. Il
+controllo è nel suo stesso codice e solleva un errore prima ancora di leggere la configurazione;
+il supporto per TypeScript ≥ 7.1 è tracciato in
+[typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940).
+Nessuna release lo supporta, nemmeno le prerelease: l'ultima stabile e l'ultima alpha dichiarano
+entrambe `typescript: >=4.8.4 <6.1.0`.
+
+La strada affiancata suggerita da Microsoft — tenere l'API di TypeScript 6 accanto alla 7 — **non
+è esprimibile in `package.json`**. È stata provata: npm non annida un pacchetto che esiste già in
+radice quando è dichiarato come *peer*, quindi le `overrides` lasciano l'albero a 7.0.2 e si
+limitano a marcarlo `invalid`. Restava installare a mano un secondo compilatore dentro
+`node_modules`, che non sopravvive a `npm ci`.
+
+E anche se avesse funzionato, sarebbe stato peggio del problema: **un linter che analizza con un
+compilatore mentre `tsc -b` ne usa un altro può dissentire dalla build**, e in un progetto dove H1
+è sorvegliato dai tipi un dissenso silenzioso fra i due è più dannoso dell'assenza del linter.
+
+**oxlint non dipende dal compilatore TypeScript**: ha il proprio parser, quindi la questione non
+si pone. Copre ciò che serviva: `no-explicit-any` e `ban-ts-comment` diventano **errori** — H1
+smette di essere una convenzione — e le regole degli hook di React sono sorvegliate.
+
+**Le regole euristiche restano avvisi, non vengono spente.** `react/refs` segnala il riferimento
+scritto durante il render dentro `Dialog.tsx`, che è la soluzione documentata al ritorno del focus
+e ha già scritto accanto a sé i propri limiti; `react/set-state-in-effect` segnala i form che si
+azzerano all'apertura. Sono sette e cinque casi di uno stesso schema deliberato: spegnere la regola
+li renderebbe invisibili anche quando smetteranno di essere deliberati. Stato attuale: **16 avvisi,
+zero errori**, `npm run lint` esce con 0.
+
+**Il giorno in cui typescript-eslint supporterà TypeScript 7** la scelta si può rivedere. Non è
+urgente: le regole che qui servono sono coperte.
+
+### Prettier: la configurazione è stata misurata, non scelta
+
+Un formattatore introdotto con i valori predefiniti riformatta l'intero progetto al primo
+salvataggio e seppellisce ogni diff futuro sotto il rumore. I numeri, presi su tutto `src/`:
 
 | Impostazione | Misura sul codice | Valore |
 |---|---|---|
@@ -456,17 +492,30 @@ ogni diff futuro sotto il rumore. I numeri, presi su tutto `src/`:
 | Virgolette JSX | 766 attributi con `"`, **0** con `'` | `jsxSingleQuote: false` |
 | Punto e virgola | **0** statement terminati con `;` (le 8 righe trovate sono dentro un template CSS) | `semi: false` |
 | Indentazione | 2 spazi, zero tab in tutto il progetto | `tabWidth: 2` |
-| Larghezza | 843 righe oltre 80, **162 oltre 100**, 44 oltre 120 | `printWidth: 100` |
 | Virgola finale | 195 chiusure multilinea precedute da virgola | `trailingComma: 'all'` |
 | Parentesi arrow | 160 con parentesi, 0 senza | `arrowParens: 'always'` |
 
-Con `printWidth: 80` — il predefinito — si riformatterebbero **843 righe**. Con 100 se ne
-toccano 162, quasi tutte dati letterali del seed e stringhe `className` che Prettier non
-spezza comunque. La differenza fra le due scelte è se il primo commit dopo l'introduzione
-sia leggibile o no.
+**Sulla larghezza la misura ha smentito la scelta ovvia**, ed è il motivo per cui vale la pena
+scriverla. Contando le righe *oltre* una soglia si sarebbe concluso che 100 è il valore naturale:
+843 righe superano gli 80 caratteri, solo 162 superano i 100. Ma la domanda giusta non è quante
+righe sono lunghe: è **quante righe Prettier riscriverebbe**, che include anche quelle che unisce
+perché ci stanno. Misurate davvero, riformattando quattro copie del progetto:
 
-**`eslint-config-prettier` è incluso** per spegnere in ESLint le regole di formattazione:
-due strumenti che discutono della stessa virgola sono peggio di uno solo.
+| `printWidth` | Righe riscritte | File toccati |
+|---|---|---|
+| 90 | 1832 | 81 |
+| **100** | **1042** | **65** |
+| 110 | 859 | 59 |
+| 120 | 1025 | 67 |
+
+Il minimo è a 110, non a 100. **Resta 100 lo stesso**, e la ragione è che i 183 righe di
+differenza si pagano una volta sola, in un commit meccanico, mentre la larghezza resta addosso al
+progetto per sempre: 100 è dove si ferma da sola la scrittura esistente ed è un valore che nessuno
+deve andare a cercare per capire da dove viene. La curva è qui perché la scelta si possa rivedere
+sui numeri invece che a memoria.
+
+**La riformattazione è stata applicata in un commit dedicato**, separato da qualunque modifica di
+logica: è l'unico modo perché resti leggibile il giorno in cui qualcuno cerca chi ha cambiato cosa.
 
 
 ## Changelog delle decisioni
@@ -484,4 +533,5 @@ due strumenti che discutono della stessa virgola sono peggio di uno solo.
 | 2026-08-18 | D14 | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13 |
 | 2026-08-18 | D15 | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts` |
 | 2026-08-18 | D16 | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica |
-| 2026-08-18 | D17 | ESLint e Prettier, con Prettier misurato sullo stile esistente |
+| 2026-08-18 | D17 | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto |
+| 2026-08-18 | D08, D17 | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7 |
