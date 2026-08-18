@@ -1,8 +1,9 @@
 import { Pencil, Trash2, Truck } from 'lucide-react'
-import { Badge, Button, Card } from '@/components/ui'
+import { Badge, Button, Card, useConfirm } from '@/components/ui'
 import { useVehicles } from '@/app/data'
 import { companyRepo, settingsRepo } from '@/db/repositories'
 import type { Company } from '@/entities/types'
+import { toast } from 'sonner'
 
 export interface CompanyCardProps {
   company: Company
@@ -12,13 +13,22 @@ export interface CompanyCardProps {
 
 export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
   const vehicles = useVehicles(company.id)
+  const confirm = useConfirm()
 
   const remove = async () => {
-    const confirmed = window.confirm(
-      `Eliminare "${company.name}"?\n\nVerranno eliminati anche ${vehicles.length} mezzi, la rubrica e tutti i viaggi di questa azienda. L'operazione non è reversibile.`,
-    )
+    const confirmed = await confirm({
+      title: `Eliminare "${company.name}"?`,
+      description: `Verranno eliminati anche ${vehicles.length} mezzi, la rubrica e tutti i viaggi di questa azienda. L'operazione non è reversibile.`,
+      confirmLabel: 'Elimina azienda',
+      tone: 'danger',
+    })
     if (!confirmed) return
-    await companyRepo.remove(company.id)
+    try {
+      await companyRepo.remove(company.id)
+      toast.success(`"${company.name}" eliminata.`)
+    } catch {
+      toast.error('Non è stato possibile eliminare l\'azienda.')
+    }
   }
 
   return (

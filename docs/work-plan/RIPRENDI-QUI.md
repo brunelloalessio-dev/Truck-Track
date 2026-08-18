@@ -3,7 +3,7 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotti 0, 1 e 2 chiusi
+**Ultimo aggiornamento:** 18 agosto 2026 · Step 14, Lotti 0-3 chiusi
 
 ---
 
@@ -45,8 +45,10 @@ Ordine dei lotti in [14-libreria-componenti.md](14-libreria-componenti.md):
    non c'è un `Dialog.Trigger`, e un'animazione con `fill-mode: both` impedisce lo smontaggio dei
    componenti a comparsa. La ricerca indirizzi usa `downshift`, perché Radix non ha una casella
    combinata.
-4. **[ ] Lotto 3 — conferme e notifiche.** È il prossimo: i 5 `window.confirm` su azioni irreversibili.
-5. **[ ] Lotto 4 — form e validazione** con react-hook-form e Zod.
+4. **[x] Lotto 3 — conferme e notifiche.** Chiuso. La conferma è imperativa e restituisce una
+   promessa, così i cinque punti hanno mantenuto la forma `if (!confermato) return` e nessuna
+   condizione è stata riscritta.
+5. **[ ] Lotto 4 — form e validazione** con react-hook-form e Zod. È l'ultimo dello Step 14.
 
 Solo dopo si riprendono gli step funzionali: il 07 (ripartizione automatica fra i mezzi) resta
 quello con più valore rimasto.

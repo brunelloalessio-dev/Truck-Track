@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { EmptyState } from '@/components/ui'
+import { EmptyState, useConfirm } from '@/components/ui'
 import { MapView, type MapMarker, type MapRouteLine } from '@/components/MapView'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { usePlaces, useSettings } from '@/app/data'
@@ -12,6 +12,7 @@ import { TripPlannerHeader } from './TripPlannerHeader'
 import { TripPlannerToolbar } from './TripPlannerToolbar'
 import { TripSummaryPanel } from './TripSummaryPanel'
 import { useTripPlanner } from './useTripPlanner'
+import { toast } from 'sonner'
 
 export function TripPlannerPage() {
   const { tripId } = useParams()
@@ -20,6 +21,7 @@ export function TripPlannerPage() {
   const planner = useTripPlanner(tripId)
   const places = usePlaces(planner.trip?.companyId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const confirm = useConfirm()
 
   const { trip, stops, depot, vehicles, vehicle, route, cost } = planner
 
@@ -77,9 +79,20 @@ export function TripPlannerPage() {
 
   const remove = async () => {
     if (!trip) return
-    if (!window.confirm(`Eliminare il viaggio "${trip.name}"?`)) return
-    await tripRepo.remove(trip.id)
-    navigate('/trips')
+    const confirmed = await confirm({
+      title: `Eliminare il viaggio "${trip.name}"?`,
+      description: 'Verranno eliminate anche le sue tappe e l\'itinerario calcolato.',
+      confirmLabel: 'Elimina viaggio',
+      tone: 'danger',
+    })
+    if (!confirmed) return
+    try {
+      await tripRepo.remove(trip.id)
+      toast.success(`"${trip.name}" eliminato.`)
+      navigate('/trips')
+    } catch {
+      toast.error('Non è stato possibile eliminare il viaggio.')
+    }
   }
 
   if (trip === undefined) return <div className="h-full" />

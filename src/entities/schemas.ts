@@ -1,0 +1,236 @@
+import { z } from 'zod'
+import type {
+  Company,
+  Depot,
+  Place,
+  Settings,
+  Stop,
+  Trip,
+  Vehicle,
+  VehicleRoute,
+} from './types'
+
+/**
+ * Schemi di validazione delle entità di dominio. Servono a controllare i dati che entrano
+ * dall'esterno — file di backup, import, payload di terze parti — prima che tocchino il
+ * database: dentro l'applicazione la garanzia la dà già TypeScript.
+ *
+ * I tipi restano dichiarati una volta sola in `types.ts`: qui non se ne creano copie, e la
+ * clausola `satisfies` su ogni schema fa fallire la compilazione se i due divergono.
+ */
+
+// ---------------------------------------------------------------- Primitive
+
+/** Un identificativo vuoto non è utilizzabile come chiave: vale come assente. */
+export const idSchema = z.string().min(1)
+
+const ISO_DATE_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2}))?$/
+
+/**
+ * `Date` normalizza in silenzio i giorni inesistenti — il 30 febbraio diventa il 2 marzo —
+ * quindi il solo `Date.parse` promuoverebbe a valida una data che nessun calendario contiene.
+ * Il confronto sui componenti è l'unico modo per intercettarla.
+ */
+function isIsoDate(value: string): boolean {
+  const match = ISO_DATE_PATTERN.exec(value)
+  if (match === null) return false
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const utc = new Date(Date.UTC(year, month - 1, day))
+  const isRealDay =
+    utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day
+
+  // La parte oraria la valida il parser: un `T25:00:00Z` produce NaN.
+  return isRealDay && !Number.isNaN(Date.parse(value))
+}
+
+/** Accetta sia il giorno solo (`2026-08-18`) sia l'istante completo: il progetto usa entrambi. */
+export const isoDateSchema = z
+  .string()
+  .refine(isIsoDate, { message: 'Data non valida: attesa una data ISO 8601' })
+
+const requiredText = z.string().min(1)
+
+/**
+ * Grandezze fisiche ed economiche. Le unità sono quelle già dichiarate in `types.ts`; qui si
+ * verifica solo il segno, perché una massa, una distanza o un costo negativi non hanno
+ * significato e propagherebbero un totale sbagliato in tutti i report.
+ */
+const nonNegativeNumber = z.number().nonnegative()
+const positiveNumber = z.number().positive()
+const nonNegativeInteger = z.number().int().nonnegative()
+
+export const lngSchema = z.number().min(-180).max(180)
+export const latSchema = z.number().min(-90).max(90)
+
+/** Vincoli di campo condivisi: form e validazione leggono da qui, mai numeri scritti a mano. */
+export const FIELD_LIMITS = {
+  minVehicleYear: 1900,
+  maxVehicleYear: 2100,
+  minAxles: 2,
+  maxAxles: 12,
+} as const
+
+// -------------------------------------------------------------------- Enum
+
+export const vehicleTypeIdSchema = z.enum([
+  'car',
+  'pickup',
+  'van',
+  'small_truck',
+  'truck',
+  'semi',
+  'refrigerated',
+  'tanker',
+])
+
+export const fuelTypeSchema = z.enum(['diesel', 'petrol', 'lpg', 'cng', 'electric'])
+
+export const vehicleStatusSchema = z.enum(['active', 'maintenance', 'inactive'])
+
+export const tripStatusSchema = z.enum(['draft', 'planned', 'running', 'done', 'cancelled'])
+
+export const routeProviderSchema = z.enum(['ors', 'estimate'])
+
+// ----------------------------------------------------------------- Entità
+
+export const companySchema = z.object({
+  id: idSchema,
+  name: requiredText,
+  vat: z.string().optional(),
+  address: z.string().optional(),
+  phone: z.string().optional(),
+  email: z.string().optional(),
+  color: requiredText,
+  createdAt: isoDateSchema,
+  updatedAt: isoDateSchema,
+}) satisfies z.ZodType<Company>
+
+export const depotSchema = z.object({
+  id: idSchema,
+  companyId: idSchema,
+  name: requiredText,
+  address: requiredText,
+  lng: lngSchema,
+  lat: latSchema,
+  isDefault: z.boolean(),
+}) satisfies z.ZodType<Depot>
+
+export const vehicleSchema = z.object({
+  id: idSchema,
+  companyId: idSchema,
+  name: requiredText,
+  plate: requiredText,
+  typeId: vehicleTypeIdSchema,
+  brand: z.string(),
+  model: z.string(),
+  year: z
+    .number()
+    .int()
+    .min(FIELD_LIMITS.minVehicleYear)
+    .max(FIELD_LIMITS.maxVehicleYear)
+    .nullable(),
+  status: vehicleStatusSchema,
+  driverName: z.string().optional(),
+
+  lengthM: positiveNumber,
+  widthM: positiveNumber,
+  heightM: positiveNumber,
+  grossWeightT: positiveNumber,
+  axles: z.number().int().min(FIELD_LIMITS.minAxles).max(FIELD_LIMITS.maxAxles),
+  hazmat: z.boolean(),
+
+  capacityKg: nonNegativeNumber,
+  capacityM3: nonNegativeNumber,
+
+  fuelType: fuelTypeSchema,
+  // Un consumo pari a zero manderebbe a infinito i litri stimati nel calcolo dei costi.
+  consumptionKmPerL: positiveNumber,
+  tankLiters: positiveNumber,
+
+  costPerKmExtra: nonNegativeNumber,
+  fixedCostPerTrip: nonNegativeNumber,
+  driverCostPerHour: nonNegativeNumber,
+
+  odometerKm: nonNegativeNumber,
+  notes: z.string().optional(),
+  revisionDue: isoDateSchema.optional(),
+  insuranceDue: isoDateSchema.optional(),
+
+  createdAt: isoDateSchema,
+  updatedAt: isoDateSchema,
+}) satisfies z.ZodType<Vehicle>
+
+export const placeSchema = z.object({
+  id: idSchema,
+  companyId: idSchema,
+  label: requiredText,
+  address: requiredText,
+  lng: lngSchema,
+  lat: latSchema,
+  category: z.string().optional(),
+  contact: z.string().optional(),
+  defaultServiceMinutes: nonNegativeNumber,
+  notes: z.string().optional(),
+  createdAt: isoDateSchema,
+}) satisfies z.ZodType<Place>
+
+export const tripSchema = z.object({
+  id: idSchema,
+  companyId: idSchema,
+  name: requiredText,
+  date: isoDateSchema,
+  status: tripStatusSchema,
+  depotId: idSchema,
+  vehicleIds: z.array(idSchema),
+  returnToDepot: z.boolean(),
+  notes: z.string().optional(),
+  createdAt: isoDateSchema,
+  updatedAt: isoDateSchema,
+}) satisfies z.ZodType<Trip>
+
+export const stopSchema = z.object({
+  id: idSchema,
+  tripId: idSchema,
+  // La sequenza è una posizione nell'itinerario: interi da zero in su, senza buchi di segno.
+  seq: nonNegativeInteger,
+  label: requiredText,
+  address: requiredText,
+  lng: lngSchema,
+  lat: latSchema,
+  placeId: idSchema.optional(),
+  demandKg: nonNegativeNumber,
+  demandM3: nonNegativeNumber,
+  serviceMinutes: nonNegativeNumber,
+  requiredTypeId: vehicleTypeIdSchema.optional(),
+  assignedVehicleId: idSchema.optional(),
+  notes: z.string().optional(),
+}) satisfies z.ZodType<Stop>
+
+export const vehicleRouteSchema = z.object({
+  id: idSchema,
+  tripId: idSchema,
+  vehicleId: idSchema,
+  stopIds: z.array(idSchema),
+  geometry: z.array(z.tuple([lngSchema, latSchema])),
+  distanceM: nonNegativeNumber,
+  durationS: nonNegativeNumber,
+  provider: routeProviderSchema,
+  computedAt: isoDateSchema,
+}) satisfies z.ZodType<VehicleRoute>
+
+export const settingsSchema = z.object({
+  id: z.literal('global'),
+  // Con chiave enum Zod pretende tutte le voci: un carburante senza prezzo è un costo mancante.
+  fuelPrices: z.record(fuelTypeSchema, nonNegativeNumber),
+  currency: z.literal('EUR'),
+  orsApiKey: z.string(),
+  avoidTolls: z.boolean(),
+  tollPerKm: nonNegativeNumber,
+  defaultDriverCostPerHour: nonNegativeNumber,
+  theme: z.enum(['dark', 'light']),
+  activeCompanyId: idSchema.optional(),
+}) satisfies z.ZodType<Settings>

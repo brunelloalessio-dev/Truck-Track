@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { EmptyState, TabPanel, TabTrigger, Tabs, TabsList } from '@/components/ui'
+import { EmptyState, TabPanel, Tabs, TabsList, TabTrigger, useConfirm } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useVehicle } from '@/app/data'
 import { vehicleRepo } from '@/db/repositories'
@@ -10,8 +10,10 @@ import { VehicleKpiRow } from './VehicleKpiRow'
 import { VehicleSpecList } from './VehicleSpecList'
 import { VehicleTripHistory } from './VehicleTripHistory'
 import { useVehicleStats } from './useVehicleStats'
+import { toast } from 'sonner'
 
 export function VehicleDetailPage() {
+  const confirm = useConfirm()
   const { vehicleId } = useParams()
   const navigate = useNavigate()
   const vehicle = useVehicle(vehicleId)
@@ -40,12 +42,20 @@ export function VehicleDetailPage() {
   }
 
   const remove = async () => {
-    const confirmed = window.confirm(
-      `Eliminare "${vehicle.name}"? I viaggi già registrati resteranno, ma senza mezzo associato.`,
-    )
+    const confirmed = await confirm({
+      title: `Eliminare "${vehicle.name}"?`,
+      description: 'I viaggi già registrati resteranno, ma senza mezzo associato.',
+      confirmLabel: 'Elimina mezzo',
+      tone: 'danger',
+    })
     if (!confirmed) return
-    await vehicleRepo.remove(vehicle.id)
-    navigate('/fleet')
+    try {
+      await vehicleRepo.remove(vehicle.id)
+      toast.success(`"${vehicle.name}" eliminato.`)
+      navigate('/fleet')
+    } catch {
+      toast.error('Non è stato possibile eliminare il mezzo.')
+    }
   }
 
   return (

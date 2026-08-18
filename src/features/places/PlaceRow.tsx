@@ -1,12 +1,26 @@
 import { MapPin, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { Button, useConfirm } from '@/components/ui'
 import { placeRepo } from '@/db/repositories'
 import type { Place } from '@/entities/types'
+import { toast } from 'sonner'
 
 export function PlaceRow({ place }: { place: Place }) {
+  const confirm = useConfirm()
+
   const remove = async () => {
-    if (!window.confirm(`Rimuovere "${place.label}" dalla rubrica?`)) return
-    await placeRepo.remove(place.id)
+    const confirmed = await confirm({
+      title: `Rimuovere "${place.label}" dalla rubrica?`,
+      description: 'I viaggi che lo usano come tappa non vengono modificati.',
+      confirmLabel: 'Rimuovi',
+      tone: 'danger',
+    })
+    if (!confirmed) return
+    try {
+      await placeRepo.remove(place.id)
+      toast.success(`"${place.label}" rimosso dalla rubrica.`)
+    } catch {
+      toast.error('Non è stato possibile rimuovere il luogo.')
+    }
   }
 
   return (

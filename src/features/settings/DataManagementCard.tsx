@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import { AlertTriangle, Download, RotateCcw, Upload } from 'lucide-react'
-import { Button, Card, CardBody, CardHeader } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, useConfirm } from '@/components/ui'
 import { downloadBackup, exportAll, importAll, readBackupFile } from '@/services/backup'
 import { resetDatabase, seedDemoData } from '@/db/seed'
+import { toast } from 'sonner'
 
 export function DataManagementCard() {
+  const confirm = useConfirm()
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -29,14 +31,24 @@ export function DataManagementCard() {
   }
 
   const restoreDemo = async () => {
-    const confirmed = window.confirm(
-      'Tutti i dati attuali verranno sostituiti dai dati dimostrativi. Continuare?',
-    )
+    const confirmed = await confirm({
+      title: 'Sostituire tutti i dati con quelli dimostrativi?',
+      description:
+        'Aziende, mezzi, rubrica e viaggi attuali verranno cancellati. L\'operazione non è reversibile: se ti servono, esporta prima un backup.',
+      confirmLabel: 'Sostituisci tutto',
+      tone: 'danger',
+    })
     if (!confirmed) return
-    await resetDatabase()
-    await seedDemoData()
-    setMessage('Dati dimostrativi ripristinati.')
-    setError(null)
+    try {
+      await resetDatabase()
+      await seedDemoData()
+      setMessage('Dati dimostrativi ripristinati.')
+      setError(null)
+      toast.success('Dati dimostrativi ripristinati.')
+    } catch {
+      setError('Non è stato possibile ripristinare i dati dimostrativi.')
+      toast.error('Non è stato possibile ripristinare i dati dimostrativi.')
+    }
   }
 
   return (

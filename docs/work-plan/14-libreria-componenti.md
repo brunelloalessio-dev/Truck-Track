@@ -96,11 +96,16 @@ Il ritorno del focus alla chiusura di un dialogo ha richiesto un intervento non 
 impedisce il ripristino automatico e sposta il focus sul proprio `Dialog.Trigger`, che con una API
 a prop `open` non esiste. Vedi il commento in `src/components/ui/Dialog.tsx`.
 
-### Lotto 3 — Conferme e notifiche · **[ ]**
+### Lotto 3 — Conferme e notifiche · **[x] fatto**
 
-- [ ] `ConfirmDialog` su `AlertDialog` più notifiche, al posto dei 5 `window.confirm`
-- [ ] Vincolo d'ordine: **dopo** il Lotto 2. Oggi `window.confirm` è nativo e corretto; sostituirlo
-      con il `Dialog` attuale sarebbe una regressione di accessibilità
+- [x] `ConfirmDialog` su `AlertDialog` più notifiche `sonner`, al posto dei 5 `window.confirm`
+- [x] Vincolo d'ordine rispettato: fatto **dopo** il Lotto 2, perché `window.confirm` è nativo e
+      corretto e sostituirlo con il vecchio `Dialog` scritto a mano sarebbe stato un peggioramento
+- [x] La conferma è **imperativa** e restituisce una promessa: i cinque punti mantengono la stessa
+      forma di prima (`if (!confermato) return`), quindi nessuna condizione è stata riscritta. È
+      una scelta di sicurezza, non di comodità: sono le cinque azioni più distruttive
+      dell'applicazione, e un segno invertito lì significa cancellare senza aver chiesto
+- [x] Ognuno dei cinque ha ora un `try/catch`, che prima non aveva nessuno
 
 ### Lotto 4 — Form e validazione · **[ ]**
 
