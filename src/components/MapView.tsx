@@ -1,0 +1,232 @@
+import { useEffect, useRef } from 'react'
+import {
+  Map as MlMap,
+  Marker,
+  NavigationControl,
+  ScaleControl,
+  type LngLatBoundsLike,
+  type MapMouseEvent,
+} from 'maplibre-gl'
+import { boundsOf, type LngLat } from '@/lib/geo'
+
+const STYLES = {
+  dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+} as const
+
+export interface MapMarker {
+  id: string
+  lng: number
+  lat: number
+  /** Etichetta mostrata dentro il segnaposto: numero della tappa o icona del deposito. */
+  badge: string
+  label: string
+  color?: string
+  kind: 'depot' | 'stop'
+}
+
+export interface MapRouteLine {
+  id: string
+  color: string
+  coordinates: LngLat[]
+  dashed?: boolean
+}
+
+interface MapViewProps {
+  theme: 'dark' | 'light'
+  markers: MapMarker[]
+  routes: MapRouteLine[]
+  selectedId?: string | null
+  onSelect?: (id: string) => void
+  onMapClick?: (lng: number, lat: number) => void
+  className?: string
+  fitKey?: string
+}
+
+const ITALY_CENTER: LngLat = [12.4, 43.0]
+
+export function MapView({
+  theme,
+  markers,
+  routes,
+  selectedId,
+  onSelect,
+  onMapClick,
+  className,
+  fitKey,
+}: MapViewProps) {
+  const container = useRef<HTMLDivElement>(null)
+  const map = useRef<MlMap | null>(null)
+  const markerRefs = useRef<Marker[]>([])
+  const clickHandler = useRef(onMapClick)
+  clickHandler.current = onMapClick
+  const styleReady = useRef(false)
+  const drawRoutes = useRef<() => void>(() => {})
+
+  // Inizializzazione: una sola volta per l'intero ciclo di vita del componente.
+  useEffect(() => {
+    if (!container.current || map.current) return
+    const instance = new MlMap({
+      container: container.current,
+      style: STYLES[theme],
+      center: ITALY_CENTER,
+      zoom: 5.2,
+      attributionControl: { compact: true },
+    })
+    instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    instance.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
+    instance.on('click', (event: MapMouseEvent) => {
+      clickHandler.current?.(event.lngLat.lng, event.lngLat.lat)
+    })
+    // `style.load` scatta una volta per ogni stile caricato. `styledata`, invece, viene
+    // emesso anche da addSource e addLayer: usarlo per disegnare i percorsi creerebbe una
+    // ricorsione che tiene la mappa occupata e le impedisce di caricare le tile.
+    // Gli errori della mappa (tile non raggiungibili, stile non valido, WebGL assente)
+    // non arrivano da soli in console: senza questo aggancio restano invisibili.
+    instance.on('error', (event) => {
+      console.error('[mappa]', event.error?.message ?? event.error ?? event)
+    })
+    instance.on('style.load', () => {
+      styleReady.current = true
+      drawRoutes.current()
+    })
+    map.current = instance
+    // Solo in sviluppo: dà accesso all'istanza dalla console del browser per diagnosi.
+    if (import.meta.env.DEV) Reflect.set(window, '__ttMap', instance)
+
+    // MapLibre calcola la dimensione del canvas una volta sola, alla creazione. Se il
+    // contenitore non ha ancora la sua misura definitiva — succede sempre dentro un layout
+    // flessibile — il canvas resta piccolo e la mappa non disegna nulla. L'osservatore
+    // rimette in bolla le due dimensioni ogni volta che il contenitore cambia.
+    const observer = new ResizeObserver(() => instance.resize())
+    observer.observe(container.current)
+
+    return () => {
+      observer.disconnect()
+      instance.remove()
+      map.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Cambio tema: MapLibre ricarica lo stile e con esso vanno riapplicati i tracciati.
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+    styleReady.current = false
+    instance.setStyle(STYLES[theme])
+  }, [theme])
+
+  // Tracciati dei percorsi
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+
+    const draw = () => {
+      const style = instance.getStyle()
+      for (const layer of style?.layers ?? []) {
+        if (layer.id.startsWith('tt-route-') && instance.getLayer(layer.id)) {
+          instance.removeLayer(layer.id)
+        }
+      }
+      for (const source of Object.keys(style?.sources ?? {})) {
+        if (source.startsWith('tt-route-') && instance.getSource(source)) {
+          instance.removeSource(source)
+        }
+      }
+
+      for (const route of routes) {
+        if (route.coordinates.length < 2) continue
+        const sourceId = `tt-route-${route.id}`
+        instance.addSource(sourceId, {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: route.coordinates },
+          },
+        })
+        instance.addLayer({
+          id: `${sourceId}-halo`,
+          type: 'line',
+          source: sourceId,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': route.color, 'line-width': 9, 'line-opacity': 0.18 },
+        })
+        instance.addLayer({
+          id: `${sourceId}-line`,
+          type: 'line',
+          source: sourceId,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': route.color,
+            'line-width': 3.4,
+            ...(route.dashed ? { 'line-dasharray': [1.6, 1.4] } : {}),
+          },
+        })
+      }
+    }
+
+    // Il riferimento serve a `style.load`: dopo un cambio tema lo stile riparte vuoto e i
+    // percorsi vanno ridisegnati con i dati aggiornati, non con quelli catturati prima.
+    drawRoutes.current = draw
+    if (styleReady.current) draw()
+  }, [routes])
+
+  // Segnaposti
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+
+    for (const marker of markerRefs.current) marker.remove()
+    markerRefs.current = []
+
+    for (const item of markers) {
+      const element = document.createElement('button')
+      element.type = 'button'
+      element.title = item.label
+      const selected = selectedId === item.id
+      const color = item.color ?? (item.kind === 'depot' ? '#5aa9ff' : '#ff8a1f')
+      element.style.cssText = `
+        width:${item.kind === 'depot' ? 30 : 26}px;height:${item.kind === 'depot' ? 30 : 26}px;
+        border-radius:${item.kind === 'depot' ? '9px' : '50%'};
+        background:${color};color:#0b0f14;
+        font:600 ${item.kind === 'depot' ? 13 : 12}px/1 system-ui,sans-serif;
+        display:grid;place-items:center;cursor:pointer;
+        border:2px solid ${selected ? '#fff' : 'rgba(255,255,255,.75)'};
+        box-shadow:0 2px 10px rgba(0,0,0,.45);
+        transform:scale(${selected ? 1.18 : 1});transition:transform .15s ease;
+      `
+      element.textContent = item.badge
+      element.addEventListener('click', (event) => {
+        event.stopPropagation()
+        onSelect?.(item.id)
+      })
+
+      const marker = new Marker({ element })
+        .setLngLat([item.lng, item.lat])
+        .addTo(instance)
+      markerRefs.current.push(marker)
+    }
+  }, [markers, selectedId, onSelect])
+
+  // Inquadratura automatica sui contenuti
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+    const points: LngLat[] = [
+      ...markers.map((m) => [m.lng, m.lat] as LngLat),
+      ...routes.flatMap((r) => r.coordinates),
+    ]
+    const bounds = boundsOf(points)
+    if (!bounds) return
+    instance.fitBounds(bounds as LngLatBoundsLike, {
+      padding: { top: 70, bottom: 70, left: 70, right: 70 },
+      maxZoom: 13,
+      duration: 600,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey])
+
+  return <div ref={container} className={className} />
+}

@@ -1,0 +1,79 @@
+import { useMemo, useState } from 'react'
+import { MapPin, Search } from 'lucide-react'
+import { Card, EmptyState, Input, PageHeader } from '@/components/ui'
+import { PageContainer } from '@/app/layout/PageContainer'
+import { useActiveCompanyId, usePlaces, useSettings } from '@/app/data'
+import { placeRepo } from '@/db/repositories'
+import { StopSearchBox } from '@/features/trips/StopSearchBox'
+import { PlaceRow } from './PlaceRow'
+
+export function PlacesPage() {
+  const companyId = useActiveCompanyId()
+  const places = usePlaces(companyId)
+  const settings = useSettings()
+  const [query, setQuery] = useState('')
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return places
+    return places.filter(
+      (place) =>
+        place.label.toLowerCase().includes(needle) || place.address.toLowerCase().includes(needle),
+    )
+  }, [places, query])
+
+  const add = async (item: { label: string; address: string; lng: number; lat: number }) => {
+    if (!companyId) return
+    await placeRepo.create({
+      companyId,
+      label: item.label,
+      address: item.address,
+      lng: item.lng,
+      lat: item.lat,
+      category: 'Cliente',
+      defaultServiceMinutes: 20,
+    })
+  }
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Rubrica luoghi"
+        subtitle={`${places.length} luoghi salvati · riutilizzabili in qualsiasi viaggio`}
+      />
+
+      <div className="grid gap-3 md:grid-cols-2 mb-4">
+        <StopSearchBox
+          apiKey={settings.orsApiKey || undefined}
+          places={[]}
+          onPick={(item) => void add(item)}
+        />
+        <div className="relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filtra la rubrica"
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="flex-1 grid place-items-center">
+          <EmptyState
+          icon={<MapPin size={20} />}
+          title={places.length === 0 ? 'Rubrica vuota' : 'Nessun luogo corrisponde'}
+            description="Cerca un indirizzo nel campo qui sopra per aggiungerlo alla rubrica."
+          />
+        </div>
+      ) : (
+        <Card className="flex-1 overflow-hidden">
+          {filtered.map((place) => (
+            <PlaceRow key={place.id} place={place} />
+          ))}
+        </Card>
+      )}
+    </PageContainer>
+  )
+}

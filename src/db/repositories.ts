@@ -1,0 +1,182 @@
+import { db } from './db'
+import { newId, nowIso } from '@/lib/id'
+import type {
+  Company,
+  Depot,
+  ID,
+  Place,
+  Settings,
+  Stop,
+  Trip,
+  Vehicle,
+  VehicleRoute,
+} from '@/entities/types'
+
+/**
+ * Livello di accesso ai dati. La UI parla solo con questi oggetti, mai con Dexie.
+ * Quando arriverà il server centralizzato basterà una implementazione HTTP con le
+ * stesse firme: l'interfaccia utente resta invariata.
+ */
+
+export const companyRepo = {
+  list: () => db.companies.orderBy('name').toArray(),
+  get: (id: ID) => db.companies.get(id),
+  async create(data: Omit<Company, 'id' | 'createdAt' | 'updatedAt'>): Promise<Company> {
+    const company: Company = { ...data, id: newId('co'), createdAt: nowIso(), updatedAt: nowIso() }
+    await db.companies.add(company)
+    return company
+  },
+  update: (id: ID, patch: Partial<Company>) =>
+    db.companies.update(id, { ...patch, updatedAt: nowIso() }),
+  async remove(id: ID) {
+    const trips = await db.trips.where('companyId').equals(id).toArray()
+    const tripIds = trips.map((t) => t.id)
+    await db.transaction(
+      'rw',
+      [db.companies, db.depots, db.vehicles, db.places, db.trips, db.stops, db.routes],
+      async () => {
+        await db.stops.where('tripId').anyOf(tripIds).delete()
+        await db.routes.where('tripId').anyOf(tripIds).delete()
+        await db.trips.where('companyId').equals(id).delete()
+        await db.vehicles.where('companyId').equals(id).delete()
+        await db.places.where('companyId').equals(id).delete()
+        await db.depots.where('companyId').equals(id).delete()
+        await db.companies.delete(id)
+      },
+    )
+  },
+}
+
+export const depotRepo = {
+  listByCompany: (companyId: ID) => db.depots.where('companyId').equals(companyId).toArray(),
+  get: (id: ID) => db.depots.get(id),
+  async create(data: Omit<Depot, 'id'>): Promise<Depot> {
+    const depot: Depot = { ...data, id: newId('dep') }
+    await db.depots.add(depot)
+    return depot
+  },
+  update: (id: ID, patch: Partial<Depot>) => db.depots.update(id, patch),
+  remove: (id: ID) => db.depots.delete(id),
+}
+
+export const vehicleRepo = {
+  listByCompany: (companyId: ID) => db.vehicles.where('companyId').equals(companyId).toArray(),
+  get: (id: ID) => db.vehicles.get(id),
+  async create(data: Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt'>): Promise<Vehicle> {
+    const vehicle: Vehicle = { ...data, id: newId('veh'), createdAt: nowIso(), updatedAt: nowIso() }
+    await db.vehicles.add(vehicle)
+    return vehicle
+  },
+  update: (id: ID, patch: Partial<Vehicle>) =>
+    db.vehicles.update(id, { ...patch, updatedAt: nowIso() }),
+  remove: (id: ID) => db.vehicles.delete(id),
+  async duplicate(id: ID): Promise<Vehicle | undefined> {
+    const source = await db.vehicles.get(id)
+    if (!source) return undefined
+    const { id: _drop, createdAt: _c, updatedAt: _u, ...rest } = source
+    return vehicleRepo.create({ ...rest, name: `${source.name} (copia)`, plate: '' })
+  },
+}
+
+export const placeRepo = {
+  listByCompany: (companyId: ID) => db.places.where('companyId').equals(companyId).toArray(),
+  get: (id: ID) => db.places.get(id),
+  async create(data: Omit<Place, 'id' | 'createdAt'>): Promise<Place> {
+    const place: Place = { ...data, id: newId('pl'), createdAt: nowIso() }
+    await db.places.add(place)
+    return place
+  },
+  update: (id: ID, patch: Partial<Place>) => db.places.update(id, patch),
+  remove: (id: ID) => db.places.delete(id),
+}
+
+export const tripRepo = {
+  listByCompany: (companyId: ID) => db.trips.where('companyId').equals(companyId).toArray(),
+  get: (id: ID) => db.trips.get(id),
+  async create(data: Omit<Trip, 'id' | 'createdAt' | 'updatedAt'>): Promise<Trip> {
+    const trip: Trip = { ...data, id: newId('trip'), createdAt: nowIso(), updatedAt: nowIso() }
+    await db.trips.add(trip)
+    return trip
+  },
+  update: (id: ID, patch: Partial<Trip>) => db.trips.update(id, { ...patch, updatedAt: nowIso() }),
+  async remove(id: ID) {
+    await db.transaction('rw', [db.trips, db.stops, db.routes], async () => {
+      await db.stops.where('tripId').equals(id).delete()
+      await db.routes.where('tripId').equals(id).delete()
+      await db.trips.delete(id)
+    })
+  },
+  async duplicate(id: ID): Promise<Trip | undefined> {
+    const source = await db.trips.get(id)
+    if (!source) return undefined
+    const stops = await stopRepo.listByTrip(id)
+    const { id: _drop, createdAt: _c, updatedAt: _u, ...rest } = source
+    const trip = await tripRepo.create({ ...rest, name: `${source.name} (copia)`, status: 'draft' })
+    await db.stops.bulkAdd(
+      stops.map((s) => ({ ...s, id: newId('stop'), tripId: trip.id, assignedVehicleId: undefined })),
+    )
+    return trip
+  },
+}
+
+export const stopRepo = {
+  async listByTrip(tripId: ID): Promise<Stop[]> {
+    const stops = await db.stops.where('tripId').equals(tripId).toArray()
+    return stops.sort((a, b) => a.seq - b.seq)
+  },
+  async create(data: Omit<Stop, 'id'>): Promise<Stop> {
+    const stop: Stop = { ...data, id: newId('stop') }
+    await db.stops.add(stop)
+    return stop
+  },
+  update: (id: ID, patch: Partial<Stop>) => db.stops.update(id, patch),
+  remove: (id: ID) => db.stops.delete(id),
+  async reorder(tripId: ID, orderedIds: ID[]) {
+    await db.transaction('rw', db.stops, async () => {
+      await Promise.all(orderedIds.map((id, index) => db.stops.update(id, { seq: index })))
+    })
+    return stopRepo.listByTrip(tripId)
+  },
+}
+
+export const routeRepo = {
+  listByTrip: (tripId: ID) => db.routes.where('tripId').equals(tripId).toArray(),
+  async save(route: Omit<VehicleRoute, 'id' | 'computedAt'>): Promise<VehicleRoute> {
+    const existing = await db.routes
+      .where('[tripId+vehicleId]')
+      .equals([route.tripId, route.vehicleId])
+      .first()
+    const saved: VehicleRoute = {
+      ...route,
+      id: existing?.id ?? newId('rt'),
+      computedAt: nowIso(),
+    }
+    await db.routes.put(saved)
+    return saved
+  },
+  removeByTrip: (tripId: ID) => db.routes.where('tripId').equals(tripId).delete(),
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  id: 'global',
+  fuelPrices: { diesel: 1.75, petrol: 1.82, lpg: 0.72, cng: 1.35, electric: 0.28 },
+  currency: 'EUR',
+  orsApiKey: '',
+  avoidTolls: false,
+  tollPerKm: 0.08,
+  defaultDriverCostPerHour: 22,
+  theme: 'dark',
+}
+
+export const settingsRepo = {
+  async get(): Promise<Settings> {
+    const stored = await db.settings.get('global')
+    return { ...DEFAULT_SETTINGS, ...stored, id: 'global' }
+  },
+  async update(patch: Partial<Settings>): Promise<Settings> {
+    const current = await settingsRepo.get()
+    const next = { ...current, ...patch, id: 'global' as const }
+    await db.settings.put(next)
+    return next
+  },
+}

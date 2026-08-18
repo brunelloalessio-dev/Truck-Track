@@ -1,0 +1,90 @@
+/**
+ * Formattazione localizzata. Nel database le unità sono sempre di base
+ * (metri, secondi, kg, euro): la conversione avviene solo qui.
+ */
+
+const IT = 'it-IT'
+
+const currencyFmt = new Intl.NumberFormat(IT, {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 2,
+})
+const currencyCompactFmt = new Intl.NumberFormat(IT, {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 0,
+})
+
+export function euro(value: number, compact = false): string {
+  if (!Number.isFinite(value)) return '—'
+  return compact ? currencyCompactFmt.format(value) : currencyFmt.format(value)
+}
+
+export function num(value: number, decimals = 0): string {
+  if (!Number.isFinite(value)) return '—'
+  return new Intl.NumberFormat(IT, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value)
+}
+
+/** Metri → chilometri leggibili. */
+export function km(meters: number, decimals = 1): string {
+  if (!Number.isFinite(meters)) return '—'
+  return `${num(meters / 1000, decimals)} km`
+}
+
+/** Secondi → "2h 35min" oppure "45min". */
+export function duration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0 min'
+  const total = Math.round(seconds / 60)
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m} min`
+  if (m === 0) return `${h} h`
+  return `${h} h ${m} min`
+}
+
+export function liters(value: number): string {
+  return `${num(value, 1)} L`
+}
+
+export function weight(kg: number): string {
+  return kg >= 1000 ? `${num(kg / 1000, 1)} t` : `${num(kg)} kg`
+}
+
+export function dateShort(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString(IT, { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+export function dateLong(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString(IT, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+export function monthLabel(ym: string): string {
+  const [y, m] = ym.split('-').map(Number)
+  if (!y || !m) return ym
+  return new Date(y, m - 1, 1).toLocaleDateString(IT, { month: 'short', year: '2-digit' })
+}
+
+/** Orario "08:30" a partire da minuti dalla mezzanotte. */
+export function clock(minutesFromMidnight: number): string {
+  const total = Math.round(minutesFromMidnight)
+  const h = Math.floor(total / 60) % 24
+  const m = total % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+export function percent(value: number, decimals = 0): string {
+  return `${num(value * 100, decimals)}%`
+}

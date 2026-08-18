@@ -1,0 +1,10 @@
+// Riesportazione delle icone dei mezzi: nessuna logica in questo file.
+export { CarIcon } from './CarIcon'
+export { PickupIcon } from './PickupIcon'
+export { RefrigeratedIcon } from './RefrigeratedIcon'
+export { SemiIcon } from './SemiIcon'
+export { SmallTruckIcon } from './SmallTruckIcon'
+export { TankerIcon } from './TankerIcon'
+export { TruckIcon } from './TruckIcon'
+export { VanIcon } from './VanIcon'
+export { iconBase, type VehicleIconProps } from './iconProps'

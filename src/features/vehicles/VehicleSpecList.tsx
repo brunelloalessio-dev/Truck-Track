@@ -1,0 +1,77 @@
+import { FUEL_LABELS, vehicleType } from '@/entities/vehicleTypes'
+import { num } from '@/lib/format'
+import type { Vehicle } from '@/entities/types'
+
+interface Row {
+  label: string
+  value: string
+}
+
+export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
+  const type = vehicleType(vehicle.typeId)
+
+  const groups: { title: string; rows: Row[] }[] = [
+    {
+      title: 'Identità',
+      rows: [
+        { label: 'Tipologia', value: type.label },
+        { label: 'Marca e modello', value: `${vehicle.brand} ${vehicle.model}`.trim() || '—' },
+        { label: 'Anno', value: vehicle.year ? String(vehicle.year) : '—' },
+        { label: 'Targa', value: vehicle.plate || '—' },
+        { label: 'Autista', value: vehicle.driverName || '—' },
+        { label: 'Chilometri', value: `${num(vehicle.odometerKm)} km` },
+      ],
+    },
+    {
+      title: 'Ingombri e pesi',
+      rows: [
+        { label: 'Lunghezza', value: `${num(vehicle.lengthM, 2)} m` },
+        { label: 'Larghezza', value: `${num(vehicle.widthM, 2)} m` },
+        { label: 'Altezza', value: `${num(vehicle.heightM, 2)} m` },
+        { label: 'Massa complessiva', value: `${num(vehicle.grossWeightT, 1)} t` },
+        { label: 'Assi', value: String(vehicle.axles) },
+        { label: 'Merci pericolose', value: vehicle.hazmat ? 'Abilitato' : 'Non abilitato' },
+      ],
+    },
+    {
+      title: 'Carico e consumi',
+      rows: [
+        { label: 'Portata', value: `${num(vehicle.capacityKg)} kg` },
+        { label: 'Volume', value: `${num(vehicle.capacityM3, 1)} m³` },
+        { label: 'Carburante', value: FUEL_LABELS[vehicle.fuelType] },
+        { label: 'Consumo', value: `${num(vehicle.consumptionKmPerL, 1)} km/l` },
+        { label: 'Serbatoio', value: `${num(vehicle.tankLiters)} l` },
+        { label: 'Autonomia stimata', value: `${num(vehicle.tankLiters * vehicle.consumptionKmPerL)} km` },
+      ],
+    },
+    {
+      title: 'Costi',
+      rows: [
+        { label: 'Costo extra al km', value: `${num(vehicle.costPerKmExtra, 2)} €/km` },
+        { label: 'Costo fisso per viaggio', value: `${num(vehicle.fixedCostPerTrip, 2)} €` },
+        { label: 'Costo autista', value: `${num(vehicle.driverCostPerHour, 2)} €/h` },
+        { label: 'Profilo di calcolo', value: type.routingProfile === 'driving-hgv' ? 'Mezzo pesante' : 'Veicolo leggero' },
+      ],
+    },
+  ]
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {groups.map((group) => (
+        <div key={group.title} className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-[11px] uppercase tracking-wide text-subtle font-medium mb-3">
+            {group.title}
+          </p>
+          <dl className="space-y-2">
+            {group.rows.map((row) => (
+              <div key={row.label} className="flex items-baseline justify-between gap-3 text-[13px]">
+                <dt className="text-muted">{row.label}</dt>
+                <dd className="text-fg font-medium tnum text-right">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </div>
+  )
+}
