@@ -122,7 +122,7 @@ report, su otto mesi di dati dimostrativi.
 
 | Misura | Valore, il 18 agosto 2026 |
 |---|---|
-| TypeScript in `src/` | 8.522 righe su 137 file |
+| TypeScript in `src/` | 9.061 righe su 138 file |
 | `npm run build` | verde |
 | `npx vitest run` | 54 test verdi (41 sugli schemi, 13 sul backup) |
 | `npm run lint` | esce con 0: 16 avvisi, zero errori |
@@ -130,7 +130,7 @@ report, su otto mesi di dati dimostrativi.
 | Moduli di logica pura senza test | 662 righe, 29 funzioni esportate |
 | Violazioni H1 (`any`, `@ts-ignore`) | **0** |
 | Violazioni H2 (un componente per file) | **0** |
-| Violazioni H3 (350 righe) | **0** — il file più lungo è `db/seed.ts` con 321 |
+| Violazioni H3 (350 righe) | **0** — il file più lungo è `entities/schemas.test.ts` con 268 |
 | Violazioni H4 (Dexie fuori da `src/db/`) | **1**: `src/app/data.ts`, con 17 dipendenti — era 3 |
 | Utility responsive | 24, su 13 file dei 137 |
 | Sbordo orizzontale a 375 px | 113 px; la mappa del pianificatore è larga 0 |
