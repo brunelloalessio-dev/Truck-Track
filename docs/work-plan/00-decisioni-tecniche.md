@@ -569,11 +569,18 @@ verifica, che si fa restringendo la finestra su una scrivania: una regola che no
 375 px non si può nemmeno dire che valga.
 
 **Perché i controlli crescono davvero invece di allargare l'area con uno pseudo-elemento.** La
-scorciatoia esiste, ed è già in casa sull'interruttore, dove è la scelta giusta: ingrandire il
-disegno di un interruttore lo renderebbe un altro interruttore. Ma applicata ovunque non regge:
-**due aree allargate adiacenti si sovrappongono**, e nella sovrapposizione vince l'ultima disegnata
-— il bersaglio accanto torna sotto misura senza che nulla lo segnali. Dove il controllo può
-crescere, cresce.
+scorciatoia esiste, ed è già in casa sull'interruttore. Ma applicata ovunque non regge: **due aree
+allargate adiacenti si sovrappongono**, e nella sovrapposizione vince l'ultima disegnata — il
+bersaglio accanto torna sotto misura senza che nulla lo segnali. Dove il controllo può crescere,
+cresce.
+
+**L'unica eccezione, e il motivo per cui è registrata qui invece che nascosta in un commento.**
+L'interruttore di `Switch` è un controllo il cui disegno _è_ il suo significato: ingrandirlo non lo
+rende più grande, lo rende un altro interruttore. Lì l'area resta allargata con lo pseudo-elemento,
+e la riga che lo contiene cresce a 44 px in modo che l'etichetta sia alta quanto la riga — con un
+dito è quello il bersaglio che si centra senza guardare. Il `critic` ha giustamente rilevato che il
+codice contraddiceva la lettera della regola: la regola era scritta come un divieto assoluto quando
+il divieto assoluto non era ciò che si voleva dire. Corretta la regola, non il codice.
 
 **Un difetto trovato solo misurando, che vale la pena ricordare.** La forma abbreviata della
 variante —
@@ -633,6 +640,32 @@ blocco dei report su numeri ormai storicizzati. Farli prima significa farli due 
 
 ---
 
+## D22 — Lo sbordo orizzontale non si misura sul documento
+
+**Osservazione di metodo, costata un difetto vero.** Per tutto il blocco 2 lo sbordo è stato
+misurato come `documentElement.scrollWidth - clientWidth`, e dava **zero su tutte le pagine**. Era
+vero e non voleva dire nulla: in questa applicazione la pagina non scorre nel documento, scorre
+dentro `<main>`, che ha `overflow-y: auto`. Un elemento `overflow-y: auto` non è `visible`
+sull'altro asse, quindi **assorbe lo sbordo orizzontale e lo tiene per sé**: il documento resta
+pulito mentre il contenuto esce di misura.
+
+Misurando `main` invece del documento, il cruscotto a 375 px sbordava di **71 px**. La causa era
+una scheda larga 420 px dentro una colonna da 333: dentro c'era un grafico Recharts, che non sa
+stringersi, e un elemento di griglia non scende sotto la larghezza minima del proprio contenuto
+finché non gli si dice `min-w-0`. Ora `Card` lo porta di suo.
+
+**La regola di misura, da qui in avanti:** si guardano tutti i contenitori che scorrono, non il
+documento. E si distingue lo sbordo _voluto_ — un `truncate` che taglia, una tabella dentro il suo
+`overflow-x-auto` — da quello che nessuno ha chiesto.
+
+**Come è venuto fuori.** Il `critic` aveva segnalato che una riga cliccabile del cruscotto sembrava
+alta meno di 44 px leggendo il markup, pur avendo io misurato il contrario. Aveva torto sulla riga
+— misura 55 px — e andando a verificarlo è saltato fuori questo, che è molto peggio. Vale la pena
+ricordarlo: la segnalazione sbagliata di un revisore può portare dritta al difetto giusto, se
+invece di archiviarla si va a guardare.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                  |
@@ -655,3 +688,4 @@ blocco dei report su numeri ormai storicizzati. Farli prima significa farli due 
 | 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                           |
 | 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                    |
 | 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno |
+| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                               |

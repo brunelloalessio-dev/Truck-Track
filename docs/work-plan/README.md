@@ -136,7 +136,7 @@ report, su otto mesi di dati dimostrativi.
 | Violazioni H4 (Dexie fuori da `src/db/`)   | **1**: `src/app/data.ts`, con 17 dipendenti — era 3                                                                                                                                          |
 | Violazioni H6 (soglie vecchie di Tailwind) | **0**                                                                                                                                                                                        |
 | Utility responsive                         | 94, su 37 file dei 141 — erano 24 su 13                                                                                                                                                      |
-| Sbordo orizzontale a 375, 768 e 1024 px    | **0** su tutte le pagine tranne il pianificatore, che è 16B                                                                                                                                  |
+| Sbordo orizzontale a 375, 768 e 1024 px    | **0** su tutte le pagine tranne il pianificatore, misurato su `main` e non solo sul documento — vedi [D22](00-decisioni-tecniche.md)                                                         |
 | Bersagli toccabili sotto i 44 px           | **0** a 375 e a 768 px, fuori dal pianificatore                                                                                                                                              |
 
 ### Cosa manca, in sintesi

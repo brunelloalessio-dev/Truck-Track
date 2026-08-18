@@ -123,18 +123,37 @@ Sono due condizioni perché nessuna delle due basta: un tablet in orizzontale st
 | schede di un elenco       | `grid-cols-[repeat(auto-fill,minmax(min(290px,100%),1fr))]` | la stessa             |
 | pannelli grandi e grafici | una colonna                                                 | `desktop:grid-cols-N` |
 
+**La soglia si sceglie sulla larghezza che la griglia ha davvero, non su cosa contiene.** Una
+griglia che _è_ la pagina aspetta `desktop:`, perché fino a lì la larghezza se la mangia la barra
+laterale. Una griglia dentro una scheda che a `tablet` occupa già tutta la pagina passa a più
+colonne da `tablet:`, perché lo spazio ce l'ha. Le due cose sembrano un'incoerenza e non lo sono:
+in caso di dubbio si misura la colonna e si guarda se il contenuto ci sta su una riga.
+
 Il `min(290px,100%)` della griglia di schede non è un vezzo: senza, una scheda con minimo 290 px
 dentro un contenitore da 280 px sborda invece di stringersi.
+
+**`min-w-0` sugli elementi di una griglia o di un contenitore flessibile.** Per impostazione
+predefinita un elemento non scende sotto la larghezza minima del proprio contenuto: basta un
+grafico dentro una scheda perché la scheda sfondi la colonna e si porti dietro la pagina. `Card` lo
+porta già di suo; chi scrive un contenitore diverso ci pensi.
 
 **L'unica eccezione alla colonna singola** sono i gruppi di **campi numerici brevi con etichetta
 breve** — ingombri, pesi, prezzi dei carburanti — che restano a `grid-cols-2`. Non è densità: sono
 valori che si leggono confrontandoli fra loro, e una colonna sola li allontanerebbe proprio dove
 vanno guardati insieme. Se l'etichetta non entra su una riga, l'eccezione non vale.
 
-**Bersagli toccabili.** Sotto `touch:` ogni controllo cliccabile arriva ad almeno **44 px** per lato,
-e ci arriva **crescendo davvero** (`touch:min-h-11`), non allargando l'area con uno pseudo-elemento:
-due aree allargate adiacenti si sovrappongono e il bersaglio torna sotto misura. I 24 px per lato
-delle _Regole grafiche_ restano il minimo con il mouse.
+**Bersagli toccabili.** Sotto `touch:` ogni controllo cliccabile arriva ad almeno **44 px** per lato.
+La strada normale è **crescere davvero** (`touch:min-h-11`), non allargare l'area con uno
+pseudo-elemento: due aree allargate adiacenti si sovrappongono, nella sovrapposizione vince
+l'ultima disegnata, e il bersaglio accanto torna sotto misura senza che nulla lo segnali.
+
+L'unica eccezione ammessa è **il controllo il cui disegno è il suo significato**, e oggi ne esiste
+una sola: l'interruttore di `Switch`. Ingrandirlo non lo rende più grande, lo rende un altro
+interruttore. Lì l'area si allarga con lo pseudo-elemento, e la riga che lo contiene cresce a 44 px
+perché l'etichetta — che è il bersaglio più comodo dei due — sia alta quanto la riga. Chi ne
+aggiunge una seconda la registra qui e nell'ADR, come già si fa con le eccezioni sul colore.
+
+I 24 px per lato delle _Regole grafiche_ restano il minimo con il mouse.
 
 **Un controllo che compare al passaggio del mouse non esiste su un dito.** Se sta dietro a
 `opacity-0` e a `group-hover`, sotto `touch:` deve essere sempre visibile.

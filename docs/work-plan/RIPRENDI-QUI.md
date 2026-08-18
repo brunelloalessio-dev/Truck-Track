@@ -45,7 +45,8 @@ Tutte e otto le caselle di 16A, misurate e non dedotte. Le misure sono nello
   larghezze di colonna che erano scritte due volte ora vivono in `tripColumns.ts`
   ([D20](00-decisioni-tecniche.md)).
 - **Sbordo orizzontale a 375, 768 e 1024 px: zero**, su tutte le pagine tranne il pianificatore.
-  Era 113 px.
+  Era 113 px. **Misurato su `main`, non sul documento** — e non è una precisazione da poco: vedi
+  sotto.
 
 **Due difetti trovati solo misurando**, che è il motivo per cui si misura:
 
@@ -55,6 +56,12 @@ Tutte e otto le caselle di 16A, misurate e non dedotte. Le misure sono nello
 2. `npm run format:check` **era rosso da prima di questa sessione**, su 26 file di documentazione, e
    la tabella di stato lo dava per pulito. La riformattazione iniziale di D17 aveva coperto `src/` e
    non i documenti. Rimesso in riga in un commit dedicato.
+3. **Lo sbordo orizzontale si misurava nel posto sbagliato.** `documentElement.scrollWidth` dava
+   zero su tutte le pagine, e la pagina sbordava lo stesso: qui scorre `main`, che ha
+   `overflow-y: auto` e quindi **si tiene per sé** anche lo sbordo orizzontale. Sul cruscotto a 375
+   px erano 71 px, per una scheda che non sapeva stringersi attorno a un grafico. Rimediato con
+   `min-w-0` su `Card`; il metodo giusto e la storia stanno in [D22](00-decisioni-tecniche.md).
+   **Da qui in poi si misurano i contenitori che scorrono, non il documento.**
 
 ## La prossima cosa da fare
 

@@ -51,15 +51,15 @@ export function ApiCacheCard() {
         <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3 mb-4">
           <div className="rounded-xl border border-border bg-surface-2 p-3">
             <p className="text-[13px] uppercase tracking-wide text-subtle">Chiamate oggi</p>
-            <p className="text-[24px] font-semibold tnum mt-1">{callsToday}</p>
+            <p className="text-[28px] font-semibold tnum mt-1">{callsToday}</p>
           </div>
           <div className="rounded-xl border border-border bg-surface-2 p-3">
             <p className="text-[13px] uppercase tracking-wide text-subtle">Servite da cache</p>
-            <p className="text-[24px] font-semibold tnum mt-1 text-success">{hitsToday}</p>
+            <p className="text-[28px] font-semibold tnum mt-1 text-success">{hitsToday}</p>
           </div>
           <div className="rounded-xl border border-border bg-surface-2 p-3">
             <p className="text-[13px] uppercase tracking-wide text-subtle">Voci memorizzate</p>
-            <p className="text-[24px] font-semibold tnum mt-1">{num(stats.entries)}</p>
+            <p className="text-[28px] font-semibold tnum mt-1">{num(stats.entries)}</p>
           </div>
         </div>
 

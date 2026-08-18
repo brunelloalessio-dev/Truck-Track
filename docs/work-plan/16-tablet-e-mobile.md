@@ -95,12 +95,19 @@ pianificatore si sa già come ci si comporta.
 
 | Misura                             | Prima                             | Dopo                                 |
 | ---------------------------------- | --------------------------------- | ------------------------------------ |
-| Sbordo orizzontale a 375 px        | 113 px                            | **0**, su tutte e sette le pagine    |
-| Sbordo a 768 e 1024 px             | 0                                 | **0**                                |
+| Sbordo del **documento** a 375 px  | 113 px                            | **0**                                |
+| Sbordo di **`main`** a 375 px      | (mai misurato)                    | **0** — era 71 px sul cruscotto      |
+| Sbordo a 768 e 1024 px             | 0                                 | **0**, documento e `main`            |
 | Barra laterale a 375 px            | 228 px fissi                      | **assente**, sostituita dal pannello |
 | Bersagli sotto i 44 px             | diversi, il più piccolo 20 px     | **nessuno** a 375 e a 768 px         |
 | Utility responsive                 | 24 su 13 file, con tre vocabolari | **94 su 37 file**, con uno solo      |
 | Prefissi `sm:`/`md:`/`lg:` rimasti | 24                                | **0**                                |
+
+**Le due righe dello sbordo sono due righe per un motivo, e il motivo è un difetto trovato in
+extremis.** Misurando sul documento lo sbordo risultava zero anche quando non lo era: la pagina
+scorre dentro `main`, che assorbe lo sbordo orizzontale e lo tiene per sé. Sul cruscotto erano 71
+px, causati da una scheda che non sapeva stringersi attorno a un grafico. Il rimedio è `min-w-0` su
+`Card`; il metodo di misura corretto e la storia stanno in [D22](00-decisioni-tecniche.md).
 
 I bersagli sono stati contati includendo le aree allargate con pseudo-elemento, che un semplice
 `getBoundingClientRect` non vede: si misura che cosa risponde davvero al tocco, con
