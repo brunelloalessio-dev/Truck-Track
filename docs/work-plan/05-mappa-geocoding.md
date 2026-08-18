@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 9/20 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 02
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7.
 
 ## Obiettivo
 Avere una mappa performante e una ricerca indirizzi affidabile: sono le fondamenta di

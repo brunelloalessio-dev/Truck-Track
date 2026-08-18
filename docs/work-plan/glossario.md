@@ -22,6 +22,10 @@ I nomi nel codice sono in inglese, l'interfaccia è in italiano.
 | Ottimizzazione | `Optimization` | Ripartizione automatica delle tappe tra i mezzi |
 | Rendiconto | `CostReport` | Riepilogo dei costi di un viaggio o di un mezzo |
 | Consumo | `consumptionKmPerL` | Chilometri percorsi con un litro di carburante |
+| Intervento | `MaintenanceRecord` | Quello che è **successo**: manutenzione, riparazione o pagamento già avvenuto, con data e importo — [Step 17](17-manutenzioni-scadenze.md) |
+| Scadenza | `MaintenanceSchedule` | Quello che **deve succedere**: assicurazione, bollo, revisione, tagliando, con la propria cadenza |
+| Incombenza | — | Una scadenza che cade entro trenta giorni o è già passata. Non è un'entità: è uno **stato** in cui una scadenza si trova, e per questo il colore può dirlo |
+| Cadenza | `recurrence` | Ogni quanto una scadenza si ripete: in mesi, oppure in chilometri |
 
 ## Convenzioni sulle unità di misura
 

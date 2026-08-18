@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6, tranne il contrassegno di motorizzazione che passa al blocco 4.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5.
 
 ## Obiettivo
 Poter creare aziende e popolarle di mezzi, con una griglia della flotta immediatamente

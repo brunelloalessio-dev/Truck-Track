@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 7/18 fatti, 3 a metà** · Taglia: **L** · Dipende da: Step 08 (prezzo storicizzato)
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 8.
 
 ## Obiettivo
 Rispondere alle domande gestionali: quanto spendo, dove vado più spesso, dove posso

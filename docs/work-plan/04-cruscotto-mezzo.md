@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 1/13 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 03
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7.
 
 ## Obiettivo
 Cliccando su un mezzo si apre la sua pagina: tutto quello che riguarda quel veicolo in un
@@ -17,7 +17,7 @@ colpo d'occhio.
 ### Panoramica
 - [~] Riquadri KPI: km totali, km del mese, costo carburante del mese, viaggi completati, costo medio al km
 - [ ] Prossimo viaggio pianificato con anteprima di mappa
-- [ ] Avvisi: scadenze in arrivo, consumo anomalo rispetto alla media dichiarata
+- [ ] Avviso di consumo anomalo rispetto alla media dichiarata
 
 ### Dati tecnici
 - [~] Scheda completa in sola lettura con modifica in linea
@@ -33,7 +33,16 @@ colpo d'occhio.
 - [ ] Ripartizione dei costi: carburante, costo al km, pedaggi, autista
 
 ### Manutenzione
-- [ ] Registro interventi e scadenze, con aggiunta di nuove voci
+
+Le due caselle che stavano qui — «Registro interventi e scadenze» e «Avvisi: scadenze in arrivo» —
+**sono passate allo [Step 17](17-manutenzioni-scadenze.md)**, che le costruisce insieme al modello
+che le rende possibili. Lì è il blocco 4, qui è il blocco 7: quando questa pagina verrà scritta, il
+registro esisterà già e a lei resterà **mostrarlo filtrato su questo mezzo**. Contarle in entrambi i
+documenti sarebbe lo stesso lavoro contato due volte, che è precisamente ciò che il criterio di
+[D14](00-decisioni-tecniche.md) esiste per evitare.
+
+- [ ] Scheda «Manutenzione» del mezzo: lo storico e le scadenze dello Step 17, filtrati su questo
+      veicolo
 
 ## Definizione di completato
 La pagina di un mezzo con viaggi già registrati mostra KPI corretti e coerenti con i dati,

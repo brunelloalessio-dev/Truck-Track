@@ -2,7 +2,7 @@
 
 > Stato: **[ ] Da fare — 0/15** · Taglia: **M** · Dipende da: Step 06, Step 08
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 9.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10.
 
 ## Obiettivo
 Portare il percorso fuori dall'applicazione: sul navigatore dell'autista, in un foglio di

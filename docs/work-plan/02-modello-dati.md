@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 6/15 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1, 3 e 6.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1, 3 e 7.
 
 ## Obiettivo
 Definire il dominio una volta sola e bene, e costruire il livello di accesso ai dati che

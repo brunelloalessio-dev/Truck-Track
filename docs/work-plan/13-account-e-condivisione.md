@@ -2,7 +2,7 @@
 
 > Stato: **[ ] Da valutare — 0/12** · Taglia: **L** · Dipende da: una decisione del committente, e dal proprietario esplicito dello Step 15
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11, dopo il blocco 8.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12, dopo il blocco 9.
 
 ## La richiesta
 

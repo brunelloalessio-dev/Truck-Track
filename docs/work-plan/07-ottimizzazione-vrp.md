@@ -2,7 +2,7 @@
 
 > Stato: **[ ] Da fare — 0/23, 6 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 5.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6.
 
 ## Obiettivo
 Dato un elenco generico di consegne e la flotta disponibile di una company, ripartire

@@ -279,6 +279,13 @@ inizialmente per difetti del codice:
    rimuovere un contenuto: se l'animazione non avanza, l'evento non arriva. Questo però è anche un
    difetto reale quando l'animazione ha `fill-mode: both` e resta applicata da chiusa — vedi la
    regola in CLAUDE.md.
+4. **Nessuna notifica di ridimensionamento viene mai consegnata**, aggiunta il 18 agosto 2026
+   lavorando allo Step 16A. Cambiando la larghezza della finestra non arrivano né l'evento
+   `resize`, né l'evento `change` di una `matchMedia`, né la callback di un `ResizeObserver` —
+   nemmeno quella iniziale. Non è un difetto a sé: tutte e tre vengono consegnate durante il passo
+   di aggiornamento del rendering, che è precisamente ciò che non gira. Il valore di
+   `matchMedia(...).matches` invece **cambia**, quindi la condizione si può verificare anche lì:
+   si può misurare il predicato, non la consegna della notifica.
 
 **Come distinguere un difetto vero da un artefatto:** duplicare l'elemento con `cloneNode` e
 misurare il duplicato. Il clone nasce già al valore finale, senza transizioni in sospeso: se il
@@ -300,7 +307,7 @@ due volte se lasciassimo l'ordine di prima?*
 
 **16A prima di tutto il resto (era ultimo).** Il progetto ha **24 utility responsive su 137
 file** e **14 griglie a colonne fisse non condizionate**: non esiste una convenzione di
-impaginazione da far ereditare a una schermata nuova. I blocchi 3, 4, 5 e 8 costruiscono
+impaginazione da far ereditare a una schermata nuova. I blocchi 3, 5, 6 e 9 costruiscono
 quattro schermate nuove — dialogo di dettaglio tappa, storico dei prezzi, pannello di
 ripartizione, area personale. Costruirle prima delle convenzioni significa costruirle due
 volte. Lo Step 16 non porta funzionalità e si fa lo stesso adesso: **il suo ritorno non è
@@ -308,8 +315,7 @@ una funzione, è il lavoro che non si rifà.**
 
 **16B resta dov'era, cioè in fondo (e viene separato da 16A).** È il rovescio esatto dello
 stesso argomento, ed è la ragione per cui lo Step 16 va spezzato invece che semplicemente
-anticipato. Il pianificatore è la schermata che il blocco 3 (dettaglio tappa) e il blocco 5
-(ripartizione fra i mezzi) devono riscrivere. Renderlo responsive prima di loro è
+anticipato. Il pianificatore è la schermata che XX(ripartizione fra i mezzi) devono riscrivere. Renderlo responsive prima di loro è
 esattamente il lavoro doppio che 16A serve a evitare, fatto al contrario. Il documento dello
 Step 16 lo diceva già nel suo ordine interno — «il pianificatore è il caso difficile e va
 deciso prima di essere scritto» — ma lo diceva solo di sé stesso: messo accanto al resto del
@@ -362,7 +368,7 @@ modifiche diverse. Quello che condividono è il concetto di *titolare di un dato
 sufficiente a fissarne l'ordine: **prima il proprietario esplicito in locale, poi la
 membership remota che vi si appoggia.** L'ordine inverso migra due volte lo stesso schema.
 
-**03, 04 e 05 residui scendono al blocco 6.** Non è una retrocessione: sono il lavoro più
+**03, 04 e 05 residui scendono al blocco 7.** Non è una retrocessione: sono il lavoro più
 ampio rimasto e non bloccano nessuno. Con una sola eccezione da tenere d'occhio — la
 **gestione delle sedi**, che è la dipendenza della "sede base" del mezzo ed è il punto di
 partenza di ogni viaggio. `Depot`, `depotSchema` e `depotRepo` esistono completi e non li
@@ -406,7 +412,7 @@ vieta l'import. La tensione si scioglie distinguendo: `dexie-react-hooks` è la 
 reattività di React e resta lecita in `data.ts`; l'istanza `db` no. **Non è lavoro
 meccanico** — due hook fanno join a mano fra viaggi, percorsi e tappe che i repository non
 espongono — quindi non entra nel blocco 1 con gli altri: è registrato nello Step 02 e va
-fatto nel blocco 6, insieme al resto del lavoro sul layer dati. L'hook dei guardrail lo
+fatto nel blocco 7, insieme al resto del lavoro sul layer dati. L'hook dei guardrail lo
 segnalerà a ogni modifica del file, ed è corretto che lo faccia.
 
 ---
@@ -524,6 +530,108 @@ dall'altra — ma il punto vale in generale: quando un file si avvicina alle 350
 va contato al netto di ciò che il formattatore potrebbe aggiungere.
 
 
+## D18 — Due soglie sole, e i nomi di Tailwind si rimuovono
+
+**Scelta:** le soglie di impaginazione sono **due**, `tablet` a 768 px e `desktop` a 1024 px,
+dichiarate in `@theme` dentro `src/index.css`. I nomi predefiniti di Tailwind — `sm`, `md`, `lg`,
+`xl`, `2xl` — vengono **cancellati** dal tema con `--breakpoint-*: initial`.
+
+**Perché due e non cinque.** Il progetto ne usava tre in croce su 137 file, senza che nessuno
+avesse mai deciso che cosa significassero. Due soglie descrivono i tre casi che esistono davvero —
+telefono, tablet, scrivania — e coincidono con le misure su cui lo Step 16 chiede di verificare:
+375, 768, 1024.
+
+**Perché cancellare gli altri nomi invece di lasciarli.** È la stessa regola già scritta per la
+tipografia: *la scala è una sola.* Con `sm:` ancora valido accanto a `tablet:`, la stessa soglia si
+scriverebbe in due modi e nessuno saprebbe quale sia quella giusta.
+
+**Il prezzo, che va conosciuto.** Una `md:` rimasta in giro non è un errore di compilazione: è una
+classe che **non viene generata affatto**, quindi l'elemento resta com'è e non se ne accorge
+nessuno. È un fallimento silenzioso, e per questo è stato aggiunto il guardrail **H6**, bloccante,
+che l'hook intercetta sul testo appena scritto. L'espressione regolare esclude sia le sottostringhe
+(`--shadow-sm:`, `icon-sm`) sia le chiavi di oggetto, che Prettier scrive sempre con uno spazio
+dopo i due punti — `sm: 'h-8 px-2.5'` non deve far scattare nulla.
+
+**Verificato, non supposto:** a 375 px la barra laterale passa a `display: none` e lo sbordo
+orizzontale della pagina scende da 112 px a 0.
+
+---
+
+## D19 — Il bersaglio toccabile si decide dal puntatore, non solo dalla larghezza
+
+**Scelta:** una variante `touch:` che vale quando **il puntatore è grosso oppure la larghezza è
+sotto `desktop`**. Sotto quella variante ogni controllo cliccabile arriva ad almeno 44 px per lato.
+
+**Perché due condizioni.** Nessuna delle due basta da sola. La sola larghezza sbaglia sul tablet in
+orizzontale, che sta oltre i 1024 px ed è comunque un dito. Il solo puntatore non copre la
+verifica, che si fa restringendo la finestra su una scrivania: una regola che non si può misurare a
+375 px non si può nemmeno dire che valga.
+
+**Perché i controlli crescono davvero invece di allargare l'area con uno pseudo-elemento.** La
+scorciatoia esiste, ed è già in casa sull'interruttore, dove è la scelta giusta: ingrandire il
+disegno di un interruttore lo renderebbe un altro interruttore. Ma applicata ovunque non regge:
+**due aree allargate adiacenti si sovrappongono**, e nella sovrapposizione vince l'ultima disegnata
+— il bersaglio accanto torna sotto misura senza che nulla lo segnali. Dove il controllo può
+crescere, cresce.
+
+**Un difetto trovato solo misurando, che vale la pena ricordare.** La forma abbreviata della
+variante —
+`@custom-variant touch (@media (pointer: coarse), (max-width: 1023.98px))` —
+**interseca** le due condizioni invece di unirle. Il difetto è invisibile dove si guarda per primo:
+a 375 px in emulazione mobile le condizioni sono vere entrambe e i bersagli risultano a 44 px
+regolari. A 768 px con il mouse restavano a 36. Serve la forma estesa, con un `@media` per
+condizione e un `@slot` ciascuno.
+
+---
+
+## D20 — L'elenco dei viaggi ha una struttura sola, non due impaginazioni alternate
+
+**Scelta:** sotto la soglia `tablet` la riga dell'elenco viaggi diventa una scheda **andando a
+capo**, non sostituendo sé stessa con un secondo albero di elementi mostrato al posto del primo.
+Le larghezze delle colonne, che erano scritte due volte — nell'intestazione e nella riga — vivono
+in `src/features/trips/tripColumns.ts` e le usano entrambe.
+
+**Perché non due layout.** La strada ovvia è scrivere una tabella con `hidden tablet:block` e una
+scheda con `tablet:hidden`. Costa il doppio del contenuto nel documento, e soprattutto **crea due
+posti dove aggiornare la stessa informazione**: esattamente il difetto che questo step doveva
+togliere, reintrodotto in forma nuova. Con `flex-wrap` più `order` il contenuto resta uno e cambia
+solo come si dispone.
+
+**Perché una costante e non due stringhe uguali.** Non c'era nulla che tenesse allineate
+l'intestazione e la riga: cambiarne una e dimenticare l'altra disallineava l'elenco in silenzio.
+Ora sono la stessa stringa, quindi disallinearle per distrazione non è più possibile.
+
+---
+
+## D21 — La manutenzione entra prima del modello dei costi
+
+**Scelta:** lo [Step 17](17-manutenzioni-scadenze.md) nasce dalla richiesta del committente e si
+spezza come lo Step 16. **17A** — registro, scadenze e incombenze — diventa il **blocco 4**, subito
+dopo il dettaglio tappa e **prima** del modello dei costi. **17B** — i report della manutenzione —
+va con gli altri report. Tutti i blocchi successivi scalano di uno.
+
+**Il criterio è quello di [D14](00-decisioni-tecniche.md), invariato: togliere lavoro doppio.**
+Tre motivi, in ordine di forza:
+
+1. **I due campi di scadenza sul mezzo guadagnano dipendenti ogni settimana.** `revisionDue` e
+   `insuranceDue` sono già in una ventina di punti fra tipi, schemi Zod, fixture, seed, form del
+   mezzo e scheda. Il registro li assorbe e li fa sparire: farlo adesso costa una migrazione, farlo
+   dopo il cruscotto del mezzo e i report costa quella migrazione più i loro chiamanti.
+2. **Il modello dei costi si richiuderebbe senza sapere che esistono spese non chilometriche.** Il
+   blocco successivo storicizza il prezzo del carburante e fonde le due formule di costo: è il
+   momento in cui `costs.ts` decide che forma ha una spesa datata. Se le manutenzioni arrivano
+   dopo, quella forma va riaperta — e `costPerKmExtra`, che oggi è un numero scritto a mano per
+   dire «gomme, usura, manutenzione», resterebbe scollegato dalle spese vere.
+3. **È la parte che il committente vede per prima.** Le incombenze sul cruscotto rispondono a «che
+   cosa devo fare adesso», che è una domanda che si pone tutti i giorni. La ripartizione fra i
+   mezzi, per quanto sia il pezzo tecnicamente più ambizioso, si pone quando si pianifica.
+
+**Perché 17B non viene con 17A.** Stesso argomento del pianificatore in [D14](00-decisioni-tecniche.md),
+al contrario: i report della manutenzione sono serie mensili, e le serie mensili le costruisce il
+blocco dei report su numeri ormai storicizzati. Farli prima significa farli due volte.
+
+---
+
 ## Changelog delle decisioni
 
 | Data | Decisione | Modifica |
@@ -541,3 +649,8 @@ va contato al netto di ciò che il formattatore potrebbe aggiungere.
 | 2026-08-18 | D16 | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica |
 | 2026-08-18 | D17 | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto |
 | 2026-08-18 | D08, D17 | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7 |
+| 2026-08-18 | D13 | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso |
+| 2026-08-18 | D18 | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli |
+| 2026-08-18 | D19 | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area |
+| 2026-08-18 | D20 | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo |
+| 2026-08-18 | D21 | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno |

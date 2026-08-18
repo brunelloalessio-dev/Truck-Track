@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 8/27 fatti, 5 a metà** · Taglia: **L** · Dipende da: Step 06
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 4.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 5.
 
 ## Obiettivo
 Trasformare chilometri e ore in euro, con un rendiconto per viaggio e per mezzo.

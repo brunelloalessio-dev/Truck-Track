@@ -2,7 +2,7 @@
 
 > Stato: **[ ] Da fare — 0/17** · Taglia: **L** · Dipende da: Step 10
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11.
 
 ## Obiettivo
 Distribuire l'applicazione come programma desktop installabile su macOS e Windows.

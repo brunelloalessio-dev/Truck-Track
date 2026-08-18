@@ -2,7 +2,7 @@
 
 > Stato: **[~] In corso — 15/21 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1 e 6.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1 e 7.
 
 ## Obiettivo
 Avere un'applicazione React che parte, con tema grafico, navigazione, traduzioni e
@@ -79,4 +79,4 @@ blocco 1**, il 18 agosto 2026, con un linter diverso da quello previsto e per un
 la pena conoscere prima di riprovarci — vedi [D17](00-decisioni-tecniche.md).
 
 Resta scoperto il solo Testing Library: manca l'ambiente DOM, quindi un test di componente è ancora
-fisicamente impossibile. È lavoro del blocco 6, insieme a `fake-indexeddb` per i test dei repository.
+fisicamente impossibile. È lavoro del blocco 7, insieme a `fake-indexeddb` per i test dei repository.

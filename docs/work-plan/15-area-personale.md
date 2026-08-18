@@ -2,7 +2,7 @@
 
 > Stato: **[ ] Da fare — 0/16, 1 a metà** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi e modello a due fonti di energia)
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 8.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 9.
 
 ## Il punto
 

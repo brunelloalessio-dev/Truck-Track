@@ -1,9 +1,10 @@
 # Step 16 — Tablet e schermi piccoli
 
-> Stato: **[ ] Da fare — 0/9** · Taglia: **L** · Dipende da: 14 (base dei componenti)
+> Stato: **[~] In corso — 8/10, 16A chiuso** · Taglia: **L** · Dipende da: 14 (base dei componenti)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** **16A** guscio e convenzioni →
-> blocco 2, subito. **16B** il pianificatore → blocco 5 bis, dopo i blocchi 3 e 5.
+> blocco 2, **chiuso il 18 agosto 2026**. **16B** il pianificatore → blocco 6 bis, dopo i blocchi 3
+> e 6.
 
 ## Il punto
 
@@ -56,7 +57,7 @@ Non sono classi da aggiustare, sono decisioni di impaginazione:
 Il documento diceva già, nel suo ordine consigliato, che **il pianificatore è il caso difficile e va
 deciso prima di essere scritto**, e lo metteva per ultimo. Messo accanto al resto del piano, quel
 "per ultimo" diventa un vincolo preciso: il pianificatore è anche la schermata che il **blocco 3**
-(dettaglio tappa) e il **blocco 5** (ripartizione fra i mezzi) devono riscrivere. Farlo responsive
+(dettaglio tappa) e il **blocco 6** (ripartizione fra i mezzi) devono riscrivere. Farlo responsive
 prima di loro significa farlo due volte.
 
 Da qui la divisione, registrata in [D14](00-decisioni-tecniche.md):
@@ -65,25 +66,53 @@ Da qui la divisione, registrata in [D14](00-decisioni-tecniche.md):
   soglie scritte, barra laterale, contenitore di pagina, griglie di schede e di form, finestre di
   dialogo, bersagli toccabili. **Va per primo**, perché ogni schermata costruita prima di queste
   convenzioni sarà costruita due volte.
-- **16B — il pianificatore.** Va **dopo** il blocco 3 e il blocco 5, quando la sua forma definitiva
+- **16B — il pianificatore.** Va **dopo** il blocco 3 e il blocco 6, quando la sua forma definitiva
   è nota.
 
-## 16A — Guscio e convenzioni · blocco 2
+## 16A — Guscio e convenzioni · blocco 2 · **chiuso il 18 agosto 2026**
 
 Le pagine più semplici per prime: servono a fissare le convenzioni, così quando si arriva al
 pianificatore si sa già come ci si comporta.
 
-- [ ] Fissare le soglie e scriverle in `CLAUDE.md`, così ogni schermata nuova nasce già così
-- [ ] Barra laterale a pannello su schermo stretto, con chiusura da tastiera e ritorno del focus
-- [ ] `PageContainer` e le griglie di schede — cruscotto, flotta, aziende
-- [ ] Griglie dei form a una colonna sotto la soglia
-- [ ] Finestre di dialogo a tutto schermo su telefono
-- [ ] Pseudo-tabella dei viaggi convertita in schede, togliendo la duplicazione delle larghezze
-- [ ] Ogni bersaglio toccabile ad almeno 44 px per lato: oggi diversi controlli stanno a 20 px e
-      compaiono solo al passaggio del mouse, che su un dito non esiste
-- [ ] Nessuno sbordo orizzontale a 375, 768 e 1024 px su tutte le pagine **tranne** il pianificatore
+- [x] Fissare le soglie e scriverle in `CLAUDE.md`, così ogni schermata nuova nasce già così —
+      due sole, `tablet` 768 e `desktop` 1024, con i nomi di Tailwind rimossi e il guardrail **H6**
+      a difenderli ([D18](00-decisioni-tecniche.md))
+- [x] Barra laterale a pannello su schermo stretto, con chiusura da tastiera e ritorno del focus —
+      `SidebarPanel.tsx`, con un `Dialog.Trigger` vero, quindi il ritorno del focus è quello nativo
+      di Radix
+- [x] `PageContainer` e le griglie di schede — cruscotto, flotta, aziende
+- [x] Griglie dei form a una colonna sotto la soglia, con l'unica eccezione dichiarata dei campi
+      numerici brevi che si leggono confrontandoli
+- [x] Finestre di dialogo a tutto schermo su telefono — misurate 375×812 esatti, senza raggi né bordi
+- [x] Pseudo-tabella dei viaggi convertita in schede, togliendo la duplicazione delle larghezze —
+      una struttura sola che va a capo, larghezze in `tripColumns.ts` ([D20](00-decisioni-tecniche.md))
+- [x] Ogni bersaglio toccabile ad almeno 44 px per lato — variante `touch:`, che si decide dal
+      puntatore **oppure** dalla larghezza ([D19](00-decisioni-tecniche.md)); i controlli che
+      comparivano al solo passaggio del mouse ora sono sempre visibili al tocco
+- [x] Nessuno sbordo orizzontale a 375, 768 e 1024 px su tutte le pagine **tranne** il pianificatore
 
-## 16B — Il pianificatore · blocco 5 bis, dopo i blocchi 3 e 5
+### Le misure a lavoro finito, rifatte nel browser
+
+| Misura | Prima | Dopo |
+|---|---|---|
+| Sbordo orizzontale a 375 px | 113 px | **0**, su tutte e sette le pagine |
+| Sbordo a 768 e 1024 px | 0 | **0** |
+| Barra laterale a 375 px | 228 px fissi | **assente**, sostituita dal pannello |
+| Bersagli sotto i 44 px | diversi, il più piccolo 20 px | **nessuno** a 375 e a 768 px |
+| Utility responsive | 24 su 13 file, con tre vocabolari | **94 su 37 file**, con uno solo |
+| Prefissi `sm:`/`md:`/`lg:` rimasti | 24 | **0** |
+
+I bersagli sono stati contati includendo le aree allargate con pseudo-elemento, che un semplice
+`getBoundingClientRect` non vede: si misura che cosa risponde davvero al tocco, con
+`elementFromPoint` ai quattro estremi del quadrato da 44 px.
+
+**Una cosa non è verificabile nel browser automatico** e va saputa: il pannello si chiude da solo
+quando la larghezza supera la soglia, e quella chiusura si appoggia a un `ResizeObserver`. A scheda
+considerata nascosta nessuna notifica di ridimensionamento viene consegnata — vedi il punto 4 di
+[D13](00-decisioni-tecniche.md). Il *predicato* è stato verificato (a 900 px il pulsante che apre
+il pannello ha `offsetParent` nullo); resta non misurata la sola consegna dell'evento.
+
+## 16B — Il pianificatore · blocco 6 bis, dopo i blocchi 3 e 6
 
 - [ ] Pianificatore ripensato per schermo stretto: o le tappe e la mappa si alternano con una
       linguetta, o la mappa diventa il fondo e le tappe un foglio che sale dal basso. È una scelta

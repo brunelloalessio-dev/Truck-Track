@@ -36,23 +36,24 @@ lavoro doppio. Ogni spostamento ha il suo motivo in [D14](00-decisioni-tecniche.
 
 | # | Blocco | Da quali step | Perché qui |
 |---|---|---|---|
-| **1** | **Pulizia e piano** ✅ | 01, 02, 14 | Chiuso il 18 agosto 2026. H4, ESLint, Prettier, campo morto, due difetti residui dello Step 14 |
-| **2** | **Guscio responsive** | 16A | Prima di ogni schermata nuova, o le schermate nuove si costruiscono due volte |
-| **3** | **Dettaglio tappa** | 06 | Senza carichi veri i vincoli del blocco 5 non possono mai mordere |
-| **4** | **Modello dei costi** | 08, più la motorizzazione dello 03 | Il prezzo storicizzato e le due fonti di energia prima di chi li consuma |
-| **5** | **Ripartizione fra i mezzi** | 07 | Ora i vincoli hanno dati e la funzione obiettivo può essere in euro davvero |
-| **5 bis** | **Pianificatore responsive** | 16B | Dopo che 3 e 5 ne hanno fissato la forma |
-| **6** | **Anagrafiche e cruscotti** | 03, 04, 05 residui | Sedi, scheda del mezzo, rubrica: lavoro ampio e senza dipendenze |
-| **7** | **Report** | 09 | Su numeri ormai storicizzati dal blocco 4 |
-| **8** | **Area personale** | 15 | Il proprietario esplicito nel modello dati |
-| **9** | **Export** | 10, più l'esportazione dello 09 | CSV e PDF scritti una volta sola |
-| **10** | **Desktop** | 11 | |
-| **11** | **Cloud e account** | 12, 13 | Dopo il proprietario esplicito del blocco 8, altrimenti si migra due volte |
+| **1** | **Pulizia e piano** ✅ | 01, 02, 14 | Chiuso il 18 agosto 2026. H4, linter, Prettier, campo morto, due difetti residui dello Step 14 |
+| **2** | **Guscio responsive** ✅ | 16A | Chiuso il 18 agosto 2026. Prima di ogni schermata nuova, o le schermate nuove si costruiscono due volte |
+| **3** | **Dettaglio tappa** | 06 | Senza carichi veri i vincoli del blocco 6 non possono mai mordere |
+| **4** | **Manutenzioni e scadenze** | 17A | Due tabelle nuove e una migrazione: prima che i campi di scadenza sul mezzo guadagnino altri dipendenti, e prima che il modello dei costi si chiuda senza sapere che esistono spese non chilometriche — [D21](00-decisioni-tecniche.md) |
+| **5** | **Modello dei costi** | 08, più la motorizzazione dello 03 | Il prezzo storicizzato e le due fonti di energia prima di chi li consuma |
+| **6** | **Ripartizione fra i mezzi** | 07 | Ora i vincoli hanno dati e la funzione obiettivo può essere in euro davvero |
+| **6 bis** | **Pianificatore responsive** | 16B | Dopo che 3 e 6 ne hanno fissato la forma |
+| **7** | **Anagrafiche e cruscotti** | 03, 04, 05 residui | Sedi, scheda del mezzo, rubrica: lavoro ampio e senza dipendenze |
+| **8** | **Report** | 09, più i report di manutenzione dello 17B | Su numeri ormai storicizzati dai blocchi 4 e 5 |
+| **9** | **Area personale** | 15 | Il proprietario esplicito nel modello dati |
+| **10** | **Export** | 10, più l'esportazione dello 09 | CSV e PDF scritti una volta sola |
+| **11** | **Desktop** | 11 | |
+| **12** | **Cloud e account** | 12, 13 | Dopo il proprietario esplicito del blocco 9, altrimenti si migra due volte |
 
 ```
-1 ─> 2 ─> 3 ─> 4 ─> 5 ─┬─> 5bis
-                       ├─> 6 ─> 7
-                       └─> 8 ─> 9 ─> 10 ─> 11
+1 ─> 2 ─> 3 ─> 4 ─> 5 ─> 6 ─┬─> 6bis
+                            ├─> 7 ─> 8
+                            └─> 9 ─> 10 ─> 11 ─> 12
 ```
 
 ---
@@ -62,55 +63,56 @@ lavoro doppio. Ogni spostamento ha il suo motivo in [D14](00-decisioni-tecniche.
 ### FASE A — Fondamenta
 
 - [x] **Step 00 — [Decisioni tecniche](00-decisioni-tecniche.md)** · S · *Stack, provider, architettura*
-- [~] **Step 01 — [Impalcatura progetto](01-fondamenta.md)** · M · *15/21, 4 a metà, 2 rientrati* · *blocco 6*
-- [~] **Step 02 — [Modello dati e persistenza](02-modello-dati.md)** · M · *6/15, 6 a metà* · *blocchi 1, 3 e 6*
+- [~] **Step 01 — [Impalcatura progetto](01-fondamenta.md)** · M · *15/21, 4 a metà, 2 rientrati* · *blocco 7*
+- [~] **Step 02 — [Modello dati e persistenza](02-modello-dati.md)** · M · *6/15, 6 a metà* · *blocchi 1, 3 e 7*
 
 ### FASE B — Anagrafiche
 
-- [~] **Step 03 — [Company e flotta](03-company-flotta.md)** · L · *14/25, 7 a metà* · *blocco 6*
-- [~] **Step 04 — [Cruscotto del mezzo](04-cruscotto-mezzo.md)** · M · *1/13, 6 a metà* · *blocco 6*
+- [~] **Step 03 — [Company e flotta](03-company-flotta.md)** · L · *14/25, 7 a metà* · *blocco 7*
+- [~] **Step 04 — [Cruscotto del mezzo](04-cruscotto-mezzo.md)** · M · *1/13, 6 a metà* · *blocco 7*
 
 ### FASE C — Mappe e percorsi
 
-- [~] **Step 05 — [Mappa, ricerca luoghi, rubrica](05-mappa-geocoding.md)** · L · *9/20, 6 a metà* · *blocco 6*
+- [~] **Step 05 — [Mappa, ricerca luoghi, rubrica](05-mappa-geocoding.md)** · L · *9/20, 6 a metà* · *blocco 7*
 - [~] **Step 06 — [Pianificazione percorso singolo mezzo](06-pianificazione-percorso.md)** · L · *10/21, 9 a metà* · *blocco 3*
 
 ### FASE D — Intelligenza
 
-- [ ] **Step 07 — [Ottimizzazione multi-mezzo (VRP)](07-ottimizzazione-vrp.md)** · L · *0/23, 6 a metà* · *blocco 5*
-- [~] **Step 08 — [Costi, carburante e settings](08-costi-carburante.md)** · L · *8/27, 5 a metà* · *blocco 4*
+- [ ] **Step 07 — [Ottimizzazione multi-mezzo (VRP)](07-ottimizzazione-vrp.md)** · L · *0/23, 6 a metà* · *blocco 6*
+- [~] **Step 08 — [Costi, carburante e settings](08-costi-carburante.md)** · L · *8/27, 5 a metà* · *blocco 5*
 
 ### FASE E — Analisi e output
 
-- [~] **Step 09 — [Report e grafici](09-report-grafici.md)** · L · *7/18, 3 a metà* · *blocco 7*
-- [ ] **Step 10 — [Export e condivisione](10-export.md)** · M · *0/15* · *blocco 9*
+- [~] **Step 09 — [Report e grafici](09-report-grafici.md)** · L · *7/18, 3 a metà* · *blocco 8*
+- [ ] **Step 10 — [Export e condivisione](10-export.md)** · M · *0/15* · *blocco 10*
 
 ### FASE F — Distribuzione
 
-- [ ] **Step 11 — [Packaging Electron](11-electron.md)** · L · *0/17* · *blocco 10*
-- [ ] **Step 12 — [Cloud, multiutente e login](12-cloud-login.md)** · XL · *0/20* · *blocco 11*
+- [ ] **Step 11 — [Packaging Electron](11-electron.md)** · L · *0/17* · *blocco 11*
+- [ ] **Step 12 — [Cloud, multiutente e login](12-cloud-login.md)** · XL · *0/20* · *blocco 12*
 
 ### Trasversali
 
-- [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *0/12* · *blocco 11, dopo l'8*
+- [ ] **Step 13 — [Account, inviti e condivisione](13-account-e-condivisione.md)** · L · *0/12* · *blocco 12, dopo il 9*
 - [x] **Step 14 — [Libreria di componenti e identità visiva](14-libreria-componenti.md)** · L · *34/34* · **chiuso**
-- [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · *0/16, 1 a metà* · *blocco 8*
-- [ ] **Step 16 — [Tablet e schermi piccoli](16-tablet-e-mobile.md)** · L · *0/10* · *16A → blocco 2 · 16B → blocco 5 bis*
+- [ ] **Step 15 — [Area personale e comparatore](15-area-personale.md)** · L · *0/16, 1 a metà* · *blocco 9*
+- [~] **Step 16 — [Tablet e schermi piccoli](16-tablet-e-mobile.md)** · L · *8/10, 16A chiuso* · *16B → blocco 6 bis*
+- [ ] **Step 17 — [Manutenzioni, scadenze e incombenze](17-manutenzioni-scadenze.md)** · L · *0/22* · *17A → blocco 4 · 17B → blocco 8*
 
 ---
 
 ## Prossima cosa da fare
 
-**Blocco 2 — [Step 16A](16-tablet-e-mobile.md): il guscio responsive e le sue convenzioni.**
+**Blocco 3 — [Step 06](06-pianificazione-percorso.md): il dettaglio della tappa.**
 
-Non porta funzionalità, e si fa lo stesso adesso per una ragione sola: i blocchi 3, 4, 5 e 8
-costruiscono schermate nuove — il dialogo di dettaglio tappa, lo storico dei prezzi, il pannello di
-ripartizione, l'area personale — e oggi il progetto non ha convenzioni di impaginazione da far
-ereditare a nessuna di esse. Sono 24 utility responsive su 137 file e 14 griglie a colonne fisse.
-Ogni schermata costruita prima di queste convenzioni verrà costruita due volte.
+`stopRepo.update` non ha un solo chiamante in tutto il progetto, quindi **ogni tappa creata
+dall'interfaccia nasce con 0 kg, 0 m³ e nessuna tipologia richiesta, e resta così per sempre.** Un
+solo dialogo di dettaglio tappa chiude tre caselle dello Step 06 e rende sensato l'intero Step 07:
+finché i carichi non sono veri, i vincoli della ripartizione fra i mezzi non possono mai mordere, e
+un pannello costruito su quei dati si vedrebbe funzionare per poi essere rifatto.
 
-Il pianificatore **non** fa parte del blocco 2: lo riscrivono i blocchi 3 e 5, e la sua versione per
-schermo stretto (16B) viene dopo di loro.
+Il guscio responsive del blocco 2 è chiuso, quindi la schermata nuova nasce già con le convenzioni
+di impaginazione scritte in `CLAUDE.md` invece di inventarne di proprie.
 
 ---
 
@@ -120,20 +122,22 @@ Esiste una demo funzionante e collaudata: aziende, flotta con icone per tipologi
 del mezzo, pianificazione percorsi su mappa con ricerca indirizzi, calcolo costi e sezione
 report, su otto mesi di dati dimostrativi.
 
-| Misura | Valore, il 18 agosto 2026 |
+| Misura | Valore, il 18 agosto 2026, a fine blocco 2 |
 |---|---|
-| TypeScript in `src/` | 9.061 righe su 138 file |
+| TypeScript in `src/` | 9.287 righe su 141 file |
 | `npm run build` | verde |
-| `npx vitest run` | 54 test verdi (41 sugli schemi, 13 sul backup) |
-| `npm run lint` | esce con 0: 16 avvisi, zero errori |
-| `npm run format:check` | pulito |
+| `npx vitest run` | 108 test verdi su 4 file |
+| `npm run lint` | esce con 0: avvisi sì, errori nessuno |
+| `npm run format:check` | **rosso su 26 file, tutti di documentazione**: non lo è mai stato dal giorno in cui Prettier è entrato, e la casella che lo dava per pulito era sbagliata. Nessun file di `src/` è coinvolto |
 | Moduli di logica pura senza test | 662 righe, 29 funzioni esportate |
 | Violazioni H1 (`any`, `@ts-ignore`) | **0** |
 | Violazioni H2 (un componente per file) | **0** |
 | Violazioni H3 (350 righe) | **0** — il file più lungo è `entities/schemas.test.ts` con 268 |
 | Violazioni H4 (Dexie fuori da `src/db/`) | **1**: `src/app/data.ts`, con 17 dipendenti — era 3 |
-| Utility responsive | 24, su 13 file dei 137 |
-| Sbordo orizzontale a 375 px | 113 px; la mappa del pianificatore è larga 0 |
+| Violazioni H6 (soglie vecchie di Tailwind) | **0** |
+| Utility responsive | 94, su 37 file dei 141 — erano 24 su 13 |
+| Sbordo orizzontale a 375, 768 e 1024 px | **0** su tutte le pagine tranne il pianificatore, che è 16B |
+| Bersagli toccabili sotto i 44 px | **0** a 375 e a 768 px, fuori dal pianificatore |
 
 ### Cosa manca, in sintesi
 
@@ -143,9 +147,9 @@ report, su otto mesi di dati dimostrativi.
 | Ottimizzazione | `assignStopsToVehicles` esiste, con i vincoli implementati, e ha **zero chiamanti**. La funzione obiettivo minimizza metri, non euro |
 | Costi | Nessuno storico dei prezzi: i report rivalorizzano ogni viaggio passato al prezzo di oggi. Zero test sul calcolo costi |
 | Depositi | Modello completo, `depotRepo` con zero chiamanti in scrittura: le sedi nascono solo dal seed |
-| Schermi piccoli | A 375 px la pagina sborda di 113 px e la mappa scompare. A 768 px la mappa si riduce a 160 px |
+| Schermi piccoli | **Il guscio è a posto**: resta il pianificatore, dove a 375 px la mappa è ancora larga 0 px e a 768 px si riduce a 160. È lo Step 16B, blocco 6 bis |
 | Motorizzazioni | Mancano ibrido e ibrido plug-in. Il plug-in richiede il modello a due fonti di energia, non un valore in più nell'elenco |
-| Manutenzione | `MaintenanceRecord` è nella tabella delle entità di questo piano e non esiste nel codice |
+| Manutenzione | Niente registro, niente scadenze, niente incombenze: sul mezzo ci sono due sole date, senza storia e senza importo. `MaintenanceRecord` è nella tabella delle entità dal primo giorno e non esiste nel codice. È lo [Step 17](17-manutenzioni-scadenze.md), blocco 4 |
 | Uso personale | Nessuna area separata, nessun comparatore fra mezzi su uno stesso itinerario |
 | Export | Step 10 non iniziato: niente GPX, KML, CSV o PDF |
 
