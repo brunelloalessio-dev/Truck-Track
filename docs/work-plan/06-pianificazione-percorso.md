@@ -1,6 +1,6 @@
 # Step 06 — Pianificazione percorso per singolo mezzo
 
-> Stato: **[~] In corso — 10/21 fatti, 9 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
+> Stato: **[~] In corso — 10/22 fatti, 9 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3.
 
@@ -26,6 +26,11 @@ calcolato sul profilo del mezzo scelto.
 - [~] Dettaglio tappa: carico in kg e m³, tempo di servizio, finestra oraria, priorità, note.
   **`timeWindow` e `priority` non esistono nemmeno nel modello dati**: vanno aggiunti qui,
   insieme al dialogo, altrimenti li scopre lo Step 07 a lavoro iniziato
+- [ ] **Carico in bancali** sulla tappa: `Stop.demandPallets`, **opzionale**, nello stesso dialogo e
+      nella stessa migrazione degli altri due campi — [D24](00-decisioni-tecniche.md). Il campo
+      gemello `Vehicle.capacityPallets` sta nello [Step 03](03-company-flotta.md); il vincolo che li
+      confronta sta nello [Step 07](07-ottimizzazione-vrp.md), e si applica **solo quando entrambi i
+      lati hanno il dato**
 - [~] Campo "tipologia di mezzo richiesta" sulla singola tappa (usato nello Step 07)
 - [x] Selezione incrociata: evidenziare una tappa nell'elenco la evidenzia sulla mappa
 - [~] Eliminazione tappa con possibilità di annullare

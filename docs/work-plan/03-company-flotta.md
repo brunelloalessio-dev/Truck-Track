@@ -1,6 +1,6 @@
 # Step 03 — Company e gestione flotta
 
-> Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[~] In corso — 14/26 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5.
 
@@ -33,6 +33,10 @@ leggibile grazie alle icone per tipologia.
   - [~] Identità: nome, targa, marca, modello, anno, telaio, tipologia
   - [~] Tecnica: dimensioni, peso a vuoto, massa complessiva, assi, merci pericolose
   - [x] Capacità: portata in kg e volume in m³
+  - [ ] Capacità in **bancali** (`capacityPallets`), **opzionale** — [D24](00-decisioni-tecniche.md).
+        È il campo gemello di `Stop.demandPallets` dello [Step 06](06-pianificazione-percorso.md), e
+        i due si confrontano solo quando entrambi ci sono. Va con gli altri campi numerici brevi,
+        quindi resta nella griglia a due colonne che le _Regole grafiche_ ammettono per eccezione
   - [x] Consumi: km/l, tipo di carburante, capacità serbatoio
   - [x] Costi: costo extra al km, costo fisso per viaggio, costo orario autista
   - [~] Operatività: autista assegnato, sede base, stato, note

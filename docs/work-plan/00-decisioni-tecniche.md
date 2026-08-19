@@ -724,6 +724,319 @@ I due step restano nell'ordine attuale perché non c'è ragione di cambiarlo —
 l'ultimo blocco e dipende da decisioni non ancora prese — ma **non è più un vincolo**, ed è
 un'informazione che serve a chi un domani volesse spostarli.
 
+---
+
+## D24 — Il carico: i bancali si contano, il ritiro no
+
+Due decisioni del committente del 19 agosto 2026, prese insieme perché rispondono alla stessa
+domanda da due lati: **che cosa descrive il carico di una tappa, e come si verifica che ci stia.**
+
+### Una tappa è una consegna, non un ritiro
+
+**Scelta:** il modello resta a sole consegne. Non si aggiunge una natura alla tappa.
+
+**Perché:** le parole del committente sono «una tappa generalmente non è un ritiro, parte dal punto
+di ritiro, scarica in altri posti, ritorna al punto di partenza». È il giro classico: si carica
+tutto alla sede, si scarica lungo la strada, si rientra.
+
+**La conseguenza vale più della decisione, e va scritta dove serve.** Se il carico non fa che
+diminuire, il picco è alla partenza ed è **la somma delle consegne** — cioè esattamente ciò che
+`assignStopsToVehicles` verifica oggi come somma cumulativa. Quel controllo **non è
+un'approssimazione in attesa di essere corretta: è corretto**, e va commentato nel codice, perché
+è precisamente il genere di riga che un lettore futuro «aggiusta» credendo di aver trovato un
+difetto. Il blocco 6 eredita una cosa in meno, non una in più.
+
+La domanda corrispondente in [rischi-e-note.md](rischi-e-note.md) si chiude con questa risposta
+invece di restare aperta per sempre.
+
+**Il limite dichiarato:** «generalmente» non è «mai». Se un giorno comparisse un ritiro, il vincolo
+di capacità cambierebbe natura — non più la somma finale ma il massimo lungo la sequenza — e
+sarebbe un cambiamento **dichiarato**, non una svista. È una posizione migliore di quella di ieri,
+dove il modello assumeva la stessa cosa senza che nessuno l'avesse decisa.
+
+### I bancali sono una terza dimensione, e sono opzionali
+
+**Scelta:** `Stop` prende `demandPallets` e `Vehicle` prende `capacityPallets`, **entrambi
+opzionali**. Il vincolo di fattibilità si applica **solo quando entrambi i lati hanno il dato**.
+
+**Perché una dimensione e non una conversione:** un bancale occupa un posto a pavimento qualunque
+cosa pesi. È per questo che un semirimorchio si conta prima in posti e poi in chilogrammi, e un
+mezzo può saturare i bancali con metà del peso disponibile. Ricavarli dal volume darebbe un numero
+plausibile e sbagliato.
+
+**Perché opzionali, ed è la parte che detta la forma:** le parole sono «si potrebbe essere a
+bancali, come anche no, vanno gestiti». Non tutte le tappe si contano così. Un vincolo che
+scattasse su un valore predefinito a zero renderebbe infattibile ogni tappa; uno che assumesse
+capacità infinita quando il dato manca non direbbe niente a nessuno. Da qui la regola dei due lati.
+
+**Il caso di una tappa che dichiara i bancali e di un mezzo che non li dichiara** — deciso dal
+committente il 19 agosto 2026: **si assegna, e si segnala il dato mancante.**
+
+Non è nessuna delle due strade che sembravano le sole. Rifiutare l'assegnazione sarebbe stato
+coerente con ciò che `assignStopsToVehicles` fa già per la tipologia richiesta, ma avrebbe un effetto
+sproporzionato: in una flotta dove nessuno ha ancora compilato la capacità in bancali, basterebbe una
+tappa che li dichiara per rendere **metà flotta inutilizzabile di colpo**, e per una ragione che
+all'utente non somiglia a un vincolo di carico. Assegnare in silenzio è peggio ancora: lascerebbe
+credere che una verifica sia avvenuta quando non è avvenuta, che è il modo in cui questa applicazione
+non deve sbagliare.
+
+**La conseguenza sul modello del risultato, da tenere presente quando si scrive il blocco 6:**
+`AssignmentResult` oggi ha due canali, le assegnazioni e le tappe non assegnabili con la loro
+motivazione. Ne serve **un terzo** — le assegnazioni fatte con una verifica che non si è potuta
+eseguire. Non è un dettaglio di interfaccia: se il terzo canale non esiste nel tipo, la segnalazione
+non ha dove passare e finirà per non essere mostrata.
+
+**Un conteggio di pezzi non viola S1:** la regola delle unità di base riguarda le grandezze
+fisiche, e un bancale è un'unità di conteggio, non una misura convertibile.
+
+### Un rimorchio non è un mezzo a sé
+
+**Scelta:** motrice e rimorchio restano **un veicolo solo** nel modello.
+
+**Perché:** i rimorchi nella flotta esistono, ma il committente li considera un mezzo unico. Non si
+staccano per essere agganciati altrove nella pratica corrente, e trattarli come unità separate
+significherebbe una tabella, una relazione di aggancio con validità nel tempo, e un registro di
+manutenzione doppio — per descrivere una cosa che chi lavora considera una.
+
+**Il limite dichiarato:** se un rimorchio ha una revisione propria, quella scadenza vive sul mezzo
+combinato. Va scritto, perché è l'unico punto in cui la semplificazione si vede.
+
+---
+
+## D25 — Una scadenza non è sempre del mezzo, e il criterio che decide quali entrano
+
+**Scelta:** `MaintenanceSchedule` e `MaintenanceRecord` non sono legate al solo mezzo. Prendono un
+**intestatario** di tre specie — mezzo, persona, azienda — e nasce una **rubrica minima degli
+autisti**. Decisione del committente, 19 agosto 2026.
+
+### Il criterio, che vale più dell'elenco
+
+Il committente non ha dato una lista di scadenze: ha dato la regola che le seleziona.
+
+> **Entra nel registro ciò che condiziona la possibilità di usare o far circolare il mezzo.**
+
+Le sue parole: «rimaniamo a quelle legate ai mezzi da trasporto e alla loro possibilità di
+utilizzo, non a cose esterne; va benissimo delle persone, ma dell'azienda niente, salvo
+documentazioni sempre legate alla circolazione».
+
+Il criterio decide da solo i casi futuri, ed è per questo che si scrive al posto dell'elenco. La
+revisione del camion entra perché senza di essa il mezzo non circola. La patente e la CQC
+dell'autista entrano per la stessa ragione, applicata alla persona. Un contratto di fornitura non
+entra. Un corso di formazione non entra, a meno che sia quello che tiene viva la CQC.
+
+**È anche la risposta alla nota finale dello [Step 17](17-manutenzioni-scadenze.md)**, che
+temeva che lo step diventasse un gestionale di contabilità. Il criterio è il confine: non «tutte le
+spese e tutte le date», ma «ciò senza cui il mezzo si ferma».
+
+### Perché l'intestatario polimorfo qui è corretto, mentre in D23 era sbagliato
+
+La domanda è legittima e va chiusa subito, o fra sei mesi sembrerà un'incoerenza.
+[D23](00-decisioni-tecniche.md) ha **cancellato** il proprietario polimorfo dei mezzi. Qui se ne
+introduce uno sulle scadenze. Non è la stessa cosa, e il motivo non è di comodo.
+
+D23 rifiuta il polimorfismo perché azienda e garage personale hanno **esattamente la stessa
+struttura**: possiedono mezzi, manutenzioni, scadenze e costi allo stesso modo. Dove una struttura
+sola descrive entrambi i casi, due specie sono una complicazione che non descrive niente — «una
+cosa unica, alla fine hanno la stessa logica».
+
+Mezzo, persona e azienda **non** hanno la stessa struttura. Un mezzo ha una targa, un odometro e
+una tipologia; una persona ha una patente e una CQC; l'azienda non ha né l'uno né l'altro. Non
+esiste «una cosa unica» che le descriva senza inventare campi vuoti su due terzi delle righe. Qui
+il polimorfismo non è una ricaduta: è lo strumento che il dominio richiede.
+
+**La regola generale che se ne ricava**, e che vale per le prossime volte: si unifica quando le
+specie hanno la stessa forma, si distingue quando non ce l'hanno. La domanda da porsi non è «sono
+concettualmente simili», è «i loro campi sono gli stessi».
+
+### La rubrica degli autisti
+
+Oggi l'autista è `Vehicle.driverName`, una stringa libera. Con le scadenze delle persone quella
+stringa non regge: se la stessa persona guida tre mezzi, la sua patente comparirebbe tre volte con
+tre date da tenere allineate a mano — che è il difetto che [D23](00-decisioni-tecniche.md) ha
+appena finito di togliere sui due campi di scadenza del mezzo, nella sua forma peggiore.
+
+Nasce quindi `Driver`, **minimo**: appartiene a una `Company` come tutto il resto, e porta nome,
+contatti e nient'altro che non serva. `Vehicle.driverName` diventa un riferimento. La conversione
+va scritta nella migrazione e non lasciata indovinare: **i nomi uguali diventano la stessa persona,
+i nomi vuoti non generano nulla.**
+
+**Non diventa una gestione del personale.** Turni, ore, buste paga e assenze stanno fuori, per lo
+stesso criterio della sezione precedente: non condizionano la circolazione del mezzo.
+
+### I dati personali restano nel backup, e il backup lo dice
+
+Patente, CQC, carta tachigrafica e visita medica sono dati personali, e `backupDataSchema` esporta
+ogni tabella **in chiaro** in un file che l'utente scarica e si scambia. La domanda nasce insieme a
+questa decisione, e il committente l'ha chiusa il 19 agosto 2026: **ci vanno, con un avviso chiaro.**
+
+**Perché dentro.** Un backup che omette una tabella smette di essere una copia fedele: al ripristino
+le scadenze delle persone sparirebbero **in silenzio**, e una perdita silenziosa è peggio del rischio
+che si voleva evitare. Il backup è l'unica rete di sicurezza dichiarata contro
+[R03](rischi-e-note.md): bucarla per prudenza è un pessimo scambio.
+
+**Perché con un avviso, e non senza.** La cifratura con una password scelta all'esportazione è stata
+valutata e scartata: proteggerebbe davvero, ma introduce un modo nuovo di perdere tutto — password
+dimenticata, backup inutilizzabile — su uno strumento che esiste per non perdere i dati. L'avviso
+costa una riga e non aggiunge modi di fallire.
+
+**Che cosa significa in concreto:** la schermata di esportazione dice che il file contiene dati
+personali degli autisti e va trattato come un documento riservato. Non un testo generico da leggere
+una volta e dimenticare: sta accanto al pulsante, dove la decisione si prende.
+
+**Il limite dichiarato**, perché fra un anno non sembri una svista: questa scelta vale finché
+l'archivio è locale e il file lo maneggia chi possiede i dati. Il giorno in cui i dati vanno su un
+server condiviso fra persone diverse — [Step 12](12-cloud-login.md) e
+[Step 13](13-account-e-condivisione.md) — la domanda si riapre, e si riapre con obblighi che oggi non
+ci sono.
+
+---
+
+## D26 — Non si cancella ciò che lo storico cita: si archivia
+
+**Scelta:** mezzi, sedi e luoghi non si cancellano più quando qualcosa li cita. Si **archiviano**,
+con un meccanismo unico: **`archivedAt: IsoDate | null`** su `Vehicle`, `Depot` e `Place`.
+Decisione del committente, 19 agosto 2026.
+
+**Il difetto che chiude, e che era peggio di come sembrava.** `vehicleRepo.remove` è una `delete`
+secca. In `summarizeTrip`, il ramo `if (!vehicle) return emptyCost()` non azzera soltanto gli euro:
+distanza e durata del riepilogo vengono lette dal costo, e `emptyCost()` è zero su ogni campo.
+Vendere un camion — un'operazione ordinaria — **riscrive mesi di consuntivo all'indietro**, e la
+conferma dichiara il contrario di quello che accade. È il modo peggiore di sbagliare per
+un'applicazione il cui scopo è dire quanto è costato: i numeri cambiano da soli, nessuno lo
+segnala, e chi se ne accorge settimane dopo smette di fidarsi anche di quelli giusti.
+
+**Sulle sedi è ancora peggio**, e nessun documento se n'era accorto: un `Depot` cancellato lascia
+il viaggio con un `depotId` che non esiste, quindi **senza punto di partenza e non più
+pianificabile**. Il mezzo almeno si riassegna.
+
+**Perché un campo nuovo e non `VehicleStatus`.** `Vehicle.status` ha già `inactive`, ma vuol dire
+«fermo» — un mezzo che tornerà. Archiviato vuol dire «non fa più parte della flotta». Sono due
+stati diversi e servono entrambi: un mezzo fermo per manutenzione non deve sparire dalla flotta, e
+uno venduto non deve comparire fra quelli che si possono assegnare. Riusare `inactive` per
+entrambi li renderebbe indistinguibili proprio dove la distinzione serve.
+
+**Perché lo stesso meccanismo su tutte e tre**, invece del campo di stato dove c'è e qualcos'altro
+dove manca: `Depot` e `Place` non hanno alcuno stato, e inventarne uno diverso per ciascuno
+significherebbe tre regole da ricordare in ogni query. Una data nullable dice due cose in un campo
+solo — se è archiviato e da quando — e si legge allo stesso modo ovunque.
+
+**La cancellazione fisica resta**, ma solo dove non rompe niente: a zero dipendenti. Il conteggio
+costa poco, perché gli indici per farlo esistono già.
+
+**Che cosa non è.** Non è una lapide per la sincronizzazione, e non va scambiata per tale: quelle
+servono da una seconda copia dei dati in poi, hanno un costo permanente e la loro forma giusta è
+un'altra — una sola tabella delle cancellazioni, non un campo su ogni entità. Qui l'archiviazione
+si fa per un motivo di dominio, che vale identico anche se il progetto resta locale per sempre: la
+storia dei costi ha bisogno che un mezzo venduto resti citabile.
+
+---
+
+## D27 — Il futuro del database resta aperto, e questo è ciò che si fa intanto
+
+Il committente ha posto la domanda così: «non ho ancora considerato come gestire la cosa database;
+per ora è partita come una cosa che tengo in locale, ma in futuro potrebbe essere sia un db locale
+che su cloud; non so come andrà a finire questo progetto». E ha aggiunto una proposta: «forse
+passare da subito ad Electron potrebbe aiutare, creando un db dentro ad Electron, e poi in caso
+passando a connetterlo in modo remoto».
+
+**Questa decisione non sceglie la destinazione.** Sceglie che cosa si fa oggi perché nessuna
+destinazione venga chiusa per inerzia, e dichiara che cosa invece si rimanda.
+
+### I tre vincoli che il committente ha posto, e che comandano tutto il resto
+
+1. **Il browser conta.** Aprire da un URL senza installare nulla è un valore da conservare.
+2. **Quante persone useranno gli stessi dati non si sa ancora.** Restano aperte tutte le
+   destinazioni: un dispositivo solo; più dispositivi di una persona; un servizio condiviso fra
+   persone; local-first con una copia sul server.
+3. **I costi ricorrenti restano a zero.** Oggi il progetto non ne ha, ed è una proprietà che vale.
+
+### La proposta Electron contiene tre decisioni, e conviene separarle
+
+Sono indipendenti, e legarle significa deciderne tre quando se ne voleva decidere una: **dove gira
+il programma**, **che cosa conserva i dati**, **se esiste una copia remota**. Due verifiche
+sciolgono il nodo:
+
+- **Electron incorpora Chromium, quindi IndexedDB e Dexie ci girano identici.** Un guscio desktop
+  non obbliga a cambiare lo strato dati: si otterrebbero file system, backup su cartella e notifiche
+  di sistema senza toccare una riga di `src/db/`.
+- **Una copia remota non ha alcuna dipendenza dal guscio.** È un endpoint e un registro di modifiche.
+
+L'unica vera saldatura è **SQLite nativo nel processo principale**, che richiede Node e quindi il
+desktop. È esattamente il ramo che il primo vincolo ha già escluso: renderebbe l'applicazione
+eseguibile solo da installata, o costringerebbe a mantenere due motori di persistenza con una
+persona sola.
+
+**Scelta: non si anticipa Electron, e SQLite nativo è fuori portata finché vale il primo vincolo.**
+Lo [Step 11](11-electron.md) resta dov'è. La forma ridotta — guscio Electron con IndexedDB invariato
+— è innocua ma compra poco: le sue tre funzioni utili sono già caselle dello Step 11, e soprattutto
+**non chiude [R03](rischi-e-note.md) per chi apre dal browser**, cioè per la platea che il primo
+vincolo esiste per proteggere.
+
+**La domanda secca che scioglierà la sospensione, quando il committente vorrà rispondere:**
+_chi installa il programma e chi lo apre da un link devono vedere gli stessi dati?_ Se sì, serve una
+copia remota, il locale diventa una cache, e SQLite locale perde quasi tutto il suo argomento. Se
+no, sono due prodotti con due archivi che non si parlano. Finché la risposta è «non lo so», si fa il
+blocco 2 bis e nient'altro.
+
+**L'unica porta verso SQL vero che non chiude il browser** è SQLite compilato in WebAssembly su
+OPFS, dentro un worker: lo stesso codice girerebbe nel browser e dentro Electron. Non è fatto, non è
+valutato sul serio, e porta con sé almeno tre riserve — OPFS accessibile in scrittura sincrona solo
+da worker, la reattività da ricostruire perché `useLiveQuery` è di Dexie, e un guadagno riportato
+attorno al doppio e non di un ordine di grandezza. Si cita perché è la direzione da guardare, non
+perché sia una raccomandazione.
+
+### Che cosa il browser garantisce davvero
+
+Verificato il 19 agosto 2026 sulle fonti primarie. **Nessuna di queste è una garanzia contrattuale,
+e le politiche cambiano: questa sezione va riletta prima di ogni distribuzione.**
+
+- **`navigator.storage.persist()` è una richiesta, non una garanzia.** Se concessa, il browser
+  smette di considerare l'origine sfrattabile sotto pressione di spazio. La concessione non dipende
+  da noi: Chrome ed Edge decidono in silenzio con euristiche non documentate come contratto e più
+  strette di quanto la divulgazione lasci credere; Firefox apre un pannello, quindi la chiamata va
+  fatta dentro un gesto dell'utente; Safari decide in silenzio. **`false` è il caso normale da
+  progettare**, non l'errore da segnalare — e l'esito va comunque mostrato.
+- **Lo sfratto prende tutto.** La politica è least-recently-used e la granularità è l'origine
+  intera: non si perde una tabella, si perde il database, insieme a `localStorage` e a tutto il
+  resto. È il motivo per cui una sentinella scritta accanto ai dati non serve a rilevare la perdita.
+- **Su Safari il rischio ha una scadenza di sette giorni.** WebKit cancella lo storage
+  script-writable dopo sette giorni **d'uso di Safari** senza interazione con il sito, dove
+  interazione è un click, un tap o una digitazione — lo scroll non conta. Ne discendono due
+  conseguenze operative: **su iPhone e iPad l'installazione alla schermata Home non è un vezzo, è la
+  condizione per tenere i dati**, perché le applicazioni della Home sono esplicitamente esentate; e
+  poiché la Home app ha un **archivio separato** da Safari, va installata **prima** di inserire dati
+  veri, perché non se li porta dietro.
+- **OPFS non compra durabilità.** Stessa quota, stesse regole di sfratto, stesso perimetro dei sette
+  giorni. Cambia il modo di accedere ai dati, non la loro tenuta.
+- **`storage.estimate()` si legge come un ordine di grandezza, non come una misura.** I valori sono
+  deliberatamente imprecisi — padding sulle risposte opache, compressione, record tombstone — e la
+  quota è calcolata sulla dimensione del disco, non sullo spazio libero. Serve a mostrare quanto si
+  occupa e ad accorgersi di essere vicini al limite; la difesa vera contro il riempimento è
+  intercettare `QuotaExceededError` dove si scrive.
+
+### Il backup automatico su cartella non si mette a piano, ed è una rinuncia motivata
+
+Era la risposta più promettente alla domanda «come tengo i dati al sicuro senza Electron», e **non
+regge alla verifica**. La File System Access API — `showDirectoryPicker()` e sorelle — esiste **solo
+su Chrome ed Edge desktop**: non su Firefox, che l'ha classificata come dannosa e non intende
+implementarla; non su Safari, su nessuna piattaforma; non su Chrome per Android né su Safari iOS.
+Copre circa un utente su quattro.
+
+E anche dove c'è, la promessa va ridimensionata: l'handle della cartella si conserva davvero in
+IndexedDB e si rilegge in una sessione successiva, ma **il permesso è un'altra cosa**. Va richiesto
+con `requestPermission()`, che pretende un'attivazione da parte dell'utente. Nel caso migliore il
+backup su cartella è **a un click per sessione, su due browser desktop** — non un processo che gira
+da solo, e non una base su cui poggiare i dati di un'azienda.
+
+**Quello che si fa invece** è il [blocco 2 bis](02-modello-dati.md): il backup resta
+un'esportazione esplicita, disponibile ovunque, di cui si registra la data e si mostra
+l'invecchiamento. È l'unica difesa che funziona su tutte le piattaforme e l'unica che non dipende da
+un permesso che il browser può negare o revocare.
+
+---
+
+## Changelog delle decisioni
+
 | Data       | Decisione    | Modifica                                                                                                                                                                   |
 | ---------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                           |
@@ -747,3 +1060,10 @@ un'informazione che serve a chi un domani volesse spostarli.
 | 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                |
 | 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato |
 | 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                     |
+| 2026-08-19 | D24          | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                             |
+| 2026-08-19 | D24, Step 07 | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                       |
+| 2026-08-19 | D25          | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»      |
+| 2026-08-19 | D25, D23     | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                 |
+| 2026-08-19 | D26          | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                   |
+| 2026-08-19 | D24          | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                     |
+| 2026-08-19 | D25          | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                            |

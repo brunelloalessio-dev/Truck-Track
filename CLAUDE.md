@@ -167,9 +167,14 @@ Un'animazione si giustifica **solo quando comunica un cambiamento**: qualcosa ch
 carica, un valore che sale. Un'animazione decorativa in uno strumento usato otto ore al giorno è
 rumore che si paga tutti i giorni.
 
-- Durate fra 150 e 250 ms. Oltre, si nota di essere in attesa.
+- Durate fra 150 e 250 ms. Oltre, si nota di essere in attesa. **Vale anche per i grafici**, che
+  hanno una durata propria e un valore predefinito della libreria: va impostata, non ereditata.
 - `transition-colors` per gli stati al passaggio del mouse, `.animate-in` per ciò che entra in scena.
 - Niente animazioni al caricamento di dati che erano già a schermo.
+- **`prefers-reduced-motion` si rispetta.** Chi lo ha chiesto al sistema operativo lo ha chiesto sul
+  serio: sotto quella preferenza il movimento si riduce a una comparsa senza spostamento, e le
+  animazioni dei grafici si spengono. Non è una gentilezza, per alcune persone è la differenza fra
+  usare lo strumento e stare male.
 - **Su un componente Radix che compare e scompare, l'animazione va agganciata allo stato aperto**
   (`data-[state=open]:animate-in`), mai applicata sempre. Radix aspetta la fine dell'animazione
   prima di smontare l'elemento: un'animazione con `fill-mode: both` che resta attiva anche da

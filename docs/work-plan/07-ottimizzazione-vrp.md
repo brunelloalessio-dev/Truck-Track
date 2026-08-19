@@ -1,6 +1,6 @@
 # Step 07 — Ottimizzazione multi-mezzo (VRP)
 
-> Stato: **[ ] Da fare — 0/23, 6 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
+> Stato: **[ ] Da fare — 0/25, 6 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6.
 
@@ -34,6 +34,14 @@ soluzione esatta in tempi utili oltre poche decine di tappe: si usa un'euristica
 - [~] Miglioramento intra-percorso: 2-opt e Or-opt
 - [ ] Miglioramento inter-percorso: relocate e swap tra mezzi diversi
 - [~] Vincoli rigidi: capacità in kg, capacità in m³, tipologia di mezzo richiesta dalla tappa
+- [ ] **Vincolo dei bancali, condizionale** — [D24](00-decisioni-tecniche.md): si applica solo
+      quando la tappa dichiara `demandPallets` **e** il mezzo dichiara `capacityPallets`
+- [ ] **Il terzo canale di `AssignmentResult`.** Quando la tappa dichiara i bancali e il mezzo no,
+      la decisione del committente è **assegnare e segnalare il dato mancante**
+      ([D24](00-decisioni-tecniche.md)). Oggi il tipo ha due canali — assegnazioni e tappe non
+      assegnabili con la motivazione — e ne serve un terzo: le assegnazioni fatte con una verifica
+      che non si è potuta eseguire. **Va aggiunto al tipo, non all'interfaccia:** se non esiste lì,
+      la segnalazione non ha dove passare e finirà per non essere mostrata
 - [ ] Vincoli morbidi con penalità: finestre orarie, durata massima del turno
 - [~] Gestione delle tappe non assegnabili, con motivazione esplicita all'utente
 - [ ] Segnalazione dello stato di avanzamento e possibilità di interrompere il calcolo
@@ -58,6 +66,20 @@ soluzione esatta in tempi utili oltre poche decine di tappe: si usa un'euristica
 Con 20 consegne e 4 mezzi eterogenei, l'ottimizzazione produce una ripartizione sensata in
 meno di cinque secondi, rispetta tutti i vincoli di capacità e tipologia, e il costo totale
 è inferiore a quello di un'assegnazione manuale ragionevole.
+
+## Una cosa che sembra un difetto e non lo è
+
+**Il controllo di capacità come somma cumulativa è corretto, e va commentato nel codice.**
+`assignStopsToVehicles` verifica `loadKg[mezzo] + stop.demandKg > vehicle.capacityKg`, cioè somma i
+carichi assegnati senza guardare dove sono le tappe. È giusto **perché in questo dominio una tappa è
+sempre una consegna**: si carica tutto alla sede, si scarica lungo la strada, si rientra, quindi il
+carico non fa che diminuire e il picco è alla partenza. La decisione e le parole del committente
+stanno in [D24](00-decisioni-tecniche.md).
+
+Va scritto lì dove sta il codice, perché è precisamente il genere di riga che un lettore futuro
+«aggiusta» credendo di aver trovato un difetto: con i ritiri il vincolo cambierebbe natura — non più
+la somma finale ma il massimo lungo la sequenza — e chi lo riscrivesse così, oggi, aggiungerebbe
+complessità per un caso che non esiste.
 
 ## Rilievi della verifica del 18 agosto 2026
 

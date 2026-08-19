@@ -1,6 +1,6 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 6/15 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 6/25 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1, 3 e 7.
 
@@ -46,6 +46,78 @@ permetterà di passare da IndexedDB a un server senza toccare l'interfaccia.
 - [x] Export completo del database in JSON, con versione dello schema
 - [~] Import con validazione Zod, anteprima delle differenze e conferma prima di sovrascrivere
 - [x] Funzione di ripristino ai dati dimostrativi
+
+### Tenuta dei dati · blocco 2 bis
+
+Questa sezione è il **blocco 2 bis**, e viene prima del dettaglio tappa. Non porta funzionalità: porta
+la fiducia necessaria per mettere dati veri nell'applicazione, e senza quella i blocchi successivi si
+collaudano per sempre sui dati del seed. È lo stesso argomento del blocco 2, applicato all'archivio
+invece che all'impaginazione. Il motivo per esteso, e perché **non** serve anticipare Electron, sta in
+[D27](00-decisioni-tecniche.md).
+
+Il rischio a monte è [R03](rischi-e-note.md), a priorità alta, la cui mitigazione dichiarata — un
+«promemoria periodico di backup» — non è mai esistita come casella.
+
+- [ ] **Chiedere al browser di conservare l'archivio** con `navigator.storage.persist()`, e mostrarne
+      l'esito reale con `persisted()`. Oggi non compare da nessuna parte in `src/`, quindi l'archivio
+      è dichiarato «best effort» e il browser può sfrattarlo da solo, senza che l'utente sbagli nulla
+- [ ] **Il seed non deve più mascherare una perdita.** `ensureSeeded()` semina i dati dimostrativi
+      quando `companies.count()` vale zero: un archivio sfrattato e un primo avvio sono quindi
+      **indistinguibili**, e chi riapre dopo due settimane trova due aziende inventate al posto delle
+      proprie. Il primo avvio diventa una scelta esplicita — parti vuoto, carica i dati dimostrativi,
+      importa un backup — che è anche l'unica forma a prova di sfratto: qualunque sentinella scritta
+      altrove verrebbe sfrattata insieme all'archivio
+- [ ] **Data dell'ultimo backup riuscito**, con avviso non modale quando invecchia oltre una soglia.
+      L'avviso usa `--warn`, che è uno stato, quindi rispetta S4
+- [ ] **Spazio occupato e spazio disponibile** con `navigator.storage.estimate()`, accanto agli altri
+      numeri di infrastruttura già presenti nelle impostazioni
+- [ ] **Un avvio che fallisce non lascia la pagina bianca.** `bootstrap()` attende tre operazioni sul
+      database prima di montare React e non ha `try/catch`: se l'apertura fallisce o resta bloccata —
+      navigazione privata, quota esaurita, una seconda scheda che tiene aperta la versione precedente
+      durante un aggiornamento di schema — non viene renderizzato nulla. L'`errorElement` dello
+      [Step 01](01-fondamenta.md) **non** copre questo caso, perché il router non arriva a montarsi.
+      Vanno gestiti anche gli eventi Dexie `blocked` e `versionchange`
+- [ ] **La chiave del servizio di routing esce da `Settings`, e quindi dal backup.** `settings` è in
+      `BACKUP_TABLES`, quindi il file JSON che l'utente scarica e passa a un collega contiene
+      `orsApiKey` in chiaro. Va in un modulo dedicato, fuori dalle tabelle Dexie, così è escluso dal
+      backup **per costruzione** e non per una lista da ricordare. In esportazione e importazione si
+      avvisa che la chiave non è nel file e va reinserita: è la scelta giusta e va detta, non lasciata
+      scoprire
+
+### Ciò che deve entrare nella prima `version(2)` · blocco 4
+
+Il [blocco 4](17-manutenzioni-scadenze.md) apre la **prima migrazione dello schema della storia del
+progetto**. Due cose costano poco dentro una migrazione già in corso e molto in una dedicata, quindi
+o viaggiano con lei o non si fanno adesso.
+
+**Che cosa NON entra, e perché va detto:** `updatedAt` su tutte le entità e la separazione di
+`Settings` sono stati valutati per questa migrazione e **spostati**. Il primo non ha alcun
+consumatore finché i dati vivono in un posto solo, e quando servirà si azzererà a _adesso_ senza
+perdere nulla di importante; la seconda risolve un difetto che morde nel **blocco 5**, dove due
+aziende smettono di condividere un solo prezzo del gasolio, ed è lì che va. Registrarlo serve a non
+riproporli a ogni revisione.
+
+- [ ] **La catena di innalzamento del file di backup, prima della validazione.**
+      `backupDataSchema` è uno `z.object` con le tabelle come chiavi **obbligatorie**: nel momento in
+      cui le due tabelle della manutenzione vi entrano, ogni file esportato prima di quel giorno
+      fallisce `safeParse` e l'applicazione risponde «il file non è un backup valido». Non è una
+      previsione, è la conseguenza meccanica di una casella già scritta. Servono funzioni pure
+      `v1→v2` applicate all'oggetto JSON **prima** di validarlo — non un motore di migrazione — e i
+      valori predefiniti vanno scritti in un modulo unico condiviso con l'`upgrade()` di Dexie, o la
+      riga migrata dal database e quella migrata dal file divergono al primo campo
+- [ ] **Un backup campione per versione di schema**, tenuto nel repository come dato di prova. È ciò
+      che rende verificabile la casella «test di migrazione» qui sotto, che oggi non ha nulla su cui
+      girare
+- [ ] **`companyId` su `Stop` e `VehicleRoute`**, indicizzato, riempito nell'`upgrade` risalendo dal
+      viaggio e scritto dai repository in creazione, mai dai chiamanti. Sono le uniche due entità che
+      non lo portano, e l'appartenenza si deduce solo passando da `Trip`: è il motivo per cui
+      `useCompanyRoutes` e `useCompanyStops` leggono **le tabelle intere di tutte le aziende** e
+      filtrano in JavaScript — su `routes` ogni riga trascina la geometria del percorso. Paga per
+      intero anche se il progetto resta locale per sempre, ed è la ragione per cui entra qui e non
+      fra le cose rimandate. L'invariante che rende sicura la denormalizzazione va scritta:
+      **un viaggio non cambia mai azienda**
+- [ ] **`archivedAt` su `Vehicle`, `Depot` e `Place`** — [D26](00-decisioni-tecniche.md): un
+      meccanismo unico invece di tre soluzioni inventate una per entità
 
 ### Test
 

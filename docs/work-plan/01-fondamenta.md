@@ -1,6 +1,6 @@
 # Step 01 — Impalcatura del progetto
 
-> Stato: **[~] In corso — 15/21 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
+> Stato: **[~] In corso — 15/26 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1 e 7.
 
@@ -59,6 +59,31 @@ come `[ ]` teneva il contatore permanentemente sotto il totale per un lavoro che
   installata e non esiste un ambiente DOM: oggi un test di componente è fisicamente impossibile
 - [x] `.gitignore`, `README.md`, `.env.example`
 - [x] Primo commit e collegamento al repository remoto
+- [ ] **Un cancello unico: `npm run verify`**, che incatena tipi, linter, formattatore e test in un
+      comando solo. Oggi la verifica è quattro comandi che si ricordano a memoria, e
+      `docs/regole-codice.md` lo dà già per regola attiva senza che lo script esista
+- [ ] **`vitest` non deve raccogliere i file fuori da `src/`.** Per tutto il blocco 2 la tabella di
+      stato ha riportato «108 test su 4 file»: erano i 54 di sempre contati due volte, perché un
+      worktree Git sotto `.claude/worktrees/` ne conteneva una copia e nessun `exclude` la escludeva.
+      Il numero sbagliato è stato creduto per un blocco intero. Serve un `exclude` esplicito, o il
+      difetto si ripresenta al prossimo worktree
+
+### Accessibilità · blocco 2 bis
+
+Tre voci che ogni schermata nuova eredita gratis se stanno qui, e che vanno recuperate una per una se
+arrivano dopo. Per questo precedono il blocco 4, che è fatto quasi per intero di pastiglie di stato e
+introduce una rotta con i filtri scritti nell'indirizzo.
+
+- [ ] **I token di stato raggiungono il contrasto minimo nel contesto in cui vengono usati.** Non
+      basta che il token sia definito: va misurato il rapporto sul fondo su cui finisce davvero, in
+      entrambi i temi. È il presupposto di [D12](00-decisioni-tecniche.md): se il colore è l'unico
+      canale che comunica lo stato, quel canale deve essere leggibile
+- [ ] **`prefers-reduced-motion` rispettato**, e durate dei grafici dentro la scala delle _Regole
+      grafiche_. Chi ha chiesto al sistema operativo di ridurre il movimento lo ha chiesto sul serio,
+      e oggi l'applicazione non glielo domanda
+- [ ] **Salto al contenuto, e gestione del focus al cambio di pagina.** Con una barra laterale
+      sempre presente, chi naviga da tastiera la riattraversa a ogni pagina. E un cambio di rotta che
+      non sposta il focus lascia chi usa un lettore di schermo sulla pagina precedente
 
 ## Definizione di completato
 
