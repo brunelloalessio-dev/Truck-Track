@@ -4,6 +4,7 @@ import { Button, Dialog, Field, Input, Select, Switch } from '@/components/ui'
 import { useDepots, useVehicles } from '@/app/data'
 import { tripRepo } from '@/db/repositories'
 import { vehicleType } from '@/entities/vehicleTypes'
+import { parseClock } from '@/lib/format'
 
 export interface TripFormDialogProps {
   open: boolean
@@ -21,6 +22,9 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
   const [depotId, setDepotId] = useState('')
   const [vehicleId, setVehicleId] = useState('')
   const [returnToDepot, setReturnToDepot] = useState(true)
+  // "HH:MM" o vuota: `parseClock` la converte in minuti dalla mezzanotte solo al salvataggio, con
+  // la stessa distinzione fra «vuoto» e «non valido» che già usa `Stop.timeWindow`.
+  const [startTime, setStartTime] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   // Il dialogo resta montato anche da chiuso: senza questo l'errore del tentativo precedente
@@ -71,6 +75,10 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
 
     try {
       setError(null)
+      // Un campo vuoto resta `undefined`: un viaggio senza orario dichiarato non ne finge uno. Un
+      // testo non riconosciuto da `parseClock` (non dovrebbe capitare da un `<input type="time">`,
+      // ma non si assume) si comporta allo stesso modo, invece di bloccare la creazione del viaggio.
+      const startTimeMinutes = parseClock(startTime) ?? undefined
       const trip = await tripRepo.create({
         companyId,
         name: name.trim() || 'Nuovo viaggio',
@@ -79,6 +87,7 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
         depotId,
         vehicleIds: vehicleId ? [vehicleId] : [],
         returnToDepot,
+        startTimeMinutes,
       })
       onClose()
       navigate(`/trips/${trip.id}`)
@@ -111,9 +120,16 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
             autoFocus
           />
         </Field>
-        <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 tablet:grid-cols-3 gap-3">
           <Field label="Data">
             <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          </Field>
+          <Field label="Ora di partenza" hint="Facoltativa">
+            <Input
+              type="time"
+              value={startTime}
+              onChange={(event) => setStartTime(event.target.value)}
+            />
           </Field>
           <Field label="Partenza da">
             <Select value={depotId} onChange={(event) => setDepotId(event.target.value)}>

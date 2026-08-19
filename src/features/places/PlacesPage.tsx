@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { MapPin, Search } from 'lucide-react'
-import { Card, EmptyState, Input, PageHeader, Switch } from '@/components/ui'
+import { Card, EmptyState, Input, PageHeader, Select, Switch } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useActiveCompanyId, useOrsApiKey, usePlaces } from '@/app/data'
 import { apiKeyForRequests } from '@/services/apiKey'
@@ -8,6 +8,9 @@ import { placeRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
 import { StopSearchBox } from '@/features/trips/StopSearchBox'
 import { PlaceRow } from './PlaceRow'
+import { PlaceFormDialog } from './PlaceFormDialog'
+import { PLACE_CATEGORIES } from './placeCategories'
+import type { Place } from '@/entities/types'
 
 export function PlacesPage() {
   const companyId = useActiveCompanyId()
@@ -15,15 +18,28 @@ export function PlacesPage() {
   const places = usePlaces(companyId, { includeArchived: showArchived })
   const apiKey = useOrsApiKey()
   const [query, setQuery] = useState('')
+  // Stringa vuota = «tutte le categorie»: non è uno dei quattro valori fissi, quindi non serve
+  // un'opzione dedicata nell'elenco che il form condivide con questo filtro.
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [editing, setEditing] = useState<Place | null>(null)
+  const [open, setOpen] = useState(false)
+
+  const openEdit = (place: Place) => {
+    setEditing(place)
+    setOpen(true)
+  }
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return places
-    return places.filter(
-      (place) =>
-        place.label.toLowerCase().includes(needle) || place.address.toLowerCase().includes(needle),
-    )
-  }, [places, query])
+    return places.filter((place) => {
+      const matchesQuery =
+        !needle ||
+        place.label.toLowerCase().includes(needle) ||
+        place.address.toLowerCase().includes(needle)
+      const matchesCategory = !categoryFilter || place.category === categoryFilter
+      return matchesQuery && matchesCategory
+    })
+  }, [places, query, categoryFilter])
 
   const add = async (item: { label: string; address: string; lng: number; lat: number }) => {
     if (!companyId) return
@@ -45,7 +61,10 @@ export function PlacesPage() {
         subtitle={`${places.length} luoghi salvati · riutilizzabili in qualsiasi viaggio`}
       />
 
-      <div className="grid gap-3 tablet:grid-cols-2 mb-4">
+      {/* Il modo più rapido di aggiungere un luogo resta la ricerca indirizzo: crea subito, con
+          categoria e tempo di servizio predefiniti. Chi vuole altro — contatto, note, una
+          categoria diversa — lo corregge dopo con «Modifica», riga per riga. */}
+      <div className="mb-4">
         <StopSearchBox
           apiKey={apiKeyForRequests(apiKey)}
           places={[]}
@@ -55,6 +74,9 @@ export function PlacesPage() {
             )
           }
         />
+      </div>
+
+      <div className="grid gap-3 tablet:grid-cols-2 mb-4">
         <div className="relative">
           <Search
             size={15}
@@ -67,6 +89,18 @@ export function PlacesPage() {
             className="pl-9"
           />
         </div>
+        <Select
+          value={categoryFilter}
+          onChange={(event) => setCategoryFilter(event.target.value)}
+          aria-label="Filtra per categoria"
+        >
+          <option value="">Tutte le categorie</option>
+          {PLACE_CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </Select>
       </div>
 
       {/* I luoghi archiviati non spariscono, si nascondono: continuano a spiegare le tappe dei
@@ -86,9 +120,18 @@ export function PlacesPage() {
       ) : (
         <Card className="flex-1 overflow-hidden">
           {filtered.map((place) => (
-            <PlaceRow key={place.id} place={place} />
+            <PlaceRow key={place.id} place={place} onEdit={() => openEdit(place)} />
           ))}
         </Card>
+      )}
+
+      {companyId && (
+        <PlaceFormDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          companyId={companyId}
+          place={editing}
+        />
       )}
     </PageContainer>
   )

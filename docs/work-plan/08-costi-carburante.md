@@ -1,6 +1,6 @@
 # Step 08 — Costi, carburante e impostazioni
 
-> Stato: **[~] In corso — 22/28 fatti, 2 a metà** · Taglia: **L** · Dipende da: Step 06
+> Stato: **[~] In corso — 23/28 fatti, 1 a metà** · Taglia: **L** · Dipende da: Step 06
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 5, **chiuso il 19 agosto 2026**
 > per la parte che il blocco comprendeva — [D33](00-decisioni-tecniche.md). La casella del dettaglio
@@ -34,11 +34,11 @@ Trasformare chilometri e ore in euro, con un rendiconto per viaggio e per mezzo.
       dichiarata (metri nel modello, chilometri in lettura), non una preferenza. Si riapre quando
       esiste una seconda valuta vera
 - [x] Costo orario autista predefinito e stima pedaggi al km. **Anche questi per azienda** da oggi
-- [~] Inserimento e verifica della chiave API del servizio di routing · _blocco 7_. L'inserimento
-  c'è; la verifica è **solo formale** — si controlla che la stringa non sia vuota, non si fa
-  nessuna chiamata di prova. Va con le due caselle dell'itinerario dello
-  [Step 06](06-pianificazione-percorso.md): sono la stessa schermata e la stessa domanda, «questa
-  chiave funziona davvero?»
+- [x] Inserimento e verifica della chiave API del servizio di routing. **Chiuso dal blocco 7**: il
+      pulsante «Verifica» in `RoutingServiceCard` fa una vera chiamata di prova a ORS (geocoding, il
+      più economico in quota fra gli endpoint utili — 1000/giorno a 100/min contro i 2000/giorno a
+      40/min delle direzioni), cancellabile con `AbortController`, con tre esiti distinti (valida, non
+      valida, irraggiungibile) invece del solo controllo «stringa non vuota» di prima
 - [ ] Parametri di ottimizzazione predefiniti: durata massima turno, orario di lavoro · _fuori
       sequenza: si aprono insieme ai vincoli morbidi dello [Step 07](07-ottimizzazione-vrp.md), che
       sono il loro unico consumatore_. Era «rimandata al blocco 6», e il blocco 6 ha deciso di **non**
@@ -137,8 +137,8 @@ a 60.218 € togliendolo.
 
 **I quattro rilievi della verifica del 18 agosto sono chiusi tutti e quattro:** il prezzo storicizzato
 esiste davvero, i test sul calcolo costi sono 21 più 13 sulla selezione del prezzo, la doppia formula
-dell'ottimizzatore è sparita. Resta aperta la sola verifica **formale** della chiave API, che non è di
-questo blocco.
+dell'ottimizzatore è sparita. La verifica **formale** della chiave API era rimasta, e non era di
+questo blocco — **il blocco 7 l'ha chiusa** con una vera chiamata di prova.
 
 **Le cinque caselle ancora aperte hanno ciascuna il proprio motivo scritto accanto**, e tre
 appartengono ad altri blocchi: il dettaglio per mezzo nei viaggi multi-mezzo e i parametri di
@@ -175,8 +175,8 @@ senza toccare anche quella significa far assegnare all'ottimizzatore le tappe a 
 quelli poi rendicontati. La correzione giusta è far chiamare `computeCost` all'ottimizzatore, non
 allineare due formule a mano. I chiamanti di `computeCost` da aggiornare insieme sono già quattro.
 
-**La verifica della chiave API è solo formale:** si controlla che la stringa non sia vuota, non si fa
-alcuna chiamata di prova.
+~~**La verifica della chiave API è solo formale:** si controlla che la stringa non sia vuota, non si
+fa alcuna chiamata di prova.~~ **Chiuso dal blocco 7** — vedi sopra.
 
 ## Note
 

@@ -72,6 +72,7 @@ export interface Company {
   address?: string
   phone?: string
   email?: string
+  logo?: string // data URL dell'immagine
   createdAt: IsoDate
   updatedAt: IsoDate
 }
@@ -111,14 +112,18 @@ export interface Vehicle {
    * Assente vuol dire che il mezzo non ha un autista assegnato, che è un caso normale.
    */
   driverId?: ID
+  depotId?: ID // sede base del mezzo, riferimento a `Depot`; assente = nessuna sede assegnata (normale, come `driverId`)
 
   // Tecnica — alimenta il profilo di routing per mezzi pesanti
   lengthM: number
   widthM: number
   heightM: number
   grossWeightT: number
+  /** Peso a vuoto, in **chilogrammi** — non tonnellate: qui non vale l'eccezione di `grossWeightT` (S1). */
+  emptyWeightKg?: number
   axles: number
   hazmat: boolean
+  chassisNumber?: string // numero di telaio (VIN)
 
   // Capacità di carico
   capacityKg: number
@@ -223,6 +228,8 @@ export interface Trip {
   /** Mezzi coinvolti. Uno solo = pianificazione diretta, più di uno = ripartizione automatica. */
   vehicleIds: ID[]
   returnToDepot: boolean
+  /** Partenza prevista, minuti dalla mezzanotte — stessa convenzione di `Stop.timeWindow`. */
+  startTimeMinutes?: number
   notes?: string
   createdAt: IsoDate
   updatedAt: IsoDate
@@ -275,6 +282,10 @@ export interface Stop {
 
 export type RouteProvider = 'ors' | 'estimate'
 
+/** Perché un percorso è in stima (`provider: 'estimate'`) invece che reale. */
+export type RouteFallbackReason =
+  'no_api_key' | 'service_unreachable' | 'quota_exceeded' | 'no_route_for_vehicle'
+
 /** Distanza e durata di una tratta fra due tappe consecutive. */
 export interface RouteLeg {
   distanceM: number
@@ -308,6 +319,8 @@ export interface VehicleRoute {
    */
   legs?: RouteLeg[]
   provider: RouteProvider
+  /** Perché `provider` è `'estimate'`. Assente su un percorso reale. */
+  fallbackReason?: RouteFallbackReason
   computedAt: IsoDate
 }
 

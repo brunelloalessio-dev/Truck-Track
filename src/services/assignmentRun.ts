@@ -1,4 +1,5 @@
 import { computeCost } from './costs'
+import { sumServiceMinutes } from './vehicleCosts'
 import { estimatedDurationS } from './travelEstimate'
 import { vehicleType } from '@/entities/vehicleTypes'
 import { DETOUR_FACTOR, haversine, pathLengthM, type LngLat } from '@/lib/geo'
@@ -154,7 +155,7 @@ export function marginalCost(run: Run, stop: Stop, ctx: RunContext, insertion?: 
 /** Quanto costerebbe questo mezzo con **queste** tappe, nell'ordine dato. Zero se resta fermo. */
 export function costOfStops(vehicle: Vehicle, stops: Stop[], ctx: RunContext): number {
   if (stops.length === 0) return 0
-  const serviceMinutes = stops.reduce((sum, stop) => sum + stop.serviceMinutes, 0)
+  const serviceMinutes = sumServiceMinutes(stops)
   return costOfRun(vehicle, runDistance(stops, ctx), serviceMinutes, ctx)
 }
 
@@ -163,7 +164,7 @@ export function refreshRun(run: Run, ctx: RunContext): void {
   run.loadKg = run.stops.reduce((sum, stop) => sum + stop.demandKg, 0)
   run.loadM3 = run.stops.reduce((sum, stop) => sum + stop.demandM3, 0)
   run.loadPallets = run.stops.reduce((sum, stop) => sum + (stop.demandPallets ?? 0), 0)
-  run.serviceMinutes = run.stops.reduce((sum, stop) => sum + stop.serviceMinutes, 0)
+  run.serviceMinutes = sumServiceMinutes(run.stops)
   run.distanceM = runDistance(run.stops, ctx)
   run.cost = costOfStops(run.vehicle, run.stops, ctx)
 }

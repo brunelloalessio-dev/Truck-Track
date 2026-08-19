@@ -2,11 +2,18 @@ import { useMemo, useState } from 'react'
 import { Plus, Truck } from 'lucide-react'
 import { Button, EmptyState, PageHeader } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
-import { useActiveCompanyId, useDrivers, useMaintenanceSchedules, useVehicles } from '@/app/data'
+import {
+  useActiveCompanyId,
+  useDrivers,
+  useMaintenanceSchedules,
+  useTrips,
+  useVehicles,
+} from '@/app/data'
 import {
   worstScheduleStatus,
   type OdometerByVehicleId,
 } from '@/features/maintenance/scheduleStatus'
+import { isoDay, todayIso } from '@/lib/day'
 import { FleetFilters } from './FleetFilters'
 import { VehicleCard } from './VehicleCard'
 import { VehicleFormDialog } from './VehicleFormDialog'
@@ -17,10 +24,32 @@ export function FleetPage() {
   const vehicles = useVehicles(companyId, { includeArchived: showArchived })
   const drivers = useDrivers(companyId, { includeArchived: true })
   const schedules = useMaintenanceSchedules(companyId)
+  const trips = useTrips(companyId)
   const [query, setQuery] = useState('')
   const [typeId, setTypeId] = useState('')
   const [status, setStatus] = useState('')
+  const [powertrain, setPowertrain] = useState('')
+  const [onlyAvailable, setOnlyAvailable] = useState(false)
   const [creating, setCreating] = useState(false)
+
+  /**
+   * Un mezzo è «impegnato oggi» quando compare in `vehicleIds` di un viaggio **in corso**
+   * (`status === 'running'`) datato oggi — definizione confermata dal committente. Si raggruppa
+   * una volta sola per tutta la griglia, sullo stesso modello di `schedulesByVehicle` qui sotto.
+   */
+  const busyVehicleIds = useMemo(() => {
+    const today = todayIso()
+    const ids = new Set<string>()
+    for (const trip of trips) {
+      // `trip.date` è un istante ISO completo (`parsedDate.toISOString()`, vedi
+      // `TripFormDialog.tsx`), non un giorno piatto: va tagliato con `isoDay()` prima del
+      // confronto, come fa già `maintenanceCosts.ts`. Confrontarlo con `todayIso()` senza tagliare
+      // non avrebbe mai trovato una corrispondenza.
+      if (trip.status !== 'running' || isoDay(trip.date) !== today) continue
+      for (const vehicleId of trip.vehicleIds) ids.add(vehicleId)
+    }
+    return ids
+  }, [trips])
 
   const driverNames = useMemo(
     () => new Map(drivers.map((driver) => [driver.id, driver.name])),
@@ -53,6 +82,10 @@ export function FleetPage() {
     return vehicles.filter((vehicle) => {
       if (typeId && vehicle.typeId !== typeId) return false
       if (status && vehicle.status !== status) return false
+      if (powertrain && vehicle.powertrain !== powertrain) return false
+      if (onlyAvailable && (vehicle.status !== 'active' || busyVehicleIds.has(vehicle.id))) {
+        return false
+      }
       if (!needle) return true
       // Il nome di chi guida resta cercabile: era `vehicle.driverName`, ora arriva dalla rubrica —
       // toglierlo dalla ricerca sarebbe stata una perdita silenziosa di questa migrazione.
@@ -61,7 +94,7 @@ export function FleetPage() {
         .filter(Boolean)
         .some((field) => field!.toLowerCase().includes(needle))
     })
-  }, [vehicles, query, typeId, status, driverNames])
+  }, [vehicles, query, typeId, status, powertrain, onlyAvailable, busyVehicleIds, driverNames])
 
   return (
     <PageContainer>
@@ -82,8 +115,12 @@ export function FleetPage() {
         onTypeId={setTypeId}
         status={status}
         onStatus={setStatus}
+        powertrain={powertrain}
+        onPowertrain={setPowertrain}
         showArchived={showArchived}
         onShowArchived={setShowArchived}
+        onlyAvailable={onlyAvailable}
+        onOnlyAvailable={setOnlyAvailable}
       />
 
       {filtered.length === 0 ? (

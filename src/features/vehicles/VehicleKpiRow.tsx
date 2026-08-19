@@ -1,23 +1,36 @@
-import { Euro, Fuel, Gauge, Route } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Euro, Fuel, Gauge, TrendingUp } from 'lucide-react'
 import { Stat } from '@/components/ui'
 import { euro, num } from '@/lib/format'
 import type { VehicleStats } from './useVehicleStats'
 
 export function VehicleKpiRow({ stats }: { stats: VehicleStats }) {
   return (
-    <div className="grid gap-3 grid-cols-2 desktop:grid-cols-4">
+    <div className="grid gap-3 grid-cols-2 desktop:grid-cols-3">
       <Stat
-        label="Viaggi"
-        value={stats.trips}
-        hint={`${num(stats.hours, 0)} ore di guida complessive`}
-        icon={<Route size={15} />}
+        label="Viaggi completati"
+        value={stats.completedTrips}
+        hint={`${stats.trips} in totale, ${num(stats.hours, 0)} ore di guida`}
+        icon={<CheckCircle2 size={15} />}
       />
       <Stat
-        label="Distanza percorsa"
+        label="Chilometri totali"
         value={num(stats.km, 0)}
         unit="km"
-        hint={`${num(stats.kmThisMonth, 0)} km questo mese`}
+        hint={`${num(stats.hours, 0)} ore di guida complessive`}
         icon={<Gauge size={15} />}
+      />
+      <Stat
+        label="Chilometri questo mese"
+        value={num(stats.kmThisMonth, 0)}
+        unit="km"
+        hint={`su ${num(stats.km, 0)} km da sempre`}
+        icon={<CalendarDays size={15} />}
+      />
+      <Stat
+        label="Carburante (mese)"
+        value={euro(stats.fuelCostThisMonth, true)}
+        hint={`${euro(stats.fuelCost, true)} di carburante in totale`}
+        icon={<Fuel size={15} />}
       />
       <Stat
         label="Costo totale"
@@ -27,11 +40,11 @@ export function VehicleKpiRow({ stats }: { stats: VehicleStats }) {
         tone="primary"
       />
       <Stat
-        label="Costo al km"
+        label="Costo medio al km"
         value={num(stats.costPerKm, 2)}
         unit="€/km"
         hint={`di cui ${euro(stats.fuelCost, true)} di carburante`}
-        icon={<Fuel size={15} />}
+        icon={<TrendingUp size={15} />}
       />
     </div>
   )

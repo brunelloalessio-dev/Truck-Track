@@ -22,6 +22,9 @@ const ReportsPage = lazy(() =>
 const PlacesPage = lazy(() =>
   import('@/features/places/PlacesPage').then((module) => ({ default: module.PlacesPage })),
 )
+const DepotsPage = lazy(() =>
+  import('@/features/depots/DepotsPage').then((module) => ({ default: module.DepotsPage })),
+)
 const CompaniesPage = lazy(() =>
   import('@/features/companies/CompaniesPage').then((module) => ({
     default: module.CompaniesPage,
@@ -58,6 +61,7 @@ export const router = createBrowserRouter([
       { path: 'drivers', element: <DriversPage /> },
       { path: 'drivers/:driverId', element: <DriverDetailPage /> },
       { path: 'places', element: <PlacesPage /> },
+      { path: 'depots', element: <DepotsPage /> },
       { path: 'reports', element: <ReportsPage /> },
       { path: 'companies', element: <CompaniesPage /> },
       { path: 'settings', element: <SettingsPage /> },

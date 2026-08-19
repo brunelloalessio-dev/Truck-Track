@@ -18,6 +18,9 @@ function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
     year: new Date().getFullYear(),
     status: 'active',
     driverId: '',
+    depotId: '',
+    chassisNumber: '',
+    emptyWeightKg: null,
     lengthM: defaults.lengthM,
     widthM: defaults.widthM,
     heightM: defaults.heightM,
@@ -147,5 +150,8 @@ function toDraft(vehicle: Vehicle): VehicleDraft {
     consumptionKwhPer100Km: vehicle.consumptionKwhPer100Km ?? null,
     electricRangeKm: vehicle.electricRangeKm ?? null,
     driverId: vehicle.driverId ?? '',
+    depotId: vehicle.depotId ?? '',
+    chassisNumber: vehicle.chassisNumber ?? '',
+    emptyWeightKg: vehicle.emptyWeightKg ?? null,
   }
 }

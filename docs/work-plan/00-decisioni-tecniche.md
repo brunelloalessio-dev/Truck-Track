@@ -10,48 +10,49 @@ da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ## Indice
 
-Trentasei decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
+Trentasette decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
 riga, salta al punto. La colonna «Blocco» dice in quale blocco di lavoro la decisione è stata presa,
 e `—` significa che è anteriore ai blocchi o che è una domanda del committente.
 
-| ADR                                                                                                                | Che cosa decide                                                                                         | Blocco |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------ |
-| [D01](#d01--stack-applicativo)                                                                                     | Stack applicativo                                                                                       | —      |
-| [D02](#d02--provider-mappe-geocoding-e-routing)                                                                    | Provider mappe, geocoding e routing                                                                     | —      |
-| [D03](#d03--tiles-della-mappa)                                                                                     | Tiles della mappa                                                                                       | —      |
-| [D04](#d04--persistenza-locale)                                                                                    | Persistenza locale                                                                                      | —      |
-| [D05](#d05--ottimizzazione-multi-mezzo)                                                                            | Ottimizzazione multi-mezzo                                                                              | —      |
-| [D06](#d06--interfaccia-utente)                                                                                    | Interfaccia utente                                                                                      | —      |
-| [D07](#d07--stato-applicativo)                                                                                     | Stato applicativo                                                                                       | —      |
-| [D08](#d08--qualità-e-test)                                                                                        | Qualità e test                                                                                          | —      |
-| [D09](#d09--struttura-delle-cartelle)                                                                              | Struttura delle cartelle                                                                                | —      |
-| [D10](#d10--versione-di-maplibre)                                                                                  | Versione di MapLibre                                                                                    | —      |
-| [D11](#d11--libreria-di-componenti-radix-primitives-non-la-cli-di-shadcn)                                          | Libreria di componenti: Radix Primitives, non la CLI di shadcn                                          | 1      |
-| [D12](#d12--identità-visiva-monocromatica)                                                                         | Identità visiva monocromatica                                                                           | 1      |
-| [D13](#d13--niente-si-muove-quando-la-scheda-è-considerata-nascosta)                                               | Niente si muove quando la scheda è considerata nascosta                                                 | —      |
-| [D14](#d14--il-piano-si-ordina-per-lavoro-non-per-numero)                                                          | Il piano si ordina per lavoro, non per numero                                                           | 1      |
-| [D15](#d15--il-backup-vive-dentro-srcdb-e-h4-aveva-una-terza-violazione-non-censita)                               | Il backup vive dentro `src/db/`, e H4 aveva una terza violazione non censita                            | 1      |
-| [D16](#d16--companycolor-si-rimuove)                                                                               | `Company.color` si rimuove                                                                              | 1      |
-| [D17](#d17--un-linter-che-non-dipende-dal-compilatore-e-prettier-misurato-sul-codice)                              | Un linter che non dipende dal compilatore, e Prettier misurato sul codice                               | 1      |
-| [D18](#d18--due-soglie-sole-e-i-nomi-di-tailwind-si-rimuovono)                                                     | Due soglie sole, e i nomi di Tailwind si rimuovono                                                      | 2      |
-| [D19](#d19--il-bersaglio-toccabile-si-decide-dal-puntatore-non-solo-dalla-larghezza)                               | Il bersaglio toccabile si decide dal puntatore, non solo dalla larghezza                                | 2      |
-| [D20](#d20--lelenco-dei-viaggi-ha-una-struttura-sola-non-due-impaginazioni-alternate)                              | L'elenco dei viaggi ha una struttura sola, non due impaginazioni alternate                              | 2      |
-| [D21](#d21--la-manutenzione-entra-prima-del-modello-dei-costi)                                                     | La manutenzione entra prima del modello dei costi                                                       | —      |
-| [D22](#d22--lo-sbordo-orizzontale-non-si-misura-sul-documento)                                                     | Lo sbordo orizzontale non si misura sul documento                                                       | 2      |
-| [D23](#d23--un-titolare-solo-e-le-scadenze-del-mezzo-diventano-scadenze-vere)                                      | Un titolare solo, e le scadenze del mezzo diventano scadenze vere                                       | —      |
-| [D24](#d24--il-carico-i-bancali-si-contano-il-ritiro-no)                                                           | Il carico: i bancali si contano, il ritiro no                                                           | —      |
-| [D25](#d25--una-scadenza-non-è-sempre-del-mezzo-e-il-criterio-che-decide-quali-entrano)                            | Una scadenza non è sempre del mezzo, e il criterio che decide quali entrano                             | —      |
-| [D26](#d26--non-si-cancella-ciò-che-lo-storico-cita-si-archivia)                                                   | Non si cancella ciò che lo storico cita: si archivia                                                    | —      |
-| [D27](#d27--il-futuro-del-database-resta-aperto-e-questo-è-ciò-che-si-fa-intanto)                                  | Il futuro del database resta aperto, e questo è ciò che si fa intanto                                   | —      |
-| [D28](#d28--la-tenuta-dei-dati-primo-avvio-esplicito-e-ciò-che-non-entra-nel-backup-esce-da-dexie)                 | La tenuta dei dati: primo avvio esplicito, e ciò che non entra nel backup esce da Dexie                 | 2 bis  |
-| [D29](#d29--accessibilità-il-contrasto-si-misura-nel-contesto-il-movimento-si-può-rifiutare)                       | Accessibilità: il contrasto si misura nel contesto, il movimento si può rifiutare                       | 2 bis  |
-| [D30](#d30--una-riga-non-è-un-controllo-e-liniziale-in-grassetto-è-uneccezione-dichiarata)                         | Una riga non è un controllo, e l'iniziale in grassetto è un'eccezione dichiarata                        | —      |
-| [D31](#d31--la-versione-del-file-di-backup-non-è-la-versione-di-dexie-e-la-catena-nasce-prima-di-servire)          | La versione del file di backup non è la versione di Dexie, e la catena nasce prima di servire           | 3      |
-| [D32](#d32--il-blocco-4-le-decisioni-che-si-prendono-scrivendo-il-codice-e-non-prima)                              | Il blocco 4: le decisioni che si prendono scrivendo il codice, e non prima                              | 4      |
-| [D33](#d33--il-blocco-5-un-prezzo-ha-una-data-unazienda-ha-i-suoi-costi-e-ibrido-non-è-un-carburante)              | Il blocco 5: un prezzo ha una data, un'azienda ha i suoi costi, e «ibrido» non è un carburante          | 5      |
-| [D34](#d34--il-blocco-6-assegnare-costa-quanto-costa-davvero-e-una-ripartizione-non-scade-si-riverifica)           | Il blocco 6: assegnare costa quanto costa davvero, e una ripartizione non scade, si riverifica          | 6      |
-| [D35](#d35--il-blocco-6-bis-due-pannelli-non-ci-stanno-insieme-e-un-bersaglio-toccabile-può-nascondere-un-difetto) | Il blocco 6 bis: due pannelli non ci stanno insieme, e un bersaglio toccabile può nascondere un difetto | 6 bis  |
-| [D36](#d36--il-blocco-6-ter-un-piano-che-si-conta-da-solo-e-le-regole-con-una-implementazione-sola)                | Il blocco 6 ter: un piano che si conta da solo, e le regole con una implementazione sola                | 6 ter  |
+| ADR                                                                                                                 | Che cosa decide                                                                                           | Blocco |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------ |
+| [D01](#d01--stack-applicativo)                                                                                      | Stack applicativo                                                                                         | —      |
+| [D02](#d02--provider-mappe-geocoding-e-routing)                                                                     | Provider mappe, geocoding e routing                                                                       | —      |
+| [D03](#d03--tiles-della-mappa)                                                                                      | Tiles della mappa                                                                                         | —      |
+| [D04](#d04--persistenza-locale)                                                                                     | Persistenza locale                                                                                        | —      |
+| [D05](#d05--ottimizzazione-multi-mezzo)                                                                             | Ottimizzazione multi-mezzo                                                                                | —      |
+| [D06](#d06--interfaccia-utente)                                                                                     | Interfaccia utente                                                                                        | —      |
+| [D07](#d07--stato-applicativo)                                                                                      | Stato applicativo                                                                                         | —      |
+| [D08](#d08--qualità-e-test)                                                                                         | Qualità e test                                                                                            | —      |
+| [D09](#d09--struttura-delle-cartelle)                                                                               | Struttura delle cartelle                                                                                  | —      |
+| [D10](#d10--versione-di-maplibre)                                                                                   | Versione di MapLibre                                                                                      | —      |
+| [D11](#d11--libreria-di-componenti-radix-primitives-non-la-cli-di-shadcn)                                           | Libreria di componenti: Radix Primitives, non la CLI di shadcn                                            | 1      |
+| [D12](#d12--identità-visiva-monocromatica)                                                                          | Identità visiva monocromatica                                                                             | 1      |
+| [D13](#d13--niente-si-muove-quando-la-scheda-è-considerata-nascosta)                                                | Niente si muove quando la scheda è considerata nascosta                                                   | —      |
+| [D14](#d14--il-piano-si-ordina-per-lavoro-non-per-numero)                                                           | Il piano si ordina per lavoro, non per numero                                                             | 1      |
+| [D15](#d15--il-backup-vive-dentro-srcdb-e-h4-aveva-una-terza-violazione-non-censita)                                | Il backup vive dentro `src/db/`, e H4 aveva una terza violazione non censita                              | 1      |
+| [D16](#d16--companycolor-si-rimuove)                                                                                | `Company.color` si rimuove                                                                                | 1      |
+| [D17](#d17--un-linter-che-non-dipende-dal-compilatore-e-prettier-misurato-sul-codice)                               | Un linter che non dipende dal compilatore, e Prettier misurato sul codice                                 | 1      |
+| [D18](#d18--due-soglie-sole-e-i-nomi-di-tailwind-si-rimuovono)                                                      | Due soglie sole, e i nomi di Tailwind si rimuovono                                                        | 2      |
+| [D19](#d19--il-bersaglio-toccabile-si-decide-dal-puntatore-non-solo-dalla-larghezza)                                | Il bersaglio toccabile si decide dal puntatore, non solo dalla larghezza                                  | 2      |
+| [D20](#d20--lelenco-dei-viaggi-ha-una-struttura-sola-non-due-impaginazioni-alternate)                               | L'elenco dei viaggi ha una struttura sola, non due impaginazioni alternate                                | 2      |
+| [D21](#d21--la-manutenzione-entra-prima-del-modello-dei-costi)                                                      | La manutenzione entra prima del modello dei costi                                                         | —      |
+| [D22](#d22--lo-sbordo-orizzontale-non-si-misura-sul-documento)                                                      | Lo sbordo orizzontale non si misura sul documento                                                         | 2      |
+| [D23](#d23--un-titolare-solo-e-le-scadenze-del-mezzo-diventano-scadenze-vere)                                       | Un titolare solo, e le scadenze del mezzo diventano scadenze vere                                         | —      |
+| [D24](#d24--il-carico-i-bancali-si-contano-il-ritiro-no)                                                            | Il carico: i bancali si contano, il ritiro no                                                             | —      |
+| [D25](#d25--una-scadenza-non-è-sempre-del-mezzo-e-il-criterio-che-decide-quali-entrano)                             | Una scadenza non è sempre del mezzo, e il criterio che decide quali entrano                               | —      |
+| [D26](#d26--non-si-cancella-ciò-che-lo-storico-cita-si-archivia)                                                    | Non si cancella ciò che lo storico cita: si archivia                                                      | —      |
+| [D27](#d27--il-futuro-del-database-resta-aperto-e-questo-è-ciò-che-si-fa-intanto)                                   | Il futuro del database resta aperto, e questo è ciò che si fa intanto                                     | —      |
+| [D28](#d28--la-tenuta-dei-dati-primo-avvio-esplicito-e-ciò-che-non-entra-nel-backup-esce-da-dexie)                  | La tenuta dei dati: primo avvio esplicito, e ciò che non entra nel backup esce da Dexie                   | 2 bis  |
+| [D29](#d29--accessibilità-il-contrasto-si-misura-nel-contesto-il-movimento-si-può-rifiutare)                        | Accessibilità: il contrasto si misura nel contesto, il movimento si può rifiutare                         | 2 bis  |
+| [D30](#d30--una-riga-non-è-un-controllo-e-liniziale-in-grassetto-è-uneccezione-dichiarata)                          | Una riga non è un controllo, e l'iniziale in grassetto è un'eccezione dichiarata                          | —      |
+| [D31](#d31--la-versione-del-file-di-backup-non-è-la-versione-di-dexie-e-la-catena-nasce-prima-di-servire)           | La versione del file di backup non è la versione di Dexie, e la catena nasce prima di servire             | 3      |
+| [D32](#d32--il-blocco-4-le-decisioni-che-si-prendono-scrivendo-il-codice-e-non-prima)                               | Il blocco 4: le decisioni che si prendono scrivendo il codice, e non prima                                | 4      |
+| [D33](#d33--il-blocco-5-un-prezzo-ha-una-data-unazienda-ha-i-suoi-costi-e-ibrido-non-è-un-carburante)               | Il blocco 5: un prezzo ha una data, un'azienda ha i suoi costi, e «ibrido» non è un carburante            | 5      |
+| [D34](#d34--il-blocco-6-assegnare-costa-quanto-costa-davvero-e-una-ripartizione-non-scade-si-riverifica)            | Il blocco 6: assegnare costa quanto costa davvero, e una ripartizione non scade, si riverifica            | 6      |
+| [D35](#d35--il-blocco-6-bis-due-pannelli-non-ci-stanno-insieme-e-un-bersaglio-toccabile-può-nascondere-un-difetto)  | Il blocco 6 bis: due pannelli non ci stanno insieme, e un bersaglio toccabile può nascondere un difetto   | 6 bis  |
+| [D36](#d36--il-blocco-6-ter-un-piano-che-si-conta-da-solo-e-le-regole-con-una-implementazione-sola)                 | Il blocco 6 ter: un piano che si conta da solo, e le regole con una implementazione sola                  | 6 ter  |
+| [D37](#d37--il-blocco-7-un-selettore-di-posizione-solo-un-logo-che-non-gonfia-il-backup-e-un-ripiego-che-sa-perché) | Il blocco 7: un selettore di posizione solo, un logo che non gonfia il backup, e un ripiego che sa perché | 7      |
 
 ---
 
@@ -2365,6 +2366,130 @@ doppio, che qui non c'è.
 
 ---
 
+## D37 — Il blocco 7: un selettore di posizione solo, un logo che non gonfia il backup, e un ripiego che sa perché
+
+Il blocco più grande del piano, eseguito nell'ordine dichiarato — sedi, aggregazione per mezzo unica,
+ambiente di test, schermate — e chiuso per intero il 19 agosto 2026. Tre scelte non ovvie, più i
+difetti che la misura ha trovato e la lettura no.
+
+### Un solo selettore di posizione, non due
+
+**Scelta:** `src/components/LocationPicker.tsx` combina ricerca indirizzo (`StopSearchBox`), clic
+sulla mappa e trascinamento del marcatore, ed è l'unico punto in cui l'app sceglie una posizione.
+Lo usano sia il dialogo delle sedi sia quello dei luoghi.
+
+**Perché.** Le due caselle — «scelta della posizione della sede» e «correzione manuale della
+posizione trascinando il marcatore» — erano la stessa domanda posta da due anagrafiche diverse. Un
+componente scritto due volte diverge alla prima modifica fatta da un lato solo; il precedente è
+`archivable.ts` (D32), che esiste apposta perché la stessa regola ripetuta in tre componenti prende
+tre strade.
+
+**Il trascinamento è un'estensione additiva di `MapView`**, non un componente parallelo:
+`draggableMarkerId`/`onMarkerDragEnd` sono prop opzionali, un solo marker alla volta è trascinabile,
+e nessun chiamante esistente cambia comportamento. `MapView` resta il componente condiviso da
+pianificatore, dashboard, sedi e luoghi.
+
+### Il logo dell'azienda è una data URL, con un limite scritto
+
+**Scelta:** `Company.logo?: string`, ridimensionato lato client a 256×256 (canvas, nessuna
+dipendenza nuova) e respinto se la data URL supera 150 kB dopo la compressione.
+
+**Perché un limite, e perché quel numero.** `exportAll()` esporta le tabelle intere (D28): un logo
+non compresso finirebbe in ogni file di backup, gonfiandolo per un dato che non cambia mai. 150 kB è
+generoso per un PNG 256×256 compresso — la soglia serve a intercettare una foto caricata per sbaglio,
+non a stringere un logo vero. Il limite si applica **dopo** il ridimensionamento: un'immagine grande
+che si riduce bene passa, una piccola e già compressa che eccede comunque viene respinta con un
+errore esplicito invece di un salvataggio silenzioso.
+
+**Cancellazione esplicita.** Rimuovere il logo scrive `logo: undefined` nel payload di
+`companyRepo.update`, non omette la chiave — la stessa regola di `Table.update` che vale su ogni
+altro campo opzionale del progetto.
+
+### Il ripiego del routing distingue le proprie cause, con codici ORS verificati
+
+**Scelta:** `VehicleRoute.fallbackReason` (opzionale, non indicizzato — nessuna migrazione, stesso
+precedente di `legs`, D32) distingue quattro cause: `no_api_key`, `service_unreachable`,
+`quota_exceeded`, `no_route_for_vehicle`.
+
+**La categorizzazione è verificata sulla documentazione ufficiale di OpenRouteService, non
+assunta:**
+
+| Segnale                                                               | Motivo                                 |
+| --------------------------------------------------------------------- | -------------------------------------- |
+| Nessuna chiave                                                        | `no_api_key`                           |
+| `fetch()` lancia (rete irraggiungibile)                               | `service_unreachable`                  |
+| HTTP 429                                                              | `quota_exceeded`                       |
+| Codice ORS 2009 («route could not be found»)                          | `no_route_for_vehicle`                 |
+| Codice ORS 2010 («point was not found»)                               | `no_route_for_vehicle`                 |
+| Ogni altro caso (5xx, corpo non interpretabile, eccezione imprevista) | `service_unreachable` (ripiego sicuro) |
+
+**Perché la pastiglia non porta sempre alla chiave.** `no_route_for_vehicle` è informazione di
+dominio — per un camion che non passa da nessuna parte è **la risposta**, non un guasto — e
+proporre «inserisci la chiave» in quel caso sarebbe un consiglio sbagliato travestito da aiuto.
+Stessa logica per `service_unreachable`: è temporaneo, una chiave non lo risolve. Il collegamento a
+`/settings` compare **solo** per `no_api_key` e `quota_exceeded`, gli unici due casi in cui inserire
+o correggere la chiave cambia davvero l'esito.
+
+### Limiti dichiarati
+
+- **Il pianificatore e i report non mostrano ancora il contrassegno di motorizzazione.** Il blocco
+  l'ha chiuso su griglia flotta e scheda del mezzo; le altre due schermate restano senza, fuori dal
+  perimetro assegnato — non un rifiuto, un confine di tempo.
+- **`Vehicle.emptyWeightKg` è l'unico campo tecnico nuovo in chilogrammi mentre `grossWeightT` resta
+  in tonnellate**: non è un'incoerenza dimenticata, è che `grossWeightT` ha un'eccezione dichiarata
+  (si legge da un documento, S1) che `emptyWeightKg` non ha.
+- **`src/db/repositories.ts` è arrivato esattamente a 350 righe** chiudendo l'eccezione H4 di D15: la
+  prossima aggiunta a quel file vuole un sottomodulo, non una riga in più.
+- **Il ricalcolo di massa dei percorsi stimati resta fuori sequenza**, con la condizione già scritta
+  nel README: costa quota, e nessuno ha ancora inserito una chiave.
+
+### Difetti trovati misurando, e non leggendo
+
+Lo stesso pattern del blocco 6 ter: uno strumento provato contro l'applicazione vera trova cose che
+la lettura del codice non avrebbe visto.
+
+1. **Il filtro «disponibilità» della flotta confrontava un istante ISO con un giorno**, e non
+   trovava mai un mezzo impegnato — `trip.date` è `"2026-08-19T00:00:00.000Z"`, `todayIso()` è
+   `"2026-08-19"`, e i due non collimano mai per confronto di stringa. Lo switch degradava in
+   silenzio a «solo mezzi attivi». Trovato dal `critic`, corretto con `isoDay(trip.date) !== today`.
+2. **`new Date().toISOString()` al posto di `todayIso()`**, due volte nella stessa fase
+   (`VehicleNextTrip.tsx`, `useVehicleStats.ts`): converte in UTC e sbaglia «oggi»/«il mese corrente»
+   nelle ore serali italiane. Lo stesso errore in due file dello stesso blocco è un pattern, non due
+   sviste — l'ennesima conferma che ogni fase merita il proprio giro di `critic`.
+3. **I collegamenti di attribuzione della mappa (© CARTO, © OpenStreetMap) nascevano a 12 px di
+   altezza**, ben sotto i 44 richiesti sotto `touch:`. A differenza del segnaposto (D19, D35), qui
+   crescere non rompeva nulla di adiacente: `@variant touch { .maplibregl-ctrl-attrib a { min-height:
+44px } }` li porta a misura, stesso principio dei controlli di zoom — **non una quarta eccezione
+   dichiarata**, un bersaglio fatto grande davvero, verificato in browser senza distorsioni visibili.
+4. **Un `<tspan>` di un grafico Recharts non ha uno `scrollWidth` che significhi «sbordo»**: le
+   etichette di «Ripartizione del costo» risultavano fuori dal proprio riquadro per 25-28 px, e a
+   schermo non sborda nulla — l'SVG non impagina per box CSS, e la libreria posiziona il testo per
+   coordinate, non per flusso. `scripts/measure-screen.js` esclude ora `instanceof SVGElement` dallo
+   sbordo dipinto: è la sesta trappola documentata nel file, verificata visivamente prima di
+   escluderla e non presunta.
+5. **La scala della mappa (`.maplibregl-ctrl-scale`) può mostrare un'etichetta più larga della
+   propria barra** a certi livelli di zoom — «100 km» su una barra di 10 px. È un controllo
+   MapLibre, preesistente a questo blocco (non introdotto da nessun file toccato), e non ha un
+   rimedio applicativo ragionevole: si registra come osservazione, non come difetto da correggere.
+6. **Misurare un dialogo aperto con `document.querySelectorAll('*')` senza scoping conta anche i
+   controlli della pagina sotto il backdrop**, che risultano "irraggiungibili" perché il backdrop
+   intercetta `elementFromPoint` — corretto, non un difetto: un controllo coperto da un overlay non
+   deve rispondere al tocco. La misura di un dialogo va scoperta su `[role="dialog"]`, non sul
+   documento intero.
+
+### Un fan-out si divide anche dove non ha un'interfaccia da attendere
+
+**Scelta**, registrata anche in `CLAUDE.md`: due fasi che non condividono un file possono partire
+insieme, anche dentro un blocco con un ordine dichiarato — l'ordine vincola solo ciò che dipende
+davvero. Fase 2 (aggregazione costi) e Fase 3 (ambiente di test) non condividevano un solo file e
+sono partite in parallelo; la Fase 4 (quattro sotto-fasi più la Fase 5) è partita solo dopo che
+Fase 1 e Fase 2 avevano prodotto le interfacce che consuma — `LocationPicker` e `useVehicleStats`
+corretto. **La prova che l'ordine andava rispettato lì:** la Fase 1 ha deciso solo scrivendo il
+codice che `useDepots` doveva filtrare gli archiviati, un bug reale che il `critic` ha trovato — un
+fan-out che avesse indovinato quella firma in anticipo per la Fase 4 l'avrebbe indovinata male.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                  |
@@ -2447,3 +2572,13 @@ doppio, che qui non c'è.
 | 2026-08-19 | D36          | `critic` e `supervisor` aggiornati: citavano H1–H5 e S1–S3 quando i guardrail sono **H1–H6 e S1–S6**                                                                                      |
 | 2026-08-19 | D36          | **Il costo di una sessione, misurato**: l'85% è il fan-out multiagente, non la lettura dei documenti. Un fan-out si dimensiona sui file da aprire; la controverifica resta                |
 | 2026-08-19 | D36          | `CLAUDE.md` da 409 a 339 righe: la regola e il numero restano, il racconto va nell'ADR — **1.700 token in meno a ogni richiesta**. E questo file guadagna un indice                       |
+| 2026-08-19 | D37          | Blocco 7 chiuso: 48 caselle su cinque step, nell'ordine dichiarato — sedi, aggregazione per mezzo unica, ambiente di test, schermate                                                      |
+| 2026-08-19 | D37          | `LocationPicker` unico, riusato da sedi e luoghi: ricerca indirizzo, clic sulla mappa, trascinamento del marcatore via estensione additiva di `MapView`                                   |
+| 2026-08-19 | D37          | `Company.logo`: data URL ridimensionata a 256×256, limite di 150 kB dopo la compressione — non entra intatto nel file di backup                                                           |
+| 2026-08-19 | D37          | `VehicleRoute.fallbackReason` distingue quattro cause del ripiego, con i codici ORS 2009/2010 verificati sulla documentazione ufficiale — non tutte portano alla stessa pastiglia         |
+| 2026-08-19 | D37          | **Difetto misurato e corretto**: il filtro «disponibilità» confrontava un istante ISO con un giorno e non trovava mai un mezzo impegnato, in silenzio                                     |
+| 2026-08-19 | D37          | **Stesso difetto in due file**: `new Date().toISOString()` al posto di `todayIso()`, che sbaglia «oggi» nelle ore serali italiane — trovato dal `critic` due volte nella stessa fase      |
+| 2026-08-19 | D37, D19     | I collegamenti di attribuzione della mappa crescono a 44 px in `@variant touch`, non una quarta eccezione dichiarata: crescere non rompeva nulla, a differenza del segnaposto             |
+| 2026-08-19 | D37          | **Sesta trappola nel frammento di misura**: un `<tspan>` di un grafico Recharts non ha uno sbordo vero, e `scripts/measure-screen.js` ora esclude `instanceof SVGElement`                 |
+| 2026-08-19 | D37, D36     | Il fan-out si divide anche senza controverifica di sequenza quando due fasi non condividono un file: Fase 2 e Fase 3 sono partite insieme, senza aspettare                                |
+| 2026-08-19 | D37, D15     | **Chiusa l'ultima eccezione H4**: `src/app/data.ts` passa ora dai repository in tutti i punti, due metodi `listByCompany` aggiunti dove mancavano                                         |

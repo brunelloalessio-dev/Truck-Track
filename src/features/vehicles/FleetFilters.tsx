@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { Input, Select, Switch } from '@/components/ui'
-import { VEHICLE_STATUS_LABELS, VEHICLE_TYPES } from '@/entities/vehicleTypes'
+import { POWERTRAIN_LABELS, VEHICLE_STATUS_LABELS, VEHICLE_TYPES } from '@/entities/vehicleTypes'
 
 export interface FleetFiltersProps {
   query: string
@@ -9,8 +9,12 @@ export interface FleetFiltersProps {
   onTypeId: (value: string) => void
   status: string
   onStatus: (value: string) => void
+  powertrain: string
+  onPowertrain: (value: string) => void
   showArchived: boolean
   onShowArchived: (value: boolean) => void
+  onlyAvailable: boolean
+  onOnlyAvailable: (value: boolean) => void
 }
 
 export function FleetFilters({
@@ -20,8 +24,12 @@ export function FleetFilters({
   onTypeId,
   status,
   onStatus,
+  powertrain,
+  onPowertrain,
   showArchived,
   onShowArchived,
+  onlyAvailable,
+  onOnlyAvailable,
 }: FleetFiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -77,10 +85,37 @@ export function FleetFilters({
           </option>
         ))}
       </Select>
-      {/* Archiviato non è uno stato del mezzo ma della sua appartenenza alla flotta, e per questo
-          è un interruttore invece di una voce dentro «Tutti gli stati»: un mezzo venduto può
-          benissimo essere stato «in servizio» il giorno in cui è uscito. */}
-      <Switch checked={showArchived} onChange={onShowArchived} label="Mostra archiviati" />
+      <Select
+        value={powertrain}
+        onChange={(event) => onPowertrain(event.target.value)}
+        aria-label="Filtra per motorizzazione"
+        // «Tutte le motorizzazioni» misura 164 px di testo più 44 px fra margini e freccia: sotto
+        // 208 px il `<select>` nativo la taglia senza puntini, non essendo un `truncate` — a
+        // `tablet:w-48` (192 px) mancavano 16 px, misurati.
+        className="flex-1 min-w-[190px] tablet:flex-none tablet:w-56"
+      >
+        <option value="">Tutte le motorizzazioni</option>
+        {Object.entries(POWERTRAIN_LABELS).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
+      {/* I due interruttori vanno a capo insieme e non si stringono: nessuno dei due porta un
+          `flex-1` o un pavimento, quindi restano alla propria larghezza di contenuto invece di
+          farsi schiacciare dentro la riga dei menu — lo stesso principio di `shrink-0` che
+          CLAUDE.md chiede per un controllo a `min-width` esplicito, applicato qui a un controllo
+          che si stringerebbe da solo senza. */}
+      <div className="flex flex-wrap items-center gap-3 shrink-0">
+        {/* Archiviato non è uno stato del mezzo ma della sua appartenenza alla flotta, e per
+            questo è un interruttore invece di una voce dentro «Tutti gli stati»: un mezzo venduto
+            può benissimo essere stato «in servizio» il giorno in cui è uscito. */}
+        <Switch checked={showArchived} onChange={onShowArchived} label="Mostra archiviati" />
+        {/* Disponibile = in servizio e non impegnato oggi da un viaggio in corso: vedi
+            `busyVehicleIds` in `FleetPage.tsx`. È un booleano, non una terza voce di uno stato:
+            resta un interruttore come «Mostra archiviati», non un `<Select>`. */}
+        <Switch checked={onlyAvailable} onChange={onOnlyAvailable} label="Solo disponibili" />
+      </div>
     </div>
   )
 }

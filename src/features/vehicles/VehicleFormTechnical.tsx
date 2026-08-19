@@ -72,6 +72,13 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
               {...register('capacityPallets', { setValueAs: blankableNumber })}
             />
           </Field>
+          <Field label="Peso a vuoto (kg)" hint="Facoltativo" error={errors.emptyWeightKg?.message}>
+            <Input
+              type="number"
+              step="10"
+              {...register('emptyWeightKg', { setValueAs: blankableNumber })}
+            />
+          </Field>
         </div>
       </div>
 

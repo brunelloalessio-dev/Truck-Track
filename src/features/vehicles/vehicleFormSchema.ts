@@ -1,12 +1,6 @@
 import { z } from 'zod'
 import { FIELD_LIMITS, vehicleSchema } from '@/entities/schemas'
-
-/**
- * Un campo numerico svuotato produce `NaN`, non zero. È il comportamento corretto — zero è un
- * valore, "vuoto" no — ma il messaggio predefinito parlerebbe di `NaN` all'utente.
- */
-const requiredNumber = (message: string) =>
-  z.number({ error: message }).refine((value) => !Number.isNaN(value), { message })
+import { requiredNumber } from '@/lib/requiredNumber'
 
 /**
  * Schema del form mezzo: parte da quello di dominio e ne riscrive i messaggi.
@@ -109,6 +103,15 @@ export const vehicleDraftSchema = vehicleSchema
      * il form perderebbe ogni controllo sui propri campi.
      */
     driverId: z.string().optional(),
+    /** Stessa forma di `driverId`: stringa vuota dal `<select>` quando nessuna sede è scelta. */
+    depotId: z.string().optional(),
+    chassisNumber: z.string().optional(),
+    /*
+     * Il peso a vuoto segue i bancali: `null` è «non dichiarato», distinto da zero — un mezzo che
+     * pesa davvero zero a vuoto non esiste, quindi zero qui sarebbe sempre un dato inventato e non
+     * un valore letto sul libretto.
+     */
+    emptyWeightKg: z.number().nonnegative('Il peso non può essere negativo').nullable(),
   })
   /*
    * **Quello che una motorizzazione pretende, lo pretende qui.**

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Archive, Copy, Pencil, RotateCcw, User } from 'lucide-react'
 import { Badge, Button } from '@/components/ui'
 import { VehicleTypeIcon } from '@/components/VehicleTypeIcon'
+import { PowertrainBadge } from './PowertrainBadge'
 import { VEHICLE_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { dateShort } from '@/lib/format'
 import type { Vehicle } from '@/entities/types'
@@ -49,6 +50,7 @@ export function VehicleDetailHeader({
               {VEHICLE_STATUS_LABELS[vehicle.status]}
             </Badge>
             <Badge>{type.short}</Badge>
+            <PowertrainBadge powertrain={vehicle.powertrain} />
             {vehicle.archivedAt !== null && (
               <Badge>Archiviato il {dateShort(vehicle.archivedAt)}</Badge>
             )}

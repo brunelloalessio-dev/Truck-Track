@@ -7,13 +7,21 @@ interface Row {
   value: string
 }
 
+/** Etichetta leggibile del profilo che il servizio di calcolo itinerario usa per questo mezzo. */
+const ROUTING_PROFILE_LABELS: Record<'driving-car' | 'driving-hgv', string> = {
+  'driving-hgv': 'Mezzo pesante (driving-hgv)',
+  'driving-car': 'Veicolo leggero (driving-car)',
+}
+
 export interface VehicleSpecListProps {
   vehicle: Vehicle
   /** Il nome di chi guida, risolto dalla rubrica: vedi `VehicleCard`. */
   driverName?: string
+  /** Il nome della sede base, risolto dal chiamante: vedi `VehicleDetailPage`. */
+  depotName?: string
 }
 
-export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
+export function VehicleSpecList({ vehicle, driverName, depotName }: VehicleSpecListProps) {
   const type = vehicleType(vehicle.typeId)
 
   // La riga dei bancali compare **solo se il mezzo li dichiara**: un «—» al suo posto direbbe
@@ -23,6 +31,17 @@ export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
     vehicle.capacityPallets === undefined
       ? []
       : [{ label: 'Bancali', value: `${num(vehicle.capacityPallets)} posti` }]
+
+  // Stesso principio dei bancali: telaio e peso a vuoto sono facoltativi, e un «—» al posto di un
+  // dato mai dichiarato sarebbe un'informazione falsa e non un'assenza onesta.
+  const chassisRow: Row[] =
+    vehicle.chassisNumber === undefined || vehicle.chassisNumber === ''
+      ? []
+      : [{ label: 'Telaio', value: vehicle.chassisNumber }]
+  const emptyWeightRow: Row[] =
+    vehicle.emptyWeightKg === undefined
+      ? []
+      : [{ label: 'Peso a vuoto', value: `${num(vehicle.emptyWeightKg)} kg` }]
 
   /*
    * **Le righe dei consumi seguono la motorizzazione.** Mostrare «km/l» su un mezzo elettrico, o
@@ -65,6 +84,8 @@ export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
         { label: 'Anno', value: vehicle.year ? String(vehicle.year) : '—' },
         { label: 'Targa', value: vehicle.plate || '—' },
         { label: 'Autista', value: driverName || '—' },
+        { label: 'Sede base', value: depotName || '—' },
+        ...chassisRow,
         { label: 'Chilometri', value: `${num(vehicle.odometerKm)} km` },
       ],
     },
@@ -75,6 +96,7 @@ export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
         { label: 'Larghezza', value: `${num(vehicle.widthM, 2)} m` },
         { label: 'Altezza', value: `${num(vehicle.heightM, 2)} m` },
         { label: 'Massa complessiva', value: `${num(vehicle.grossWeightT, 1)} t` },
+        ...emptyWeightRow,
         { label: 'Assi', value: String(vehicle.axles) },
         { label: 'Merci pericolose', value: vehicle.hazmat ? 'Abilitato' : 'Non abilitato' },
       ],
@@ -95,10 +117,7 @@ export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
         { label: 'Costo extra al km', value: `${num(vehicle.costPerKmExtra, 2)} €/km` },
         { label: 'Costo fisso per viaggio', value: `${num(vehicle.fixedCostPerTrip, 2)} €` },
         { label: 'Costo autista', value: `${num(vehicle.driverCostPerHour, 2)} €/h` },
-        {
-          label: 'Profilo di calcolo',
-          value: type.routingProfile === 'driving-hgv' ? 'Mezzo pesante' : 'Veicolo leggero',
-        },
+        { label: 'Profilo di calcolo', value: ROUTING_PROFILE_LABELS[type.routingProfile] },
       ],
     },
   ]

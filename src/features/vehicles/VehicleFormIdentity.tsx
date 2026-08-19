@@ -1,5 +1,7 @@
 import { Field, FieldGroup, Input, Select } from '@/components/ui'
 import { VEHICLE_STATUS_LABELS } from '@/entities/vehicleTypes'
+import { useDepots } from '@/app/data'
+import { selectableOptions } from '@/lib/archivable'
 import { VehicleTypePicker } from './VehicleTypePicker'
 import type { Driver } from '@/entities/maintenance'
 import type { VehicleFormApi } from './useVehicleForm'
@@ -8,11 +10,18 @@ export interface VehicleFormIdentityProps {
   form: VehicleFormApi
   /** Le persone fra cui scegliere. Vuoto = la rubrica dell'azienda è ancora vuota. */
   drivers: Driver[]
+  companyId: string
 }
 
-export function VehicleFormIdentity({ form, drivers }: VehicleFormIdentityProps) {
+export function VehicleFormIdentity({ form, drivers, companyId }: VehicleFormIdentityProps) {
   const { register, watch, changeType, formState } = form
   const { errors } = formState
+  // La sede scelta va tenuta nel menu anche se nel frattempo è stata archiviata: sparire dal
+  // `<select>` la cancellerebbe in silenzio al primo salvataggio — [D32] in `src/lib/archivable.ts`.
+  const depots = selectableOptions(
+    useDepots(companyId, { includeArchived: true }),
+    watch('depotId'),
+  )
 
   return (
     <div className="space-y-4">
@@ -77,6 +86,26 @@ export function VehicleFormIdentity({ form, drivers }: VehicleFormIdentityProps)
               </option>
             ))}
           </Select>
+        </Field>
+        <Field
+          label="Sede base"
+          hint={
+            depots.length === 0
+              ? 'Non ci sono ancora sedi: si aggiungono dalla sezione Sedi'
+              : undefined
+          }
+        >
+          <Select {...register('depotId')} disabled={depots.length === 0}>
+            <option value="">Nessuna</option>
+            {depots.map((depot) => (
+              <option key={depot.id} value={depot.id}>
+                {depot.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Telaio" hint="Facoltativo, il numero di telaio (VIN)">
+          <Input {...register('chassisNumber')} placeholder="WDB..." className="font-mono" />
         </Field>
         <Field label="Chilometri attuali" error={errors.odometerKm?.message}>
           <Input type="number" {...register('odometerKm', { valueAsNumber: true })} />

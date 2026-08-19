@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { stopPrioritySchema, stopSchema, vehicleTypeIdSchema } from '@/entities/schemas'
 import { clock, parseClock } from '@/lib/format'
+import { requiredNumber } from '@/lib/requiredNumber'
 import type { Stop } from '@/entities/types'
 
 /**
@@ -17,13 +18,6 @@ import type { Stop } from '@/entities/types'
  * - la priorità nella bozza c'è **sempre**, mentre in archivio `'normal'` corrisponde all'assenza
  *   del campo. Il dialogo deve pur mostrare qualcosa quando nessuno l'ha ancora scelta.
  */
-
-/**
- * Un campo numerico svuotato produce `NaN`, non zero. È il comportamento corretto — zero è un
- * valore, «vuoto» no — ma il messaggio predefinito parlerebbe di `NaN` all'utente.
- */
-const requiredNumber = (message: string) =>
-  z.number({ error: message }).refine((value) => !Number.isNaN(value), { message })
 
 /**
  * Un orario, o il vuoto. La stringa vuota è l'assenza, e passa: che i due estremi siano

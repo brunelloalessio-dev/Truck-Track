@@ -1,8 +1,8 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 18/26 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 21/26 fatti, 5 a metà** · Taglia: **M** · Dipende da: Step 01
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026, e il blocco 3 ha chiuso le due caselle del **file** di backup; residuo distribuito nei blocchi 4 e 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026, il blocco 3 ha chiuso le due caselle del **file** di backup, il **blocco 7** l'ambiente di test e i tre test che ne dipendevano; il residuo — tipi/schema Zod a metà, interfaccia astratta dei repository, import con anteprima — non ha ancora un blocco.
 
 ## Obiettivo
 
@@ -184,21 +184,20 @@ riproporli a ogni revisione.
 
 ### Test
 
-- [ ] Test dei repository su database in memoria
-- [ ] Test del ciclo export → import (i dati devono tornare identici)
-- [~] Test di migrazione da versione precedente dello schema. **Il lato file c'è ed è cresciuto
-  ancora**: venticinque casi in `backupUpgrades.test.ts` sul campione v1 congelato — la catena
-  `1→2→3→4`, le cinque tabelle nuove, i prezzi che nascono per azienda e la riga globale che perde le
-  quattro chiavi cedute, l'autista che diventa una persona, le due date che diventano scadenze,
-  `archivedAt` e `companyId`, più i casi di sempre (ordine, purezza, buchi nella catena, file dal
-  futuro, spazzatura che passa intatta). **Il lato Dexie ha sedici casi** in
-  `maintenanceMigration.test.ts` **più diciannove** in `pricingMigration.test.ts`, che collaudano le
-  funzioni pure su cui l'`upgrade()` poggia — deduplicazione degli autisti, nomi vuoti, omonimi di
-  aziende diverse, righe che non sono oggetti, e per il blocco 5 la proprietà che conta davvero:
-  **dopo la migrazione un viaggio passato costa quanto costava**.
-  L'`upgrade()` **in sé** resta senza test automatico, perché servirebbe `fake-indexeddb`: è stato
-  provato nel browser su un archivio alla `version(1)` costruito apposta, e il risultato è scritto
-  nello [Step 17](17-manutenzioni-scadenze.md)
+- [x] Test dei repository su database in memoria. **Chiuso dal blocco 7**: `src/db/repositories.test.ts`,
+      su Dexie reale sopra `fake-indexeddb` — non oggetti finti — copre `depotRepo`, `placeRepo` e
+      `vehicleRepo` (create/update/archive/unarchive/dependents/remove, più `duplicate` sul mezzo)
+- [x] Test del ciclo export → import (i dati devono tornare identici). **Chiuso dal blocco 7**:
+      `src/db/backup.test.ts` verifica `exportAll()` → `importAll()` su tutte e tredici le tabelle di
+      `BACKUP_TABLES`, confrontando il contenuto e non solo il conteggio, più un caso di sostituzione
+      integrale di un archivio già popolato
+- [x] Test di migrazione da versione precedente dello schema. Il lato file e il lato Dexie **delle
+      funzioni pure** erano già collaudati (venticinque casi in `backupUpgrades.test.ts`, sedici in
+      `maintenanceMigration.test.ts`, diciannove in `pricingMigration.test.ts`). **Il pezzo che mancava,
+      e che il blocco 7 chiude**: `src/db/dbUpgrade.test.ts` semina un'istanza Dexie reale alla forma
+      `version(1)` (classe locale identica allo schema storico, popolata dal campione
+      `backup-v1.fixture.json`) e la riapre con la `TruckTrackDb` vera, verificando che `upgradeToV2`/
+      `upgradeToV3` **girino** e producano le righe attese — non più solo provato a mano nel browser
 
 ## Definizione di completato
 
@@ -208,9 +207,10 @@ esattamente lo stato precedente.
 
 ## Rilievi della verifica del 18 agosto 2026
 
-> **Tre di questi sei rilievi sono superati dal codice**, e la rilettura del blocco 6 ter li ha
-> barrati invece di lasciarli a mentire: un rilievo vecchio che descrive un difetto già chiuso è
-> indistinguibile da uno vivo, e chi legge non ha modo di saperlo senza rifare la verifica.
+> **Cinque di questi sei rilievi sono superati dal codice**, e la rilettura del blocco 6 ter e il
+> blocco 7 li hanno barrati invece di lasciarli a mentire: un rilievo vecchio che descrive un
+> difetto già chiuso è indistinguibile da uno vivo, e chi legge non ha modo di saperlo senza
+> rifare la verifica.
 
 - ~~**`MaintenanceRecord` non esiste.**~~ **Esiste dal blocco 4**, in `src/entities/maintenance.ts`,
   con la propria tabella Dexie e il proprio schema Zod.
@@ -224,10 +224,13 @@ esattamente lo stato precedente.
   lato file ha la propria catena, e `SCHEMA_VERSION` si chiama `BACKUP_SCHEMA_VERSION` proprio per
   non farlo confondere con l'altro — [D31](00-decisioni-tecniche.md). La casella qui sopra è stata
   alzata di conseguenza dal blocco 6 ter.
-- **`src/app/data.ts` interroga Dexie direttamente**, in tredici punti, senza passare dai repository.
-  Vedi [D15](00-decisioni-tecniche.md): è la terza violazione H4, e non era censita.
-- **I test mancano tutti e tre**, e prima ancora manca l'infrastruttura: nessun `fake-indexeddb`,
-  nessuna sezione `test` con `environment` in `vite.config.ts`.
+- ~~**`src/app/data.ts` interroga Dexie direttamente**, senza passare dai repository.~~ **Chiuso dal
+  blocco 7**: ogni hook passa da `src/db/repositories.ts`, i due metodi `listByCompany` mancanti
+  (`stopRepo`, `routeRepo`) sono stati aggiunti, e `DECLARED_EXCEPTIONS` in `scripts/guardrails.mjs`
+  è tornato vuoto — vedi [D15](00-decisioni-tecniche.md).
+- ~~**I test mancano tutti e tre**, e prima ancora manca l'infrastruttura.~~ **Chiuso dal blocco 7**:
+  `fake-indexeddb` e `environment: 'jsdom'` esistono, e i tre test della sezione qui sopra sono
+  scritti — compreso l'`upgrade()` di Dexie, prima provato solo a mano nel browser.
 
 ## Note
 

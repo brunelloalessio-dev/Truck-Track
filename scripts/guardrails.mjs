@@ -46,13 +46,12 @@ export const countLines = (text) =>
 // Le eccezioni dichiarate. Ognuna cita l'ADR che la motiva e il blocco che la chiuderà: senza
 // questo elenco `npm run verify` nascerebbe rosso e resterebbe rosso, e **un cancello sempre
 // rosso non è un cancello**. Quando la riga sparisce da qui, lo script torna a sorvegliare.
-export const DECLARED_EXCEPTIONS = [
-  {
-    id: 'H4',
-    file: 'src/app/data.ts',
-    why: 'D15 — gli hook di lettura fanno join che i repository non espongono; è del blocco 7',
-  },
-]
+//
+// **Vuoto dal blocco 7**: l'unica eccezione mai dichiarata era H4 su `src/app/data.ts` — D15 —
+// e il blocco 7 l'ha chiusa passando ogni lettura dai repository in `src/db/repositories.ts`. I
+// due hook con un join a mano che D15 segnalava non esistevano più quando è stato il momento di
+// farlo: il codice era già cambiato.
+export const DECLARED_EXCEPTIONS = []
 
 const isDeclared = (id, file) =>
   DECLARED_EXCEPTIONS.some((item) => item.id === id && item.file === file)

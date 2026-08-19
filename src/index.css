@@ -344,6 +344,14 @@
     width: 44px;
     height: 44px;
   }
+  /* I collegamenti di attribuzione (CARTO/OpenStreetMap, obbligatori per licenza) nascono a 12 px
+     di altezza: la stessa idea dei pulsanti qui sopra, non un pseudo-elemento che allarga l'area
+     senza far crescere il controllo — vedi la nota su `touch:min-w-11` in CLAUDE.md. */
+  .maplibregl-ctrl-attrib a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* MapLibre: adattamento dei controlli al tema dell'applicazione */

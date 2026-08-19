@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, Fuel, Package, User } from 'lucide-react'
 import { Badge, Card } from '@/components/ui'
 import { VehicleTypeIcon } from '@/components/VehicleTypeIcon'
+import { PowertrainBadge } from './PowertrainBadge'
 import { VEHICLE_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { num, weight } from '@/lib/format'
 import type { ExpiryStatus } from '@/lib/expiry'
@@ -80,6 +81,7 @@ export function VehicleCard({ vehicle, driverName, expiry }: VehicleCardProps) {
 
         <div className="mt-3 flex items-center gap-2 flex-wrap">
           <Badge>{type.short}</Badge>
+          <PowertrainBadge powertrain={vehicle.powertrain} />
           {/* Archiviato è uno stato, quindi il colore è ammesso — ma è uno stato *neutro*: il mezzo
               non è in allarme, è uscito di flotta. La pastiglia grigia lo dice senza gridarlo. */}
           {vehicle.archivedAt !== null && <Badge>Archiviato</Badge>}

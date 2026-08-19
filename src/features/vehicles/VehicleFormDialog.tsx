@@ -27,11 +27,19 @@ export interface VehicleFormDialogProps {
  */
 function cleaned(draft: VehicleDraft): Omit<
   VehicleDraft,
-  'capacityPallets' | 'consumptionKwhPer100Km' | 'electricRangeKm'
+  | 'capacityPallets'
+  | 'consumptionKwhPer100Km'
+  | 'electricRangeKm'
+  | 'depotId'
+  | 'chassisNumber'
+  | 'emptyWeightKg'
 > & {
   capacityPallets?: number
   consumptionKwhPer100Km?: number
   electricRangeKm?: number
+  depotId?: string
+  chassisNumber?: string
+  emptyWeightKg?: number
 } {
   return {
     ...draft,
@@ -39,7 +47,13 @@ function cleaned(draft: VehicleDraft): Omit<
     // l'assenza del campo: `undefined` esplicito lo **cancella** da chi ne aveva uno, mentre una
     // chiave omessa non sarebbe un'istruzione e lascerebbe in archivio il riferimento vecchio.
     driverId: draft.driverId || undefined,
+    // Stessa forma per la sede base: vuota dal `<select>` significa «nessuna», mai una chiave omessa.
+    depotId: draft.depotId || undefined,
+    chassisNumber: draft.chassisNumber || undefined,
     capacityPallets: draft.capacityPallets ?? undefined,
+    // Il peso a vuoto segue i bancali: `null` è «non dichiarato» nel form, `undefined` è
+    // l'assenza vera in archivio.
+    emptyWeightKg: draft.emptyWeightKg ?? undefined,
     /*
      * **I due campi elettrici li cancella la motorizzazione, non il fatto che siano vuoti**, ed è
      * una differenza misurata nel browser: portando un plug-in a «Termica» i campi spariscono
@@ -128,7 +142,7 @@ export function VehicleFormDialog({ open, onClose, companyId, vehicle }: Vehicle
           <TabTrigger value="costs">Costi e note</TabTrigger>
         </TabsList>
         <TabPanel value="identity">
-          <VehicleFormIdentity form={form} drivers={drivers} />
+          <VehicleFormIdentity form={form} drivers={drivers} companyId={companyId} />
         </TabPanel>
         <TabPanel value="technical">
           <VehicleFormTechnical form={form} />

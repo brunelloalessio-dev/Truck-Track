@@ -261,7 +261,13 @@ export function TripPlannerPage() {
 
           {planner.error && <p className="px-3 pb-2 text-[13px] text-danger">{planner.error}</p>}
 
-          <TripSummaryPanel cost={cost} parts={parts} isStale={planner.isStale} />
+          <TripSummaryPanel
+            cost={cost}
+            parts={parts}
+            isStale={planner.isStale}
+            startTimeMinutes={trip.startTimeMinutes}
+            focusedVehicleId={focusedVehicleId}
+          />
         </div>
 
         {/* La mappa non si smonta passando all'elenco: si nasconde. Ricrearla costerebbe

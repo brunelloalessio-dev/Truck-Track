@@ -1,11 +1,16 @@
-import { MapPin, RotateCcw, Trash2 } from 'lucide-react'
+import { MapPin, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { Button, useConfirm } from '@/components/ui'
 import { placeRepo } from '@/db/repositories'
 import { showError } from '@/app/errors'
 import type { Place } from '@/entities/types'
 import { toast } from 'sonner'
 
-export function PlaceRow({ place }: { place: Place }) {
+export interface PlaceRowProps {
+  place: Place
+  onEdit: () => void
+}
+
+export function PlaceRow({ place, onEdit }: PlaceRowProps) {
   const confirm = useConfirm()
 
   /**
@@ -72,6 +77,12 @@ export function PlaceRow({ place }: { place: Place }) {
             l'indirizzo sotto come riserva. */}
         <div className="flex items-baseline gap-2 min-w-0">
           <p className="text-[15px] font-medium truncate">{place.label}</p>
+          {/* Non è uno stato — è una distinzione senza colore, come vuole D12 — ma va accanto
+              all'etichetta: `PlacesPage` filtra proprio per questo campo, e un elenco filtrato
+              per «Fornitore» deve poterlo confermare a colpo d'occhio riga per riga. */}
+          {place.category && (
+            <span className="text-[13px] text-subtle shrink-0">{place.category}</span>
+          )}
           {place.archivedAt !== null && (
             <span className="text-[13px] font-normal text-subtle shrink-0">archiviato</span>
           )}
@@ -84,6 +95,15 @@ export function PlaceRow({ place }: { place: Place }) {
       <span className="text-[13px] text-subtle tnum hidden desktop:block font-mono">
         {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
       </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={onEdit}
+        aria-label={`Modifica ${place.label}`}
+        className="opacity-0 touch:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+      >
+        <Pencil size={14} />
+      </Button>
       {place.archivedAt === null ? (
         <Button
           variant="ghost"

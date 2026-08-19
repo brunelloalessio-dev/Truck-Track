@@ -5,7 +5,7 @@
  * un oggetto serializzabile. La skill che lo usa è `.claude/skills/measure-screen/SKILL.md`.
  *
  * **Perché sta in un file invece che riscriverlo ogni volta.** Non per risparmiare battute: perché
- * porta con sé cinque trappole che sono già costate difetti veri o rilievi falsi, e chi lo
+ * porta con sé sei trappole che sono già costate difetti veri o rilievi falsi, e chi lo
  * riscrive a memoria ne reintroduce almeno una — è successo.
  *
  *   1. **Non si misura il documento.** In questa applicazione la pagina non scorre nel documento,
@@ -28,7 +28,15 @@
  *      piega risulterebbe minuscolo senza esserlo — misurato: 17 falsi positivi su una pagina
  *      sola. Ogni controllo viene portato in vista prima di essere sondato, e la posizione di
  *      scorrimento è rimessa dov'era.
+ *   6. **Un `<tspan>` di un grafico Recharts non ha uno `scrollWidth` che significhi «sbordo».**
+ *      L'SVG non impagina per box CSS: la posizione del testo la decide la libreria via `x`/`dx`,
+ *      non un flusso a blocco, e `scrollWidth`/`clientWidth` su quei nodi tornano numeri che non
+ *      corrispondono a niente di dipinto fuori posto — verificato a schermo sulle etichette di
+ *      «Ripartizione del costo» del blocco 7: nessuno sbordo visibile, il grafico stava dentro la
+ *      sua scheda. Il testo dentro `<svg>` (tspan, text) è escluso dallo sbordo dipinto, come i
+ *      grafici lo sono già dai bersagli sotto misura.
  *
+
  * E una trappola di lettura, da D13: nel browser automatico `document.hidden` è vero, quindi non
  * avanzano fotogrammi né transizioni e **nessuna notifica di ridimensionamento viene consegnata**.
  * Le misure di layout invece sono valide, e lo scorrimento pure. Il risultato porta `hidden`
@@ -86,6 +94,9 @@
   const paintedOverflow = []
   for (const el of all) {
     if (!visible(el)) continue
+    // Il testo di un grafico Recharts (tspan/text dentro <svg>) non impagina a blocco: la
+    // trappola 6 qui sopra spiega perché il suo scrollWidth non è mai un vero sbordo.
+    if (el instanceof SVGElement) continue
     if (getComputedStyle(el).overflowX !== 'visible') continue
     const over = el.scrollWidth - el.clientWidth
     if (over > 1) paintedOverflow.push({ el: describe(el), over })

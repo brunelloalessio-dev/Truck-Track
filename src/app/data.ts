@@ -1,15 +1,20 @@
 import { useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '@/db/db'
 import {
+  companyRepo,
   companySettingsRepo,
   DEFAULT_COMPANY_SETTINGS,
   DEFAULT_SETTINGS,
+  depotRepo,
   driverRepo,
   fuelPriceRepo,
   maintenanceRecordRepo,
   maintenanceScheduleRepo,
+  placeRepo,
+  routeRepo,
   settingsRepo,
+  stopRepo,
+  tripRepo,
   vehicleRepo,
 } from '@/db/repositories'
 import type { MaintenanceSubjectKind } from '@/entities/maintenance'
@@ -69,7 +74,7 @@ export function useFuelPrices(companyId?: string): FuelPrice[] {
 }
 
 export function useCompanies() {
-  return useLiveQuery(() => db.companies.orderBy('name').toArray(), [], [])
+  return useLiveQuery(() => companyRepo.list(), [], [])
 }
 
 export function useActiveCompanyId(): string | undefined {
@@ -83,7 +88,7 @@ export function useActiveCompanyId(): string | undefined {
 
 export function useActiveCompany() {
   const id = useActiveCompanyId()
-  return useLiveQuery(async () => (id ? db.companies.get(id) : undefined), [id])
+  return useLiveQuery(async () => (id ? companyRepo.get(id) : undefined), [id])
 }
 
 /**
@@ -108,7 +113,7 @@ export function useVehicles(companyId?: string, options?: { includeArchived?: bo
   return useLiveQuery(
     async () => {
       if (!companyId) return []
-      const list = await db.vehicles.where('companyId').equals(companyId).toArray()
+      const list = await vehicleRepo.listByCompany(companyId)
       // Il filtro è in JavaScript e non un indice: IndexedDB non accetta `null` come chiave, quindi
       // un indice su `archivedAt` conterrebbe le sole righe archiviate — l'opposto di ciò che serve.
       const visible = includeArchived ? list : list.filter((v) => v.archivedAt === null)
@@ -120,13 +125,23 @@ export function useVehicles(companyId?: string, options?: { includeArchived?: bo
 }
 
 export function useVehicle(id?: string) {
-  return useLiveQuery(async () => (id ? db.vehicles.get(id) : undefined), [id])
+  return useLiveQuery(async () => (id ? vehicleRepo.get(id) : undefined), [id])
 }
 
-export function useDepots(companyId?: string) {
+/**
+ * Le sedi dell'azienda. Vedi `useVehicles`: le archiviate restano fuori se non le si chiede —
+ * stesso caso, citato per nome in `src/lib/archivable.ts` — [D32].
+ */
+export function useDepots(companyId?: string, options?: { includeArchived?: boolean }) {
+  const includeArchived = options?.includeArchived ?? false
   return useLiveQuery(
-    async () => (companyId ? db.depots.where('companyId').equals(companyId).toArray() : []),
-    [companyId],
+    async () => {
+      if (!companyId) return []
+      const list = await depotRepo.listByCompany(companyId)
+      const visible = includeArchived ? list : list.filter((d) => d.archivedAt === null)
+      return visible.sort((a, b) => a.name.localeCompare(b.name))
+    },
+    [companyId, includeArchived],
     [],
   )
 }
@@ -137,7 +152,7 @@ export function usePlaces(companyId?: string, options?: { includeArchived?: bool
   return useLiveQuery(
     async () => {
       if (!companyId) return []
-      const list = await db.places.where('companyId').equals(companyId).toArray()
+      const list = await placeRepo.listByCompany(companyId)
       const visible = includeArchived ? list : list.filter((p) => p.archivedAt === null)
       return visible.sort((a, b) => a.label.localeCompare(b.label))
     },
@@ -150,7 +165,7 @@ export function useTrips(companyId?: string) {
   return useLiveQuery(
     async () => {
       if (!companyId) return []
-      const list = await db.trips.where('companyId').equals(companyId).toArray()
+      const list = await tripRepo.listByCompany(companyId)
       return list.sort((a, b) => b.date.localeCompare(a.date))
     },
     [companyId],
@@ -159,27 +174,16 @@ export function useTrips(companyId?: string) {
 }
 
 export function useTrip(id?: string) {
-  return useLiveQuery(async () => (id ? db.trips.get(id) : undefined), [id])
+  return useLiveQuery(async () => (id ? tripRepo.get(id) : undefined), [id])
 }
 
+// `stopRepo.listByTrip` ordina già per `seq`: un secondo sort qui sarebbe ridondante.
 export function useStops(tripId?: string) {
-  return useLiveQuery(
-    async () => {
-      if (!tripId) return []
-      const list = await db.stops.where('tripId').equals(tripId).toArray()
-      return list.sort((a, b) => a.seq - b.seq)
-    },
-    [tripId],
-    [],
-  )
+  return useLiveQuery(async () => (tripId ? stopRepo.listByTrip(tripId) : []), [tripId], [])
 }
 
 export function useRoutes(tripId?: string) {
-  return useLiveQuery(
-    async () => (tripId ? db.routes.where('tripId').equals(tripId).toArray() : []),
-    [tripId],
-    [],
-  )
+  return useLiveQuery(async () => (tripId ? routeRepo.listByTrip(tripId) : []), [tripId], [])
 }
 
 /**
@@ -192,7 +196,7 @@ export function useRoutes(tripId?: string) {
  */
 export function useCompanyRoutes(companyId?: string) {
   return useLiveQuery(
-    async () => (companyId ? db.routes.where('companyId').equals(companyId).toArray() : []),
+    async () => (companyId ? routeRepo.listByCompany(companyId) : []),
     [companyId],
     [],
   )
@@ -201,7 +205,7 @@ export function useCompanyRoutes(companyId?: string) {
 /** Tutte le tappe della company. Vedi `useCompanyRoutes`: stessa lettura, stesso motivo. */
 export function useCompanyStops(companyId?: string) {
   return useLiveQuery(
-    async () => (companyId ? db.stops.where('companyId').equals(companyId).toArray() : []),
+    async () => (companyId ? stopRepo.listByCompany(companyId) : []),
     [companyId],
     [],
   )
