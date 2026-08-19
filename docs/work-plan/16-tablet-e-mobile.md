@@ -237,8 +237,6 @@ rilievi sono passati da uno scettico prima di essere creduti. Il perché di cias
 
 ## Definizione di completato
 
-## Definizione di completato
-
 A 375, 768 e 1024 px si arriva in fondo ai flussi principali — creare un mezzo, creare un viaggio,
 aggiungere una tappa, leggere i report — senza scorrimento orizzontale e senza controlli
 irraggiungibili.

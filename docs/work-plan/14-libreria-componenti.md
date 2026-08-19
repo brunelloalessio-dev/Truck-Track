@@ -1,6 +1,6 @@
 # Step 14 — Libreria di componenti e identità visiva
 
-> Stato: **[x] Completato** · Taglia: **L** · Chiuso il 18 agosto 2026
+> Stato: **[x] Completato — 34/34** · Taglia: **L** · Chiuso il 18 agosto 2026
 
 ## Le due decisioni
 

@@ -36,12 +36,17 @@ npm run dev
 
 L'applicazione si apre su `http://localhost:5173`.
 
-| Comando           | Cosa fa                   |
-| ----------------- | ------------------------- |
-| `npm run dev`     | Avvia in sviluppo         |
-| `npm run build`   | Compila per la produzione |
-| `npm run preview` | Serve la build compilata  |
-| `npm run test`    | Esegue i test             |
+| Comando              | Cosa fa                                                             |
+| -------------------- | ------------------------------------------------------------------- |
+| `npm run dev`        | Avvia in sviluppo                                                   |
+| `npm run build`      | Compila per la produzione                                           |
+| `npm run preview`    | Serve la build compilata                                            |
+| `npm run test`       | Esegue i test                                                       |
+| `npm run lint`       | Linter (oxlint)                                                     |
+| `npm run format`     | Formatta con Prettier                                               |
+| `npm run guardrails` | Misura i guardrail del progetto su tutto `src/`                     |
+| `npm run checkboxes` | Verifica che i contatori del piano di lavoro tornino con le caselle |
+| **`npm run verify`** | **Il cancello unico**: tipi, test, linter, formattatore e guardrail |
 
 ## Servizio di calcolo itinerari
 
@@ -86,6 +91,7 @@ src/
 | ---------------------------------------------------------------------------------- | --------------------------------------------------- |
 | [docs/work-plan/](docs/work-plan/)                                                 | Piano di lavoro completo, diviso in step spuntabili |
 | [docs/work-plan/00-decisioni-tecniche.md](docs/work-plan/00-decisioni-tecniche.md) | Scelte architetturali e relative motivazioni        |
+| [docs/work-plan/storia.md](docs/work-plan/storia.md)                               | Che cosa ha chiuso ogni blocco di lavoro            |
 | [docs/regole-codice.md](docs/regole-codice.md)                                     | Regole operative di codice                          |
 | [CLAUDE.md](CLAUDE.md)                                                             | Convenzioni vincolanti e guardrail                  |
 

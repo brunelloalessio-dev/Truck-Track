@@ -2,7 +2,15 @@
 
 > Stato: **[ ] Da valutare — 0/12** · Taglia: **L** · Dipende da: una decisione del committente. La dipendenza dal proprietario esplicito dello Step 15 **è caduta**: quel proprietario è stato cancellato, vedi [D23](00-decisioni-tecniche.md)
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12, dopo il blocco 9.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12, insieme allo
+> [Step 12](12-cloud-login.md).
+>
+> **Cinque delle dodici caselle qui sotto sono la stessa cosa di cinque caselle dello Step 12**, e
+> sono marcate. I due step sono **strade alternative** — servizio gestito qui, backend proprio là —
+> quindi il giorno della decisione una delle due liste diventa `[-]` per intero e le cinque non si
+> fanno due volte. Restano scritte in entrambi i posti perché descrivono la stessa cosa **su strade
+> diverse**, e il contatore del blocco lo dichiara: 32 caselle scritte, 27 distinte —
+> [D36](00-decisioni-tecniche.md).
 
 ## La richiesta
 
@@ -77,11 +85,11 @@ sviluppatore.
 - [ ] Generazione di codici di invito con scadenza e numero massimo di utilizzi
 - [ ] Schermata di accettazione invito tramite codice
 - [ ] Gestione dei membri di un'azienda: elenco, ruolo, revoca
-- [ ] Implementare `SupabaseRepository` con le stesse firme dei repository esistenti
-- [ ] Selettore della modalità: solo locale, solo remota, ibrida con cache offline
-- [ ] Migrazione guidata dei dati locali verso il proprio account
-- [ ] Spostare la chiave API del servizio di routing lato server, così da non esporla
-- [ ] Informativa privacy e cancellazione dell'account su richiesta
+- [ ] Implementare `SupabaseRepository` con le stesse firme dei repository esistenti · _alternativa a «Implementazione `HttpRepository`» dello [Step 12](12-cloud-login.md): se ne fa una sola_
+- [ ] Selettore della modalità: solo locale, solo remota, ibrida con cache offline · _la stessa casella dello [Step 12](12-cloud-login.md), su qualunque strada_
+- [ ] Migrazione guidata dei dati locali verso il proprio account · _alternativa alla «Migrazione guidata dei dati locali verso il server» dello [Step 12](12-cloud-login.md)_
+- [ ] Spostare la chiave API del servizio di routing lato server, così da non esporla · _alternativa alla casella gemella dello [Step 12](12-cloud-login.md)_
+- [ ] Informativa privacy e cancellazione dell'account su richiesta · _la stessa casella dello [Step 12](12-cloud-login.md) («Adeguamento GDPR»), su qualunque strada_
 
 ## Nota di sicurezza
 

@@ -142,6 +142,11 @@ valori del limitatore. Da rifare prima di ogni distribuzione, perché sono condi
 resta privato non produce effetti; il giorno in cui viene condiviso, l'assenza di licenza è essa
 stessa una scelta, e conviene che sia deliberata.
 
+**Stato: nessuna casella, e la condizione è scritta** — si apre prima di una distribuzione a terzi,
+insieme a [R01](#r01--tile-server-della-mappa--priorità-alta) e
+[R07](#r07--basemap-carto-in-produzione--priorità-bassa), che sono la stessa famiglia. Il criterio
+delle caselle senza blocco sta in [D36](00-decisioni-tecniche.md).
+
 ---
 
 ## Domande ancora aperte

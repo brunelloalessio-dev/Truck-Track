@@ -1,14 +1,15 @@
 # Step 09 — Report e grafici
 
-> Stato: **[~] In corso — 7/18 fatti, 3 a metà** · Taglia: **L** · Dipende da: Step 08 (prezzo storicizzato)
+> Stato: **[~] In corso — 7/18 fatti, 3 a metà, 2 rientrate** · Taglia: **L** · Dipende da: Step 08 (prezzo storicizzato)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 8.
 >
-> **Un difetto censito il 19 agosto, dal blocco 6, e non corretto perché è di qui:** l'asse dei costi
-> dipinge **6 px fuori dal proprio grafico** e la prima etichetta si legge «2k €» invece di
-> «12k €». Il testo nel documento è giusto — è il margine sinistro a non bastare quando il numero
-> guadagna una cifra. Misurato sul cruscotto a 1280 px, e vale per ogni grafico che arrivi alle
-> cinque cifre.
+> ~~Un difetto censito il 19 agosto, dal blocco 6~~ — **chiuso dal blocco 6 bis**, e non da qui.
+> Guardato su un telefono si è capito che non era un'etichetta che sborda di 6 px: era **una cifra
+> in meno**, «4k €» al posto di 14.000 €, a ogni larghezza. La trappola resta scritta in
+> `CLAUDE.md` e in [D35](00-decisioni-tecniche.md): un margine sinistro negativo con una `YAxis` a
+> larghezza fissa taglia in silenzio la cifra più significativa, e si vede solo provando
+> l'etichetta **più lunga** che quel grafico può produrre.
 
 ## Obiettivo
 
@@ -20,7 +21,13 @@ ottimizzare.
 ### Infrastruttura
 
 - [x] Livello di aggregazione che interroga il database e produce le serie temporali
-- [ ] Filtri globali del cruscotto: intervallo di date, company, mezzi selezionati
+- [ ] Filtri globali del cruscotto: intervallo di date, company, mezzi selezionati.
+      **Attenzione al filtro per company, ed è l'unico punto del progetto in cui serve:** oggi ogni
+      lettura dei report parte dall'azienda attiva e una sola, quindi il garage personale dello
+      [Step 15](15-area-personale.md) non può finire dentro una somma aziendale **per costruzione**.
+      Questo filtro è il primo posto in cui più titolari entrerebbero nello stesso totale, e
+      [D23](00-decisioni-tecniche.md) dice che il garage non ci va. Se il contrassegno di specie non
+      esiste ancora, il filtro resta sull'azienda attiva e non diventa multi-titolare
 - [~] Cache dei risultati aggregati, invalidata quando cambiano i viaggi
 - [x] Configurazione condivisa dei grafici: palette coerente, formattazione, tema chiaro e scuro
 
@@ -74,7 +81,11 @@ più rilevante di quanto sembri.
 
 **Campo calcolato e mai mostrato:** `VehicleUsage.hours` viene calcolato e non arriva in tabella; la
 stessa quantità è ricalcolata in `useVehicleStats.ts`, dove invece si vede. C'è duplicazione di
-logica fra le due cartelle.
+logica fra le due cartelle. **Aggiornato dal blocco 6 ter:** la duplicazione ha ora una casella
+propria, ed è nello [Step 04](04-cruscotto-mezzo.md) in testa alla sezione Costi, dove vivono i
+suoi primi consumatori e la schermata che oggi mostra il numero sbagliato — 15.618 € contro
+16.031 € per lo stesso mezzo. Qui restano le **due caselle che vi si appoggiano**, e la casella è
+contata una volta sola.
 
 ## Note
 

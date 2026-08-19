@@ -1,51 +1,54 @@
 #!/usr/bin/env node
 // Hook PostToolUse (Edit|Write) — Truck Track.
-// Analizza SOLO il testo appena scritto, mai il file intero: così il codice preesistente
-// non fa scattare l'allarme a ogni modifica. Fail-open: qualsiasi errore interno esce 0.
+//
+// **Le regole non stanno qui.** Stanno in `scripts/guardrails.mjs`, che è anche ciò che gira con
+// `npm run guardrails`. Finché ce n'erano due copie divergevano senza dirlo: l'hook trattava H5
+// come avviso mentre `CLAUDE.md` lo dichiara bloccante, e nessuno dei due file sapeva di sbagliare.
+// Il perché sta in D36.
+//
+// Due controlli, e sono due perché guardano cose diverse:
+//   - sul **testo appena scritto**, così il codice preesistente non fa scattare l'allarme a ogni
+//     modifica di un file che è già in quello stato;
+//   - sul **file a disco**, per H3, che è un conteggio di righe e non una regola ambigua. L'hook
+//     gira dopo la scrittura, quindi il file che legge è quello definitivo: il conteggio è esatto.
+//
+// Fail-open dichiarato: qualsiasi errore interno esce 0. Un hook che rompe il lavoro perché ha
+// sbagliato a leggere il proprio input è peggio di un hook assente.
+import { fileURLToPath } from 'node:url'
+
 let raw = ''
-process.stdin.on('data', (c) => (raw += c))
-process.stdin.on('end', () => {
+process.stdin.on('data', (chunk) => (raw += chunk))
+process.stdin.on('end', async () => {
   try {
-    const { tool_input: t = {} } = JSON.parse(raw)
-    const file = t.file_path || ''
+    const { tool_input: input = {} } = JSON.parse(raw)
+    const file = input.file_path || ''
     if (!/\/src\/.*\.tsx?$/.test(file)) process.exit(0)
-    const text = t.new_string ?? t.content ?? ''
 
-    const blocchi = []
-    if (/(:\s*any\b|\bas\s+any\b|<any>)/.test(text))
-      blocchi.push('H1 — `any` esplicito: tipizza, oppure usa `unknown` con narrowing.')
-    if (/@ts-ignore\s*$/m.test(text))
-      blocchi.push('H1 — `@ts-ignore` senza commento che ne spieghi il motivo.')
-    if (!/\/src\/db\//.test(file) && /from\s+['"][^'"]*(dexie|\/db\/db)['"]/.test(text))
-      blocchi.push(
-        'H4 — import di Dexie fuori da src/db/: passa dai repository in src/db/repositories.ts.',
-      )
-    // H6 — le soglie predefinite di Tailwind sono state rimosse dal tema: una `md:` rimasta in
-    // giro non genera nulla e non se ne accorge nessuno. Il confine iniziale esclude le
-    // sottostringhe (`--shadow-sm:`, `icon-sm`), il seguito esclude le chiavi di oggetto, che
-    // Prettier scrive sempre con uno spazio dopo i due punti (`sm: 'h-8 px-2.5'`).
-    if (/(?<![\w-])(?:sm|md|lg|xl|2xl):(?=[a-z0-9[])/.test(text))
-      blocchi.push(
-        'H6 — soglia responsive predefinita di Tailwind: le soglie del progetto sono `tablet:`, `desktop:` e `touch:`.',
-      )
+    const rules = await import(
+      fileURLToPath(new URL('../../scripts/guardrails.mjs', import.meta.url))
+    )
 
-    const avvisi = []
-    if (!/\/src\/services\//.test(file) && /\bfetch\s*\(/.test(text))
-      avvisi.push(
-        'H5 — fetch fuori da src/services/: geocoding, routing e matrice passano da src/services/cache.ts.',
-      )
-    const moduloDiConversione = /\/src\/(lib|services)\//.test(file)
-    if (!moduloDiConversione && /(\/\s*1000|\*\s*3600|\/\s*3600|\/\s*60)\b/.test(text))
-      avvisi.push('S1 — conversione di unità a mano: usa gli helper di src/lib/format.ts.')
+    const { blocking, warnings } = rules.checkText(file, input.new_string ?? input.content ?? '')
 
-    if (blocchi.length) {
-      console.error('Guardrail Truck Track — violazioni bloccanti:\n- ' + blocchi.join('\n- '))
+    // H3 si misura sul file intero, sempre. Oggi i file oltre le 350 righe sono **zero** — il più
+    // lungo ne ha 349 — quindi ogni scatto è una violazione nuova e non un rimprovero al passato.
+    // Il messaggio esce comunque **dopo** la scrittura: non la annulla, dice che ora va spezzata.
+    const tooLong = rules.checkFileLength(file)
+    if (tooLong) blocking.push(tooLong)
+
+    if (blocking.length) {
+      console.error('Guardrail Truck Track — violazioni bloccanti:\n- ' + blocking.join('\n- '))
       process.exit(2)
     }
-    if (avvisi.length) console.log('Guardrail — avvisi:\n- ' + avvisi.join('\n- '))
+    if (warnings.length) console.log('Guardrail — avvisi:\n- ' + warnings.join('\n- '))
   } catch {
     // fail-open volutamente silenzioso
   }
   process.exit(0)
 })
-// H2 (un componente per file) e H3 (350 righe) restano al critic: come regex danno troppi falsi positivi.
+// H2 (un componente per file) resta al `critic`, e il numero che lo giustifica sta in testa a
+// `scripts/guardrails.mjs`: 12 falsi positivi su 140 file con la regex ingenua.
+//
+// Quello che l'hook **non** può vedere, e va saputo: `prettier --write` passa da Bash, non da
+// Edit o Write. D17 registra che il formattatore ha portato `seed.ts` da 321 a 429 righe da solo,
+// quindi H3 va rimisurato dopo la formattazione — è un passo di `npm run verify`.

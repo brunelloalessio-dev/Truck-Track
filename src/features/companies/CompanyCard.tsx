@@ -25,7 +25,14 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
   const remove = async () => {
     const confirmed = await confirm({
       title: `Eliminare "${company.name}"?`,
-      description: `Verranno eliminati anche ${vehicles.length} mezzi, la rubrica e tutti i viaggi di questa azienda. L'operazione non è reversibile.`,
+      /*
+       * **L'elenco dice tutte e dodici le tabelle che `companyRepo.remove` svuota**, e non le tre
+       * di quando fu scritto: il blocco 4 gli ha aggiunto autisti, registro e scadenze, e il
+       * blocco 5 prezzi e tariffe, senza che questa riga se ne accorgesse. Una conferma che
+       * dichiara meno di quello che succede è lo stesso difetto di [D26] visto dall'altro lato —
+       * lì i numeri cambiavano da soli, qui sparisce roba che nessuno aveva nominato.
+       */
+      description: `Verranno eliminati anche ${vehicles.length} mezzi, gli autisti, le sedi, i luoghi della rubrica, tutti i viaggi, il registro delle manutenzioni con le sue scadenze, e i prezzi dei carburanti e le tariffe di questa azienda. L'operazione non è reversibile.`,
       confirmLabel: 'Elimina azienda',
       tone: 'danger',
     })

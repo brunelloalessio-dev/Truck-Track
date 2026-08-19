@@ -8,6 +8,53 @@ da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ---
 
+## Indice
+
+Trentasei decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
+riga, salta al punto. La colonna «Blocco» dice in quale blocco di lavoro la decisione è stata presa,
+e `—` significa che è anteriore ai blocchi o che è una domanda del committente.
+
+| ADR                                                                                                                | Che cosa decide                                                                                         | Blocco |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------ |
+| [D01](#d01--stack-applicativo)                                                                                     | Stack applicativo                                                                                       | —      |
+| [D02](#d02--provider-mappe-geocoding-e-routing)                                                                    | Provider mappe, geocoding e routing                                                                     | —      |
+| [D03](#d03--tiles-della-mappa)                                                                                     | Tiles della mappa                                                                                       | —      |
+| [D04](#d04--persistenza-locale)                                                                                    | Persistenza locale                                                                                      | —      |
+| [D05](#d05--ottimizzazione-multi-mezzo)                                                                            | Ottimizzazione multi-mezzo                                                                              | —      |
+| [D06](#d06--interfaccia-utente)                                                                                    | Interfaccia utente                                                                                      | —      |
+| [D07](#d07--stato-applicativo)                                                                                     | Stato applicativo                                                                                       | —      |
+| [D08](#d08--qualità-e-test)                                                                                        | Qualità e test                                                                                          | —      |
+| [D09](#d09--struttura-delle-cartelle)                                                                              | Struttura delle cartelle                                                                                | —      |
+| [D10](#d10--versione-di-maplibre)                                                                                  | Versione di MapLibre                                                                                    | —      |
+| [D11](#d11--libreria-di-componenti-radix-primitives-non-la-cli-di-shadcn)                                          | Libreria di componenti: Radix Primitives, non la CLI di shadcn                                          | 1      |
+| [D12](#d12--identità-visiva-monocromatica)                                                                         | Identità visiva monocromatica                                                                           | 1      |
+| [D13](#d13--niente-si-muove-quando-la-scheda-è-considerata-nascosta)                                               | Niente si muove quando la scheda è considerata nascosta                                                 | —      |
+| [D14](#d14--il-piano-si-ordina-per-lavoro-non-per-numero)                                                          | Il piano si ordina per lavoro, non per numero                                                           | 1      |
+| [D15](#d15--il-backup-vive-dentro-srcdb-e-h4-aveva-una-terza-violazione-non-censita)                               | Il backup vive dentro `src/db/`, e H4 aveva una terza violazione non censita                            | 1      |
+| [D16](#d16--companycolor-si-rimuove)                                                                               | `Company.color` si rimuove                                                                              | 1      |
+| [D17](#d17--un-linter-che-non-dipende-dal-compilatore-e-prettier-misurato-sul-codice)                              | Un linter che non dipende dal compilatore, e Prettier misurato sul codice                               | 1      |
+| [D18](#d18--due-soglie-sole-e-i-nomi-di-tailwind-si-rimuovono)                                                     | Due soglie sole, e i nomi di Tailwind si rimuovono                                                      | 2      |
+| [D19](#d19--il-bersaglio-toccabile-si-decide-dal-puntatore-non-solo-dalla-larghezza)                               | Il bersaglio toccabile si decide dal puntatore, non solo dalla larghezza                                | 2      |
+| [D20](#d20--lelenco-dei-viaggi-ha-una-struttura-sola-non-due-impaginazioni-alternate)                              | L'elenco dei viaggi ha una struttura sola, non due impaginazioni alternate                              | 2      |
+| [D21](#d21--la-manutenzione-entra-prima-del-modello-dei-costi)                                                     | La manutenzione entra prima del modello dei costi                                                       | —      |
+| [D22](#d22--lo-sbordo-orizzontale-non-si-misura-sul-documento)                                                     | Lo sbordo orizzontale non si misura sul documento                                                       | 2      |
+| [D23](#d23--un-titolare-solo-e-le-scadenze-del-mezzo-diventano-scadenze-vere)                                      | Un titolare solo, e le scadenze del mezzo diventano scadenze vere                                       | —      |
+| [D24](#d24--il-carico-i-bancali-si-contano-il-ritiro-no)                                                           | Il carico: i bancali si contano, il ritiro no                                                           | —      |
+| [D25](#d25--una-scadenza-non-è-sempre-del-mezzo-e-il-criterio-che-decide-quali-entrano)                            | Una scadenza non è sempre del mezzo, e il criterio che decide quali entrano                             | —      |
+| [D26](#d26--non-si-cancella-ciò-che-lo-storico-cita-si-archivia)                                                   | Non si cancella ciò che lo storico cita: si archivia                                                    | —      |
+| [D27](#d27--il-futuro-del-database-resta-aperto-e-questo-è-ciò-che-si-fa-intanto)                                  | Il futuro del database resta aperto, e questo è ciò che si fa intanto                                   | —      |
+| [D28](#d28--la-tenuta-dei-dati-primo-avvio-esplicito-e-ciò-che-non-entra-nel-backup-esce-da-dexie)                 | La tenuta dei dati: primo avvio esplicito, e ciò che non entra nel backup esce da Dexie                 | 2 bis  |
+| [D29](#d29--accessibilità-il-contrasto-si-misura-nel-contesto-il-movimento-si-può-rifiutare)                       | Accessibilità: il contrasto si misura nel contesto, il movimento si può rifiutare                       | 2 bis  |
+| [D30](#d30--una-riga-non-è-un-controllo-e-liniziale-in-grassetto-è-uneccezione-dichiarata)                         | Una riga non è un controllo, e l'iniziale in grassetto è un'eccezione dichiarata                        | —      |
+| [D31](#d31--la-versione-del-file-di-backup-non-è-la-versione-di-dexie-e-la-catena-nasce-prima-di-servire)          | La versione del file di backup non è la versione di Dexie, e la catena nasce prima di servire           | 3      |
+| [D32](#d32--il-blocco-4-le-decisioni-che-si-prendono-scrivendo-il-codice-e-non-prima)                              | Il blocco 4: le decisioni che si prendono scrivendo il codice, e non prima                              | 4      |
+| [D33](#d33--il-blocco-5-un-prezzo-ha-una-data-unazienda-ha-i-suoi-costi-e-ibrido-non-è-un-carburante)              | Il blocco 5: un prezzo ha una data, un'azienda ha i suoi costi, e «ibrido» non è un carburante          | 5      |
+| [D34](#d34--il-blocco-6-assegnare-costa-quanto-costa-davvero-e-una-ripartizione-non-scade-si-riverifica)           | Il blocco 6: assegnare costa quanto costa davvero, e una ripartizione non scade, si riverifica          | 6      |
+| [D35](#d35--il-blocco-6-bis-due-pannelli-non-ci-stanno-insieme-e-un-bersaglio-toccabile-può-nascondere-un-difetto) | Il blocco 6 bis: due pannelli non ci stanno insieme, e un bersaglio toccabile può nascondere un difetto | 6 bis  |
+| [D36](#d36--il-blocco-6-ter-un-piano-che-si-conta-da-solo-e-le-regole-con-una-implementazione-sola)                | Il blocco 6 ter: un piano che si conta da solo, e le regole con una implementazione sola                | 6 ter  |
+
+---
+
 ## D01 — Stack applicativo
 
 **Scelta:** Vite + React 19 + TypeScript in `strict` mode.
@@ -399,6 +446,33 @@ ampio rimasto e non bloccano nessuno. Con una sola eccezione da tenere d'occhio 
 **gestione delle sedi**, che è la dipendenza della "sede base" del mezzo ed è il punto di
 partenza di ogni viaggio. `Depot`, `depotSchema` e `depotRepo` esistono completi e non li
 chiama nessuno in scrittura: è lavoro di sola interfaccia.
+
+### Gli spostamenti del blocco 6 ter, con la prova
+
+Il 19 agosto 2026 il piano è stato riletto per intero. **Otto spostamenti sono stati proposti e due
+soli reggono al criterio**: sono quelli che cambiano davvero il blocco che esegue. Gli altri sei
+erano de-duplicazioni di documento o riordini senza prova, e stanno in
+[D36](#d36--il-blocco-6-ter-un-piano-che-si-conta-da-solo-e-le-regole-con-una-implementazione-sola)
+con il motivo per cui sono caduti.
+
+**Il cancello `npm run verify`, e con lui il perimetro dei test, passa dal blocco 7 al blocco 6 ter.**
+Non perché sia uno strumento e il 6 ter sia il blocco degli strumenti — quello è
+raggruppare per affinità, che questo documento vieta con queste parole esatte. Il motivo è che
+**`verify` ha guadagnato tre dipendenti nella stessa seduta**: la skill che chiude un blocco lo mette
+come primo passo, e il comando di revisione lo dichiara fra gli strumenti permessi e lo esegue.
+Nessuno dei quattro script esisteva prima di oggi. Lasciarlo al blocco 7 lascia due sole strade —
+enumerare a mano i quattro comandi in due file e riscriverli dopo, oppure citare uno script che non
+esiste, che è **il difetto stesso che la casella denuncia**, propagato da un documento a tre. È la
+forma di [D21](#d21--la-manutenzione-entra-prima-del-modello-dei-costi) §1: la cosa guadagna
+dipendenti, e farla dopo costa la cosa più i suoi chiamanti.
+
+**Le due caselle dell'itinerario reale dello [Step 06](06-pianificazione-percorso.md) vanno al blocco
+7**, e non le si sposta: non avevano un blocco. Il blocco 7 apre la scheda Costi del mezzo e i suoi
+KPI, cioè schermate nuove che mostrano chilometri e €/km poggiati sul ripiego in linea d'aria per
+1,32. Oggi la qualificazione di quel numero — la pastiglia «Stima» — arriva **solo** al
+pianificatore: se non è dello stesso blocco, quelle schermate nascono senza, e gliela si rimette
+addosso una per una. **Fra le due l'ordine è interno**: il motivo del ripiego lo produce la seconda,
+la prima lo mostra.
 
 **Conseguenza:** ogni file di step porta in testa la propria posizione nella sequenza. Se un
 blocco si sposta ancora, si aggiornano la tabella del README e quelle intestazioni, e il
@@ -1148,6 +1222,46 @@ blocco senza evento resterebbe comunque muto.
 `useOrsApiKey()` e `useLastBackupAt()` stanno in `src/app/data.ts` come tutti gli altri hook di
 lettura, ma usano `useSyncExternalStore`: la loro sorgente non è una query Dexie. La convenzione
 che conta è **dove l'interfaccia va a leggere**, non con quale strumento.
+
+### Il costo di una sessione, misurato — e le tre cose che lo riducono
+
+Il committente ha chiesto perché queste sessioni siano così lunghe. La risposta è misurabile, e non
+è quella che sembra.
+
+| Voce                                                      | Token  | Quota |
+| --------------------------------------------------------- | ------ | ----- |
+| Workflow «verifica caselle» — 20 agenti, 711 chiamate     | 2,18 M | 47%   |
+| Workflow «verifica spostamenti» — 16 agenti, 411 chiamate | 1,56 M | 34%   |
+| `supervisor` e `critic`                                   | ~0,2 M | 4%    |
+| Tutto il resto: lettura, scritture, misure nel browser    | ~0,7 M | 15%   |
+
+**L'85% è il fan-out multiagente, non la lettura dei documenti.** Ed è il numero che conta, perché
+la reazione istintiva — «i documenti sono troppo lunghi» — avrebbe portato a tagliare la cosa
+sbagliata.
+
+Tre scelte, in ordine di ritorno:
+
+**1. Un fan-out si dimensiona sui file da aprire, non sull'ambizione.** Venti agenti per rileggere
+diciassette file: otto bastavano, e il resto è stato avvio di agenti che si sono passati lo stesso
+contesto. La regola sta in `CLAUDE.md` accanto alle soglie di revisione. **La controverifica però
+non si taglia**, ed è l'eccezione dichiarata: ha respinto cinque ribaltamenti su nove e sei
+spostamenti su otto. Tagliarla farebbe risparmiare token e tornare a un piano che mente.
+
+**2. `CLAUDE.md` è il costo fisso più caro, perché si paga a ogni richiesta.** Era arrivato a 409
+righe portandosi dentro il **racconto** delle misure — «119, 26 e 6 px», «1.691 € contro 989 €» —
+che appartiene a questo file. Ora porta la regola e il numero che la rende azionabile, e il rimando
+per chi vuole la storia. **Misurato: da 31 a 24 KB, circa 1.700 token in meno per richiesta.** Meno
+della metà di quanto stimato prima di farlo, ed è scritto qui perché la prossima volta si parta dal
+numero vero: la sezione grossa sono le _Regole grafiche_, che sono operative e non si comprimono
+senza perdere ciò che serve mentre si scrive un componente.
+
+**3. Questo file ha un indice.** Trentasei ADR in 2.320 righe: chi cercava D31 apriva tutto. Ora la
+tabella in testa porta al punto, e non costa nessun rimando riscritto — le ancore sono le stesse che
+il documento già usa al proprio interno.
+
+**Quello che non si tocca, e va detto:** leggere il piano per intero è costato ~175.000 token, ed è
+esattamente ciò che il blocco chiedeva. Non è uno spreco da correggere, è il prezzo di una rilettura
+che si fa due volte in sette blocchi.
 
 ### Che cosa questa decisione non chiude
 
@@ -1947,71 +2061,389 @@ dispositivo per misurarla.
 
 ---
 
+## D36 — Il blocco 6 ter: un piano che si conta da solo, e le regole con una implementazione sola
+
+Il blocco 6 ter non tocca il prodotto. Rilegge il piano per intero — cosa che in sette blocchi non
+era mai successa — e mette nel repository gli strumenti che finora erano scritti a parole. Le due
+metà sono la stessa cosa vista da due lati: **ciò che si fa a mano ogni volta, prima o poi si fa
+sbagliato**, e il piano ne ha già la prova in tre punti.
+
+### La rilettura: nove ribaltamenti proposti, quattro passati
+
+Ogni casella dei diciassette step è stata verificata contro il codice — non contro quello che il
+documento afferma — e ogni verdetto che **ribaltava un segno** è passato da uno scettico con il
+mandato di refutarlo. È il metodo di [D14](#d14--il-piano-si-ordina-per-lavoro-non-per-numero), e
+serve esattamente a questo: **cinque ribaltamenti su nove sono stati respinti.**
+
+I quattro che sono passati:
+
+| Casella                                                              | Da → a                | Che cosa era successo                                                                                     |
+| -------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| «Sistema di versioning e migrazioni» ([Step 02](02-modello-dati.md)) | `[~]` → `[x]`         | Un residuo mai riletto: Dexie è alla `version(3)` con due `upgrade()` veri e il file ha la propria catena |
+| «Scheda Manutenzione del mezzo» ([Step 04](04-cruscotto-mezzo.md))   | `[ ]` → `[x]`         | Costruita dal blocco 4 passando dallo Step 17, e nessuno era tornato a spuntarla qui                      |
+| «Pannello di ottimizzazione» ([Step 07](07-ottimizzazione-vrp.md))   | `[x]` → `[~]`         | Tre cose su quattro sono a schermo; **l'obiettivo no**, né dichiarato né scelto                           |
+| «Eliminazione con conferma» ([Step 03](03-company-flotta.md))        | `[x]` → `[~]` → `[x]` | Difetto vero, chiuso da una riga: vedi sotto                                                              |
+
+**E uno dei cinque respinti vale quanto quelli passati.** Il verificatore voleva abbassare i
+riquadri di sintesi dei report perché non hanno un periodo selezionabile — ma il periodo è **la
+casella accanto**, che è già aperta. Abbassare anche questa avrebbe fatto pagare due volte la stessa
+funzionalità mancante, cioè il difetto di conteggio che D14 esiste per togliere. **Un contatore che
+mente in difetto mente.**
+
+**L'unica riga di `src/` che questo blocco ha scritto** nasce da un ribaltamento: la conferma prima
+di eliminare un'azienda nominava «N mezzi, la rubrica e tutti i viaggi», mentre `companyRepo.remove`
+svuota **dodici** tabelle — il blocco 4 le aveva aggiunto autisti, registro e scadenze, il blocco 5
+prezzi e tariffe. Una conferma che dichiara meno di quello che succede è
+[D26](#d26--non-si-cancella-ciò-che-lo-storico-cita-si-archivia) vista dall'altro lato: lì i numeri
+cambiavano da soli, qui spariva roba che nessuno aveva nominato.
+
+### Ogni cosa vive in un posto solo, e gli altri rimandano
+
+**Il difetto misurato:** rileggendo, **quattro numeri su sei** divergevano già fra `README.md` e
+`RIPRENDI-QUI.md` — i test (267 contro 268, con la misura a 268), le righe e i file (24.188 su 246
+contro 24.209 su 245), e **un errore di lint che era stato corretto e continuava a comparire fra i
+debiti aperti**. Nessuno dei due documenti sapeva di sbagliare, perché entrambi erano stati scritti
+a mano dallo stesso agente in due momenti diversi.
+
+**Scelta:** ogni cosa ha un posto solo, dichiarato in `CLAUDE.md` con la tabella che lo assegna. Le
+**misure di stato** stanno nella tabella «Stato attuale del codice, misurato» del
+[README](README.md) e in nessun altro documento; le **regole** in `CLAUDE.md`; i **motivi** qui; lo
+stato **per casella** nel file dello step; la **storia** in [storia.md](storia.md).
+
+**Perché non basta «aggiornarli tutti».** Aggiornare tre copie è un'operazione che riesce finché
+qualcuno se ne ricorda, e non se ne ricorda: sono già divergenti. Una copia sola non si può
+disallineare.
+
+### La storia esce dal punto di ripartenza
+
+`RIPRENDI-QUI.md` era arrivato a **666 righe** e portava la storia di sette blocchi. Chi riapre una
+sessione ha bisogno di sapere **dove siamo, che cosa non rifare e che cosa fare adesso** — non di
+rileggere sette blocchi per arrivarci. La storia è andata in [storia.md](storia.md), dal blocco più
+recente al primo, e il punto di ripartenza è tornato a fare il proprio mestiere.
+
+**Che cosa resta in `RIPRENDI-QUI.md`, ed è il criterio:** ciò che serve **prima di toccare il
+codice**. Le regole vive che un blocco precedente ha prodotto restano, perché sono trappole che si
+pagano subito; il racconto di come sono nate se ne va, perché si paga solo quando qualcuno chiede
+perché.
+
+### Ogni casella aperta o è in un blocco, o dichiara la condizione
+
+**Contando le orfane è emerso un terzo stato che non doveva esistere:** caselle aperte che non
+appartengono a nessun blocco e non dicono che cosa aspettano. Il ricalcolo di massa dei percorsi era
+appuntato «al blocco 6, con la politica di quota»; il blocco 6 **ha deciso di non costruire la
+matrice distanze** ([D34](#d34--il-blocco-6-assegnare-costa-quanto-costa-davvero-e-una-ripartizione-non-scade-si-riverifica)),
+cioè la premessa a cui era agganciato non è mai venuta al mondo. Stessa sorte per i parametri di
+turno dello Step 08, gemelli dei vincoli morbidi dello Step 07.
+
+**Il precedente che rende questo un difetto e non un dettaglio è nel piano da agosto:**
+l'esportazione CSV stava in due step, non era di nessuno dei due, e **non fu fatta da nessuno dei
+due**.
+
+**Scelta: due stati, non tre.** Una casella aperta o ha un blocco, o ha scritta accanto **la
+condizione che ce la porterebbe**. L'elenco delle condizioni sta nel [README](README.md), e non è
+una lista di scuse: «costa quota, e la quota è l'unica risorsa che non torna» è una ragione
+verificabile, «più avanti» non lo è.
+
+### Tre spostamenti valutati e scartati, con il motivo
+
+Registrati perché la scelta resti tracciabile e non venga rimessa in discussione a caso — è la forma
+che [regole-codice](../regole-codice.md) usa già per le regole scartate. Tutti e tre erano proposte
+mie, e tutti e tre sono caduti sotto due scettici indipendenti.
+
+**Il blocco 7 non si spezza.** Ha 48 caselle aperte o a metà contro le 14–32 di ogni altro blocco,
+ed era la candidatura più ovvia. Ma la prova di lavoro doppio non regge: fra le due metà proposte
+**non c'è nessun altro blocco in mezzo**, mentre 16A e 16B — il precedente citato — stanno agli
+estremi del piano con quattro blocchi in mezzo che ereditano dal primo. Senza nessuno in mezzo, un
+ordine interno dichiarato fa lo stesso lavoro di un confine. E il confine costa: **«blocco 7»
+compare 45 volte in otto documenti**, e ognuna vorrebbe dire uno di due blocchi diversi — lo stesso
+guasto silenzioso che il piano rifiuta di pagare per la rinumerazione. **La taglia resta un problema
+vero, ed è un criterio diverso da quello di D14**: si chiama eseguibilità, e se un giorno diventerà
+la ragione per spezzare qualcosa va dichiarata come tale invece di essere fatta passare per lavoro
+doppio.
+
+**Il blocco 9 non passa prima del blocco 8.** L'argomento era che il garage personale porta una
+regola — non entra nelle somme aziendali — che lo Step 15 e [D23](#d23--un-titolare-solo-e-le-scadenze-del-mezzo-diventano-scadenze-vere)
+dichiarano «da verificare una schermata alla volta», e che il blocco 8 apre nove pannelli nuovi.
+**Cade su due fatti.** Primo: quei documenti dicono **verificare**, e riverificare non è rifare —
+tradurlo in «ripassarli tutti» gonfia l'argomento. Secondo, ed è decisivo: i report sono per azienda
+**per costruzione**, perché ogni loro lettura scende da `useActiveCompanyId`, e un garage che è una
+`Company` come le altre ci entra come le altre. Di quell'argomento sopravvive **una casella su
+nove** — il filtro per company del cruscotto, che è l'unico punto in cui più titolari entrerebbero
+nello stesso totale — ed è diventata una nota accanto a quella casella.
+
+**Le cinque caselle che lo Step 13 ripete dallo Step 12 non escono da nessuno dei due.** Il
+precedente dell'export CSV non si applica: quello stava in **due blocchi diversi**, ed è per questo
+che nessuno lo fece. Step 12 e Step 13 sono **lo stesso blocco**, e soprattutto sono **due strade
+alternative** — backend proprio contro servizio gestito — di cui se ne percorrerà una sola. Non è
+lavoro doppio, è un **conteggio** doppio che gonfiava del 19% la taglia già XL del blocco: le
+caselle restano dove sono, marcate a coppie, e il README dichiara «32 scritte, 27 distinte».
+
+### Gli spostamenti che invece reggono stanno in D14
+
+Sono due e cambiano davvero il blocco che esegue: il cancello `npm run verify` con il perimetro dei
+test, che passa dal blocco 7 a questo; e le due caselle dell'itinerario reale dello
+[Step 06](06-pianificazione-percorso.md), che un blocco non l'avevano mai avuto.
+
+### Le regole hanno una implementazione sola, e H3 rientra
+
+**Il difetto:** l'hook e `CLAUDE.md` dicevano cose diverse. L'hook trattava H5 — «ogni chiamata
+esterna passa da `cache.ts`» — come un **avviso**, mentre `CLAUDE.md` lo dichiara **HARD**. Due
+implementazioni della stessa regola, divergenti, e nessuna delle due sapeva di sbagliare.
+
+**Scelta:** le regole vivono in `scripts/guardrails.mjs`, e lo importano sia l'hook — che guarda il
+testo appena scritto — sia `npm run guardrails`, che misura tutto `src/` e produce i numeri della
+tabella di stato. Una sola implementazione non può divergere da sé stessa.
+
+**H3 entra nell'hook, e la ragione per cui prima non c'era non si applicava a lui.** «Come
+espressioni regolari darebbero troppi falsi positivi» è vero per H2 e falso per H3: **H3 è un
+conteggio di righe**. E l'hook è `PostToolUse`, cioè gira **dopo** la scrittura — il file che legge
+è quello definitivo, quindi il conteggio è esatto e non euristico. Il limite si dichiara nel
+messaggio: bloccare non annulla la scrittura, dice che ora il file va spezzato.
+
+**H2 resta fuori, e adesso c'è il numero.** La regex ingenua sulle dichiarazioni che cominciano per
+maiuscola segnala **12 file su 140**, e sono **tutti** falsi positivi: `TONES`, `ICONS`, `SIZES`
+sono costanti, non componenti. Un cancello che grida al lupo dodici volte su dodici smette di essere
+letto — è lo stesso argomento con cui si scartano gli avvisi rumorosi, applicato prima di
+introdurli.
+
+**Quello che nessuno strumento vede, e va saputo:** `prettier --write` passa da Bash, non da Edit,
+quindi l'hook non lo intercetta — e [D17](#d17--un-linter-che-non-dipende-dal-compilatore-e-prettier-misurato-sul-codice)
+registra che il formattatore da solo ha portato un file da 321 a 429 righe. È il motivo per cui
+`npm run verify` mette `guardrails` **in fondo**, dopo `format:check`.
+
+### Un cancello sempre rosso non è un cancello
+
+`npm run verify` sarebbe nato rosso e sarebbe rimasto rosso: H4 ha una violazione, `src/app/data.ts`,
+dichiarata in [D15](#d15--il-backup-vive-dentro-srcdb-e-h4-aveva-una-terza-violazione-non-censita) e
+assegnata al blocco 7. Un cancello che nessuno può far passare viene disattivato entro la settimana.
+
+**Scelta:** un elenco di **eccezioni dichiarate** dentro lo script, ognuna con l'ADR che la motiva.
+Lo script le conta a parte e non fallisce; una violazione **nuova** lo fa fallire. Quando il blocco 7
+chiude quella riga, la voce sparisce dall'elenco e lo script torna a sorvegliare anche lì. È
+l'opposto di spegnere la regola: l'eccezione è scritta dove chi la incontra la legge.
+
+### Gli strumenti che entrano, e quelli che non entrano
+
+Il criterio è quello dichiarato dal committente: **si automatizza ciò che si è dovuto rifare a mano
+più di una volta.** Se è successo una volta sola, non serve uno strumento.
+
+| Strumento                                                                           | Quante volte a mano                                                                                 | Esito     |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------- |
+| Il giro di misura nel browser (`scripts/measure-screen.js`, skill `measure-screen`) | **6 blocchi**: 2, 2 bis, 3, 4, 6, 6 bis                                                             | entra     |
+| La chiusura di un blocco (skill `close-block`)                                      | **8 blocchi**, con tre contatori corretti e quattro numeri divergenti                               | entra     |
+| Il conteggio delle caselle (`npm run checkboxes`)                                   | **3 correzioni** di contatore in sette blocchi                                                      | entra     |
+| H3 nell'hook                                                                        | **4-5 volte**: `seed.ts`, `types.ts`, la ripartizione due volte, cinque uscite da `repositories.ts` | entra     |
+| `npm run verify`                                                                    | regola attiva e disattesa dal primo giorno, e **tre dipendenti nati oggi**                          | entra     |
+| Il perimetro dei test                                                               | un conteggio sbagliato creduto per un blocco intero                                                 | entra     |
+| `engines.node` e `.nvmrc`                                                           | **zero** incidenti in sette blocchi                                                                 | non entra |
+| Un flusso GitHub Actions                                                            | nessuna CI, uno sviluppatore solo: senza `verify` locale non aggiunge nulla                         | non entra |
+| H2 nell'hook                                                                        | 12 falsi positivi su 140 file, misurati                                                             | non entra |
+| `shadow-*` e `text-sm` nell'hook                                                    | violati **una volta ciascuno**, e oggi a zero                                                       | non entra |
+| Una skill per **aprire** un blocco                                                  | duplicherebbe `RIPRENDI-QUI.md`, che questo blocco riduce proprio perché torni a farlo lui          | non entra |
+
+**Il perimetro dei test ha un limite dichiarato, e va detto perché sembra una svista:** oggi cambia
+il conteggio di **zero** — la cartella dei worktree è vuota e non c'è un file di test fuori da
+`src/`. Entra adesso perché `verify` incatena `vitest run`, e un cancello che scandisce un checkout
+fuori dal repository può andare rosso, o verde, su codice che non è del progetto.
+
+### Due difetti trovati misurando, e non leggendo — nel frammento di misura
+
+Il frammento che misura lo sbordo e i bersagli è stato **provato contro l'applicazione vera** invece
+di essere consegnato perché sembrava giusto. Ha sbagliato due volte, e sono i due errori che rendono
+il file più prezioso del tempo che risparmia:
+
+1. **`elementFromPoint` restituisce `null` fuori dallo schermo**, quindi ogni controllo sotto la
+   piega risultava minuscolo: **17 falsi positivi su una pagina sola**. Ora ogni controllo viene
+   portato in vista prima di essere sondato, e lo scorrimento rimesso dov'era.
+2. **Sondare gli angoli del quadrato boccia ogni controllo con i bordi arrotondati.** `rounded-lg`
+   sono 8 px di raggio: il punto d'angolo cade fuori dalla forma ed `elementFromPoint` restituisce
+   il genitore. **Cinque pulsanti da 44×44 esatti risultavano `0/4`.** Si sondano i punti medi dei
+   lati, che stanno sulle mediane dove il raggio non arriva, e che continuano a cadere **fuori** da
+   un controllo davvero più piccolo del quadrato richiesto.
+
+E una terza, che il progetto aveva già pagato a mano: la prima versione contava un `truncate` fra
+gli sbordi. È lo sbordo **voluto** di [D22](#d22--lo-sbordo-orizzontale-non-si-misura-sul-documento),
+ed è lo stesso errore che [D35](#d35--il-blocco-6-bis-due-pannelli-non-ci-stanno-insieme-e-un-bersaglio-toccabile-può-nascondere-un-difetto)
+aveva già fatto su «Linea Adriatica». Un frammento riscritto a memoria lo rifà; uno versionato, no.
+
+**È questo il ritorno vero del file**, e non le battute risparmiate: porta con sé cinque trappole
+già pagate, e chi lo riscrive da capo ne reintroduce almeno una.
+
+### E due che ha trovato il `critic`, sugli strumenti stessi
+
+Sono la prova che la soglia di revisione vale anche quando il codice non è di prodotto.
+
+- **Un commento diceva il contrario del codice.** `scripts/guardrails.mjs` dichiarava che H1 «si
+  misura soltanto e non decide l'esito», mentre H1 finiva fra le violazioni bloccanti in entrambi i
+  percorsi. È stato corretto **il commento e non il comportamento**: due reti sulla stessa regola
+  costano una regex, e l'hook gira mentre si scrive, cioè prima che il linter abbia visto qualcosa.
+  Ma un file che esiste per non far mentire i numeri non può mentire sul proprio conto.
+- **`npm run checkboxes` poteva uscire verde su un piano rotto.** Saltava i file senza caselle, e la
+  scorciatoia sembrava innocua perché l'unico file senza caselle è questo ADR. Il giorno in cui le
+  caselle di uno step vero sparissero — un merge, una riformattazione — l'intestazione continuerebbe
+  a dichiarare «18/26» e lo script tacerebbe. Ora salta un file solo se **non dichiara niente**.
+
+**E il primo test scritto su quelle funzioni ne ha trovata subito una terza**: `countLines('')`
+restituiva 1 invece di 0, perché `''.split('\n')` ha lunghezza uno. Oggi non cambia nessun numero —
+in `src/` non ci sono file vuoti — ed è esattamente il genere di errore che si scopre solo
+esercitando la funzione invece di rileggerla. I due script hanno ora **17 test**, e il perimetro di
+Vitest li dichiara per esteso invece che con un carattere jolly.
+
+### Che cosa il `supervisor` e il `critic` hanno imparato in sette blocchi
+
+Le loro istruzioni citavano «H1–H5 / S1–S3». `CLAUDE.md` oggi ha **H1–H6 e S1–S6**: quattro
+guardrail erano invisibili al revisore, fra cui tutte e tre le regole grafiche — che sono
+esattamente quelle su cui il `critic` ha prodotto il proprio rilievo migliore
+([D30](#d30--una-riga-non-è-un-controllo-e-liniziale-in-grassetto-è-uneccezione-dichiarata)),
+trovandole senza che nessuno gliele avesse chieste.
+
+Al `critic` sono state aggiunte due cose che nascono da difetti misurati, non da buone intenzioni:
+
+- **Non affermare un pixel che non hai misurato.** Una riga che dal markup sembrava sotto i 44 px ne
+  misurava 55 — ma andando a verificare quella segnalazione sbagliata è saltato fuori D22, che era
+  molto peggio. Vale nei due sensi: una geometria si dichiara «da verificare», e una segnalazione
+  sbagliata non si archivia.
+- **Prima di dichiarare una deviazione, controlla se è già dichiarata.** **Tre volte su sette
+  blocchi la correzione giusta è stata cambiare la regola, non il codice** — D19, D24, D30.
+
+Al `supervisor` è stata aggiunta la tabella delle **sei omissioni che sono già costate un difetto
+misurato**: il passo nella catena del backup quando nasce una tabella, i due numeri di versione che
+non vanno riallineati, le decisioni di migrazione in un modulo puro condiviso, la data del viaggio a
+`computeCost`, il filtro sugli archiviati, e il `.catch(reportFailure(...))` sulle scritture non
+attese. Sono i punti in cui un piano di **questo** progetto sbaglia, e nessuno di essi si deduce
+dalle regole generali.
+
+### Il costo di una sessione, misurato — e le tre cose che lo riducono
+
+Il committente ha chiesto perché queste sessioni siano così lunghe. La risposta è misurabile, e non
+è quella che sembra.
+
+| Voce                                                      | Token  | Quota |
+| --------------------------------------------------------- | ------ | ----- |
+| Workflow «verifica caselle» — 20 agenti, 711 chiamate     | 2,18 M | 47%   |
+| Workflow «verifica spostamenti» — 16 agenti, 411 chiamate | 1,56 M | 34%   |
+| `supervisor` e `critic`                                   | ~0,2 M | 4%    |
+| Tutto il resto: lettura, scritture, misure nel browser    | ~0,7 M | 15%   |
+
+**L'85% è il fan-out multiagente, non la lettura dei documenti.** Ed è il numero che conta, perché
+la reazione istintiva — «i documenti sono troppo lunghi» — avrebbe portato a tagliare la cosa
+sbagliata.
+
+Tre scelte, in ordine di ritorno:
+
+**1. Un fan-out si dimensiona sui file da aprire, non sull'ambizione.** Venti agenti per rileggere
+diciassette file: otto bastavano, e il resto è stato avvio di agenti che si sono passati lo stesso
+contesto. La regola sta in `CLAUDE.md` accanto alle soglie di revisione. **La controverifica però
+non si taglia**, ed è l'eccezione dichiarata: ha respinto cinque ribaltamenti su nove e sei
+spostamenti su otto. Tagliarla farebbe risparmiare token e tornare a un piano che mente.
+
+**2. `CLAUDE.md` è il costo fisso più caro, perché si paga a ogni richiesta.** Era arrivato a 409
+righe portandosi dentro il **racconto** delle misure — «119, 26 e 6 px», «1.691 € contro 989 €» —
+che appartiene a questo file. Ora porta la regola e il numero che la rende azionabile, e il rimando
+per chi vuole la storia. **Misurato: da 31 a 24 KB, circa 1.700 token in meno per richiesta.** Meno
+della metà di quanto stimato prima di farlo, ed è scritto qui perché la prossima volta si parta dal
+numero vero: la sezione grossa sono le _Regole grafiche_, che sono operative e non si comprimono
+senza perdere ciò che serve mentre si scrive un componente.
+
+**3. Questo file ha un indice.** Trentasei ADR in 2.320 righe: chi cercava D31 apriva tutto. Ora la
+tabella in testa porta al punto, e non costa nessun rimando riscritto — le ancore sono le stesse che
+il documento già usa al proprio interno.
+
+**Quello che non si tocca, e va detto:** leggere il piano per intero è costato ~175.000 token, ed è
+esattamente ciò che il blocco chiedeva. Non è uno spreco da correggere, è il prezzo di una rilettura
+che si fa due volte in sette blocchi.
+
+### Che cosa questa decisione non chiude
+
+Il piano si conta da solo, ma **non si giudica da solo**: nessuno script sa se un `[x]` è meritato,
+e la rilettura contro il codice resta un lavoro di lettura. È stata fatta due volte in due giorni; la
+terza va decisa, non aspettata.
+
+E il blocco 7 resta grande. L'ordine interno dichiarato è un rimedio più debole di un confine, e se
+alla prova dei fatti non basterà, la ragione per spezzarlo sarà l'eseguibilità — non il lavoro
+doppio, che qui non c'è.
+
+---
+
 ## Changelog delle decisioni
 
-| Data       | Decisione    | Modifica                                                                                                                                                                                 |
-| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                                         |
-| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                                      |
-| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                                       |
-| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                                             |
-| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                                 |
-| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                                                               |
-| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                                     |
-| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                              |
-| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                                            |
-| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                                             |
-| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                                     |
-| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                                           |
-| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                                     |
-| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                                       |
-| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                                      |
-| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                                          |
-| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                                   |
-| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                                |
-| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                              |
-| 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato               |
-| 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                                   |
-| 2026-08-19 | D24          | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                                           |
-| 2026-08-19 | D24, Step 07 | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                                     |
-| 2026-08-19 | D25          | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»                    |
-| 2026-08-19 | D25, D23     | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                               |
-| 2026-08-19 | D26          | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                                 |
-| 2026-08-19 | D24          | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                                   |
-| 2026-08-19 | D25          | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                                          |
-| 2026-08-19 | D28          | Blocco 2 bis: primo avvio come scelta esplicita, chiave ORS e data del backup fuori da Dexie, modulo unico degli errori, fasi di avvio                                                   |
-| 2026-08-19 | D29          | Contrasto dei token di stato misurato nel contesto e corretto nel tema chiaro; movimento ridotto rispettato; salto al contenuto                                                          |
-| 2026-08-19 | D13          | **Aggiunta una quinta conseguenza**: il documento non ha il focus, quindi `:focus` non corrisponde a nulla e nessuna regola CSS agganciata al focus è verificabile                       |
-| 2026-08-19 | D13          | **Aggiunta una sesta conseguenza**: il menu a tendina di un `<select>` nativo non si apre, quindi una scelta si verifica sull'evento `change` e non simulando l'apertura                 |
-| 2026-08-19 | D27          | **Confermata sul campo**: `persist()` rifiutata in silenzio da Chromium alla prima richiesta — «no» è davvero il caso normale                                                            |
-| 2026-08-19 | D30          | Decisa dal committente: le righe di elenco stanno a `h-9` e non sono controlli; i controlli del pianificatore si allineano alla scala; l'iniziale in grassetto è un'eccezione dichiarata |
-| 2026-08-19 | D31          | Blocco 3: la versione del **file** di backup va a 2 e Dexie resta a `version(1)`; la catena di innalzamento nasce con un passo identità dichiarato e un campione v1 congelato            |
-| 2026-08-19 | D31          | `timeWindow` in minuti dalla mezzanotte, con il limite dichiarato della mezzanotte; l'assenza di `priority` **è** la priorità normale, e si cancella con `undefined` esplicito           |
-| 2026-08-19 | D24, Step 06 | **Attuata**: `demandPallets` e `capacityPallets` esistono e si compilano; il commento sul controllo cumulativo è in `optimizer.ts`                                                       |
-| 2026-08-19 | D32          | Blocco 4: la cadenza si conta dalla scadenza vecchia; per le persone la data si chiede; `legs` entra e il motivo del ripiego no                                                          |
-| 2026-08-19 | D32, D26     | **Difetto misurato e corretto**: con il filtro sugli archiviati al valore predefinito, archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo                                   |
-| 2026-08-19 | D32, Step 06 | **Corretta una premessa**: `legs` e il motivo del ripiego non richiedevano una migrazione dedicata; il motivo per farli ora è un altro                                                   |
-| 2026-08-19 | D32, S1      | L'odometro resta in chilometri: è la lettura di uno strumento, non una distanza calcolata. Eccezione dichiarata                                                                          |
-| 2026-08-19 | D33          | Blocco 5: il prezzo del carburante ha una data di validità; il ripiego è «il più vecchio conosciuto», ed è la strada normale il giorno della migrazione                                  |
-| 2026-08-19 | D33, Step 02 | **Attuata la separazione di `Settings`**, rimandata qui dal blocco 4: prezzi e tariffe operative diventano righe per azienda                                                             |
-| 2026-08-19 | D33          | `Powertrain` nasce separato da `FuelType`: «ibrido» è una motorizzazione e non ha un prezzo. `CostBreakdown.fuelLiters` significa solo litri, e `energyKwh` gli si affianca              |
-| 2026-08-19 | D33, D31     | File di backup alla **4** e Dexie alla **3**: i due numeri restano diversi di uno, come D31 pretende                                                                                     |
-| 2026-08-19 | D33          | Decisa dal committente: `costPerKmExtra` **si affianca** al costo reale ricavato dal registro invece di essere sostituito; entrano tutte le voci intestate al mezzo                      |
-| 2026-08-19 | D33, Step 08 | `optimizer.costPerKm` smette di avere una formula propria e chiama `computeCost`: l'ottimizzatore assegnava a costi diversi da quelli rendicontati                                       |
-| 2026-08-19 | D33          | **Difetto misurato e corretto**: tornando a «Termica», i campi elettrici restavano in archivio; e `Number(null)` trasformava un campo vuoto in uno zero                                  |
-| 2026-08-19 | D34          | Blocco 6: la funzione obiettivo è il **costo intero** e non il €/km — misurato, 1.691 € contro 989 € con il solo €/km                                                                    |
-| 2026-08-19 | D34, D05     | Aggiunta la passata di **relocate fra i giri**: la costruzione greedy è miope, e una tappa spostata a mano valeva il 20% del totale                                                      |
-| 2026-08-19 | D34          | Un'assegnazione **non ha un `isStale`**: si riverifica contro le tappe di adesso, e così si vede anche un carico cresciuto dopo                                                          |
-| 2026-08-19 | D34, D24     | **Attuato il terzo canale**: una tappa con bancali su un mezzo che non li dichiara si assegna e si segnala, dalla funzione fino alla schermata                                           |
-| 2026-08-19 | D34, D12     | I mezzi sulla mappa si distinguono per **lettera e peso del tratto**, non per colore: la casella dello Step 07 chiedeva una tinta per mezzo                                              |
-| 2026-08-19 | D34          | **Difetto misurato e corretto**: i carichi dei dati dimostrativi non stavano nel mezzo che li portava — 3.660 kg su un furgone da 1.400                                                  |
-| 2026-08-19 | D35          | Blocco 6 bis: sotto `desktop` il pianificatore mostra **un pannello per volta**; la soglia è una somma — 380 + 380 + 228 = 1.008                                                         |
-| 2026-08-19 | D35          | Il riepilogo del viaggio è una riga che si apre: a 720 px di altezza occupava **411 px** e all'elenco delle tappe ne restavano **86**                                                    |
-| 2026-08-19 | D35, D19     | **Difetto misurato e corretto, causa unica di tre sbordi**: `touch:min-w-11` sostituisce il `min-width: auto`, e il pulsante si stringe sotto la propria etichetta — 119, 26 e 6 px      |
-| 2026-08-19 | D35, D22     | **Corrette due voci del censimento**: «Linea Adriatica» è un `truncate` che taglia, e la notifica non esce dallo schermo — casella rientrata con la misura scritta                       |
-| 2026-08-19 | D35          | **Difetto trovato guardando**: il grafico dei costi mostrava «4k €» al posto di 14.000 €, per un margine sinistro negativo con asse a larghezza fissa                                    |
-| 2026-08-19 | D35, D19     | Seconda eccezione dichiarata ai 44 px: i **segnaposti** restano a 26, perché a 44 si coprirebbero fra loro; i controlli di zoom crescono davvero                                         |
-| 2026-08-19 | D35          | **Difetto nato nel blocco**: una `className` che varia su un contenitore di MapLibre cancella `maplibregl-map`, e il canvas esce dal proprio riquadro                                    |
-| 2026-08-19 | D35          | Giro su tutte le schermate a 375 px: **la targa smette di sparire** sotto `tablet:`, e con lei i km di una voce di registro, il nome dell'autista e lo stato «archiviato»                |
-| 2026-08-19 | D35          | Le **tessere numeriche** passano al conteggio automatico con un pavimento: a colonne fisse il numero usciva dalla propria scheda — «66.306 km» in 140 px a 1024                          |
-| 2026-08-19 | D35          | **Limite dichiarato**: la mappa nasce dentro un `display: none` e in Chromium è misurato che funziona; su WebKit va provato su un dispositivo vero                                       |
+| Data       | Decisione    | Modifica                                                                                                                                                                                  |
+| ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                                          |
+| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                                       |
+| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                                        |
+| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                                              |
+| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                                  |
+| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                                                                |
+| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                                      |
+| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                               |
+| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                                             |
+| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                                              |
+| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                                      |
+| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                                            |
+| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                                      |
+| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                                        |
+| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                                       |
+| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                                           |
+| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                                    |
+| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                                 |
+| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                               |
+| 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato                |
+| 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                                    |
+| 2026-08-19 | D24          | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                                            |
+| 2026-08-19 | D24, Step 07 | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                                      |
+| 2026-08-19 | D25          | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»                     |
+| 2026-08-19 | D25, D23     | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                                |
+| 2026-08-19 | D26          | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                                  |
+| 2026-08-19 | D24          | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                                    |
+| 2026-08-19 | D25          | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                                           |
+| 2026-08-19 | D28          | Blocco 2 bis: primo avvio come scelta esplicita, chiave ORS e data del backup fuori da Dexie, modulo unico degli errori, fasi di avvio                                                    |
+| 2026-08-19 | D29          | Contrasto dei token di stato misurato nel contesto e corretto nel tema chiaro; movimento ridotto rispettato; salto al contenuto                                                           |
+| 2026-08-19 | D13          | **Aggiunta una quinta conseguenza**: il documento non ha il focus, quindi `:focus` non corrisponde a nulla e nessuna regola CSS agganciata al focus è verificabile                        |
+| 2026-08-19 | D13          | **Aggiunta una sesta conseguenza**: il menu a tendina di un `<select>` nativo non si apre, quindi una scelta si verifica sull'evento `change` e non simulando l'apertura                  |
+| 2026-08-19 | D27          | **Confermata sul campo**: `persist()` rifiutata in silenzio da Chromium alla prima richiesta — «no» è davvero il caso normale                                                             |
+| 2026-08-19 | D30          | Decisa dal committente: le righe di elenco stanno a `h-9` e non sono controlli; i controlli del pianificatore si allineano alla scala; l'iniziale in grassetto è un'eccezione dichiarata  |
+| 2026-08-19 | D31          | Blocco 3: la versione del **file** di backup va a 2 e Dexie resta a `version(1)`; la catena di innalzamento nasce con un passo identità dichiarato e un campione v1 congelato             |
+| 2026-08-19 | D31          | `timeWindow` in minuti dalla mezzanotte, con il limite dichiarato della mezzanotte; l'assenza di `priority` **è** la priorità normale, e si cancella con `undefined` esplicito            |
+| 2026-08-19 | D24, Step 06 | **Attuata**: `demandPallets` e `capacityPallets` esistono e si compilano; il commento sul controllo cumulativo è in `optimizer.ts`                                                        |
+| 2026-08-19 | D32          | Blocco 4: la cadenza si conta dalla scadenza vecchia; per le persone la data si chiede; `legs` entra e il motivo del ripiego no                                                           |
+| 2026-08-19 | D32, D26     | **Difetto misurato e corretto**: con il filtro sugli archiviati al valore predefinito, archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo                                    |
+| 2026-08-19 | D32, Step 06 | **Corretta una premessa**: `legs` e il motivo del ripiego non richiedevano una migrazione dedicata; il motivo per farli ora è un altro                                                    |
+| 2026-08-19 | D32, S1      | L'odometro resta in chilometri: è la lettura di uno strumento, non una distanza calcolata. Eccezione dichiarata                                                                           |
+| 2026-08-19 | D33          | Blocco 5: il prezzo del carburante ha una data di validità; il ripiego è «il più vecchio conosciuto», ed è la strada normale il giorno della migrazione                                   |
+| 2026-08-19 | D33, Step 02 | **Attuata la separazione di `Settings`**, rimandata qui dal blocco 4: prezzi e tariffe operative diventano righe per azienda                                                              |
+| 2026-08-19 | D33          | `Powertrain` nasce separato da `FuelType`: «ibrido» è una motorizzazione e non ha un prezzo. `CostBreakdown.fuelLiters` significa solo litri, e `energyKwh` gli si affianca               |
+| 2026-08-19 | D33, D31     | File di backup alla **4** e Dexie alla **3**: i due numeri restano diversi di uno, come D31 pretende                                                                                      |
+| 2026-08-19 | D33          | Decisa dal committente: `costPerKmExtra` **si affianca** al costo reale ricavato dal registro invece di essere sostituito; entrano tutte le voci intestate al mezzo                       |
+| 2026-08-19 | D33, Step 08 | `optimizer.costPerKm` smette di avere una formula propria e chiama `computeCost`: l'ottimizzatore assegnava a costi diversi da quelli rendicontati                                        |
+| 2026-08-19 | D33          | **Difetto misurato e corretto**: tornando a «Termica», i campi elettrici restavano in archivio; e `Number(null)` trasformava un campo vuoto in uno zero                                   |
+| 2026-08-19 | D34          | Blocco 6: la funzione obiettivo è il **costo intero** e non il €/km — misurato, 1.691 € contro 989 € con il solo €/km                                                                     |
+| 2026-08-19 | D34, D05     | Aggiunta la passata di **relocate fra i giri**: la costruzione greedy è miope, e una tappa spostata a mano valeva il 20% del totale                                                       |
+| 2026-08-19 | D34          | Un'assegnazione **non ha un `isStale`**: si riverifica contro le tappe di adesso, e così si vede anche un carico cresciuto dopo                                                           |
+| 2026-08-19 | D34, D24     | **Attuato il terzo canale**: una tappa con bancali su un mezzo che non li dichiara si assegna e si segnala, dalla funzione fino alla schermata                                            |
+| 2026-08-19 | D34, D12     | I mezzi sulla mappa si distinguono per **lettera e peso del tratto**, non per colore: la casella dello Step 07 chiedeva una tinta per mezzo                                               |
+| 2026-08-19 | D34          | **Difetto misurato e corretto**: i carichi dei dati dimostrativi non stavano nel mezzo che li portava — 3.660 kg su un furgone da 1.400                                                   |
+| 2026-08-19 | D35          | Blocco 6 bis: sotto `desktop` il pianificatore mostra **un pannello per volta**; la soglia è una somma — 380 + 380 + 228 = 1.008                                                          |
+| 2026-08-19 | D35          | Il riepilogo del viaggio è una riga che si apre: a 720 px di altezza occupava **411 px** e all'elenco delle tappe ne restavano **86**                                                     |
+| 2026-08-19 | D35, D19     | **Difetto misurato e corretto, causa unica di tre sbordi**: `touch:min-w-11` sostituisce il `min-width: auto`, e il pulsante si stringe sotto la propria etichetta — 119, 26 e 6 px       |
+| 2026-08-19 | D35, D22     | **Corrette due voci del censimento**: «Linea Adriatica» è un `truncate` che taglia, e la notifica non esce dallo schermo — casella rientrata con la misura scritta                        |
+| 2026-08-19 | D35          | **Difetto trovato guardando**: il grafico dei costi mostrava «4k €» al posto di 14.000 €, per un margine sinistro negativo con asse a larghezza fissa                                     |
+| 2026-08-19 | D35, D19     | Seconda eccezione dichiarata ai 44 px: i **segnaposti** restano a 26, perché a 44 si coprirebbero fra loro; i controlli di zoom crescono davvero                                          |
+| 2026-08-19 | D35          | **Difetto nato nel blocco**: una `className` che varia su un contenitore di MapLibre cancella `maplibregl-map`, e il canvas esce dal proprio riquadro                                     |
+| 2026-08-19 | D35          | Giro su tutte le schermate a 375 px: **la targa smette di sparire** sotto `tablet:`, e con lei i km di una voce di registro, il nome dell'autista e lo stato «archiviato»                 |
+| 2026-08-19 | D35          | Le **tessere numeriche** passano al conteggio automatico con un pavimento: a colonne fisse il numero usciva dalla propria scheda — «66.306 km» in 140 px a 1024                           |
+| 2026-08-19 | D35          | **Limite dichiarato**: la mappa nasce dentro un `display: none` e in Chromium è misurato che funziona; su WebKit va provato su un dispositivo vero                                        |
+| 2026-08-19 | D36          | Blocco 6 ter: il piano riletto per intero — **nove ribaltamenti proposti, quattro passati**, cinque respinti dalla controverifica                                                         |
+| 2026-08-19 | D36          | **Difetto misurato e corretto**: la conferma di eliminazione di un'azienda nominava tre cose su dodici tabelle svuotate                                                                   |
+| 2026-08-19 | D36          | Ogni cosa vive in un posto solo: **quattro numeri su sei divergevano** fra README e RIPRENDI-QUI. Le misure stanno solo nella tabella del README                                          |
+| 2026-08-19 | D36          | La storia dei blocchi esce da `RIPRENDI-QUI.md`, che era a 666 righe, e va in **`storia.md`**                                                                                             |
+| 2026-08-19 | D36          | **Due stati e non tre**: una casella aperta o è in un blocco, o dichiara la condizione che ce la porterebbe. Il precedente è l'export CSV, che non fu di nessuno dei due                  |
+| 2026-08-19 | D36, D14     | Le regole hanno **una implementazione sola**, `scripts/guardrails.mjs`: l'hook trattava H5 come avviso mentre CLAUDE.md lo dichiara HARD                                                  |
+| 2026-08-19 | D36          | **H3 entra nell'hook**: è un conteggio di righe, non una regola ambigua, e l'hook gira dopo la scrittura. H2 resta fuori — 12 falsi positivi su 140 file, misurati                        |
+| 2026-08-19 | D36          | **Un cancello sempre rosso non è un cancello**: le eccezioni si dichiarano nello script con il proprio ADR, e una violazione nuova lo fa comunque fallire                                 |
+| 2026-08-19 | D36          | **Difetti misurati nel frammento di misura stesso**: 17 falsi positivi da `elementFromPoint` fuori schermo, e 5 dal sondare gli angoli di un controllo arrotondato                        |
+| 2026-08-19 | D36, D14     | **Tre spostamenti valutati e scartati con la prova**: il blocco 7 non si spezza (45 riferimenti diventerebbero ambigui), il 9 non passa prima dell'8, lo Step 13 tiene le proprie caselle |
+| 2026-08-19 | D14          | **Due spostamenti reggono**: `npm run verify` passa al 6 ter perché ha tre dipendenti nati oggi; le due caselle dell'itinerario dello Step 06 vanno al blocco 7                           |
+| 2026-08-19 | D36          | `critic` e `supervisor` aggiornati: citavano H1–H5 e S1–S3 quando i guardrail sono **H1–H6 e S1–S6**                                                                                      |
+| 2026-08-19 | D36          | **Il costo di una sessione, misurato**: l'85% è il fan-out multiagente, non la lettura dei documenti. Un fan-out si dimensiona sui file da aprire; la controverifica resta                |
+| 2026-08-19 | D36          | `CLAUDE.md` da 409 a 339 righe: la regola e il numero restano, il racconto va nell'ADR — **1.700 token in meno a ogni richiesta**. E questo file guadagna un indice                       |

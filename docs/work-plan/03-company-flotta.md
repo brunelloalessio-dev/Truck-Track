@@ -1,6 +1,6 @@
 # Step 03 — Company e gestione flotta
 
-> Stato: **[~] In corso — 16/26 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[~] In corso — 16/26 fatti, 6 a metà, 1 rientrata** · Taglia: **L** · Dipende da: Step 02
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5 e la capacità in bancali, **chiusa dal blocco 3** insieme al campo gemello sulla tappa.
 
@@ -16,8 +16,20 @@ leggibile grazie alle icone per tipologia.
 - [~] Elenco company con indicatori sintetici: numero mezzi, viaggi del mese, costo del mese
 - [~] Creazione e modifica: ragione sociale, partita IVA, sede, contatti, logo
 - [x] Selettore di company attiva nell'intestazione, con persistenza della scelta
-- [ ] Gestione sedi e magazzini, con posizione scelta sulla mappa
-- [x] Eliminazione con conferma esplicita e riepilogo di cosa verrà eliminato a cascata
+- [-] ~~Gestione sedi e magazzini, con posizione scelta sulla mappa~~ → **[Step 05](05-mappa-geocoding.md)**.
+  Lo stesso lavoro era scritto in due documenti dello **stesso blocco**: qui una casella, là due.
+  Non era lavoro doppio — nessuno l'avrebbe fatto due volte — era un **conteggio** doppio, e
+  gonfiava il denominatore di entrambi gli step. Vive nello Step 05 perché la parte difficile è
+  la scelta del punto sulla mappa, che vuole MapLibre, la ricerca e il geocoding inverso: sono
+  tutte caselle di lì, e la pagina gemella esiste già (`PlacesPage`, stesso CRUD di un punto con
+  nome, indirizzo e coordinate) — [D36](00-decisioni-tecniche.md)
+- [x] Eliminazione con conferma esplicita e riepilogo di cosa verrà eliminato a cascata.
+      **La rilettura del blocco 6 ter l'aveva riportata a metà, e una riga l'ha richiusa:** la
+      conferma nominava «N mezzi, la rubrica e tutti i viaggi» mentre `companyRepo.remove` svuota
+      **dodici** tabelle — il blocco 4 le aveva aggiunto autisti, registro e scadenze, il blocco 5
+      prezzi e tariffe, e questa riga non se n'era accorta. Una conferma che dichiara meno di quello
+      che succede è [D26](00-decisioni-tecniche.md) vista dall'altro lato: lì i numeri cambiavano da
+      soli, qui spariva roba che nessuno aveva nominato
 
 ### Tipi di mezzo
 

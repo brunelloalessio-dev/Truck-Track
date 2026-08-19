@@ -222,6 +222,8 @@ Prima di considerare finito un lavoro esegui `tsc --noEmit` e il lint sul perime
 
 **Perché:** È un caso misurato: con la pipe un type-check che esce 1 viene riportato come 0, quindi il task viene dichiarato chiuso su codice rotto, ed è il tipo di errore che nessuna review successiva intercetta.
 
+**Lo script esiste, dal 19 agosto 2026: `npm run verify`.** Incatena `typecheck`, `test`, `lint`, `format:check` e `guardrails`, e si ferma al primo che fallisce. Fino a quel giorno questa regola era attiva e disattesa, e la casella che la reclamava stava nello Step 01 — vedi [D36](work-plan/00-decisioni-tecniche.md). L'ordine dei passi non è casuale: `guardrails` viene dopo `format:check`, perché il formattatore può violare da solo il limite di 350 righe.
+
 ### 2. Self-review contro i guardrail prima di consegnare
 
 Dopo aver generato codice, prima di presentarlo, ripercorri in silenzio la lista dei guardrail del progetto e correggi le violazioni senza esporre la checklist all'utente. Per interventi che toccano più di un file o superano circa 40 righe, ripassa esplicitamente sicurezza, stile, bug logici, performance, tipizzazione e aderenza ai requisiti.

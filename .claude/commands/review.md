@@ -1,7 +1,7 @@
 ---
 description: Lancia il subagent critic sul codice appena modificato
 argument-hint: [percorsi opzionali]
-allowed-tools: Bash(git status:*), Bash(git diff:*), Task
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(npm run verify:*), Bash(npm run guardrails:*), Task
 ---
 
 Contesto git precaricato (vuoto se il progetto non è ancora un repository):
@@ -23,14 +23,20 @@ Contesto git precaricato (vuoto se il progetto non è ancora un repository):
    - due righe su cosa è stato implementato;
    - la richiesta originale dello sviluppatore.
 
-3. **In parallelo al Task** esegui `npm run lint` e `npx tsc --noEmit`: al critic è vietato
-   rifarlo, quindi tocca a te.
+3. **In parallelo al Task** esegui `npm run verify`. Al critic è vietato rifarlo, quindi tocca a te.
+   Non pipare il comando in `tail`, `head` o `grep`: l'esito osservato diventerebbe quello della
+   pipe e un passo fallito passerebbe per verde. Redirigi su file e leggi sia `$?` sia il testo.
 
 4. **Applica il verdetto**:
    - APPROVATO → riporta il riepilogo e chiudi.
-   - DA CORREGGERE → correggi citando l'ID della regola (H1–H5 / S1–S3), poi rilancia il
+   - DA CORREGGERE → correggi citando l'ID della regola (H1–H6 / S1–S6), poi rilancia il
      critic. Massimo 2 cicli, poi riporti allo sviluppatore quel che resta aperto.
    - RIFIUTATO → non correggere alla cieca: riporta il verdetto e chiedi come procedere.
    - Sezione «Dubbi da chiarire» → **chiedi sempre prima di modificare**, mai indovinare.
+
+5. **Una segnalazione geometrica del critic non si crede e non si archivia: si misura.** Le sue
+   misure lette dal markup hanno già sbagliato — una riga «sotto i 44 px» ne misurava 55 — e la
+   verifica di quella segnalazione sbagliata ha trovato un difetto peggiore (D22). Per misurare
+   davvero c'è la skill `measure-screen`.
 
 Il protocollo di review vive nell'agent `critic`: non duplicarlo e non anticiparlo qui.

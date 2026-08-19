@@ -1,6 +1,6 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 17/26 fatti, 7 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 18/26 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026, e il blocco 3 ha chiuso le due caselle del **file** di backup; residuo distribuito nei blocchi 4 e 7.
 
@@ -38,7 +38,13 @@ permetterà di passare da IndexedDB a un server senza toccare l'interfaccia.
 ### Database
 
 - [x] Configurare Dexie con lo schema e gli indici (per company, per data, per mezzo)
-- [~] Sistema di versioning e migrazioni dello schema
+- [x] Sistema di versioning e migrazioni dello schema. _Il segno è stato alzato dalla rilettura del
+      blocco 6 ter, non da lavoro nuovo: era un residuo mai riletto._ Dexie è alla `version(3)` con
+      due `upgrade()` che **riscrivono righe esistenti** — `src/db/db.ts` — e il file di backup ha
+      il proprio numero, il proprio registro di passi e una catena che solleva sul buco
+      (`src/db/backupUpgrades.ts`). Le funzioni pure su cui i due lati poggiano sono condivise
+      apposta. La lacuna che resta — l'`upgrade()` di Dexie senza test automatico, in attesa di
+      `fake-indexeddb` — ha la propria casella qui sotto, «Test di migrazione», e resta a metà
 - [~] Repository per entità, con interfaccia astratta e implementazione Dexie
 - [x] Hook React per la lettura reattiva tramite `useLiveQuery`
 
@@ -202,23 +208,22 @@ esattamente lo stato precedente.
 
 ## Rilievi della verifica del 18 agosto 2026
 
-- **`MaintenanceRecord` non esiste.** La tabella delle entità qui sopra lo elenca, il codice ha solo
-  `revisionDue` e `insuranceDue` come due campi su `Vehicle`. O si implementa (nuova tabella Dexie,
-  quindi migrazione e passaggio dal `critic`) o si toglie dalla tabella.
-- **Nemmeno la finestra oraria su `Stop` esiste.** Il glossario la registra come `timeWindow`, il
-  modello no. Vale lo stesso: si aggiunge insieme al dettaglio tappa del blocco 3, o si toglie.
+> **Tre di questi sei rilievi sono superati dal codice**, e la rilettura del blocco 6 ter li ha
+> barrati invece di lasciarli a mentire: un rilievo vecchio che descrive un difetto già chiuso è
+> indistinguibile da uno vivo, e chi legge non ha modo di saperlo senza rifare la verifica.
+
+- ~~**`MaintenanceRecord` non esiste.**~~ **Esiste dal blocco 4**, in `src/entities/maintenance.ts`,
+  con la propria tabella Dexie e il proprio schema Zod.
+- ~~**Nemmeno la finestra oraria su `Stop` esiste.**~~ **Esiste dal blocco 3**, `Stop.timeWindow` in
+  minuti dalla mezzanotte — [D31](00-decisioni-tecniche.md).
 - **L'interfaccia astratta dei repository non c'è.** I repository sono oggetti `const` concreti. È il
   punto dichiarato del layer — senza un tipo che una futura `HttpRepository` possa implementare, la
   promessa di [D04](00-decisioni-tecniche.md) resta verbale.
-- **Le migrazioni non esistono.** C'è solo `SCHEMA_VERSION` e il rifiuto dei backup più nuovi:
-  nessun `db.version(n).upgrade()`. **Aggiornato il 19 agosto:** il lato **file** ora esiste ed è
-  collaudato, e `SCHEMA_VERSION` si chiama `BACKUP_SCHEMA_VERSION` proprio per non farlo confondere
-  con l'altro. Il lato Dexie resta alla `version(1)`, e non per ritardo:
-  vedi [D31](00-decisioni-tecniche.md). La prima migrazione vera arriva con il **blocco 4**, lo
-  [Step 17](17-manutenzioni-scadenze.md): due tabelle nuove, e i due campi di scadenza che lasciano
-  `Vehicle` per diventare scadenze vere ([D23](00-decisioni-tecniche.md)). Il documento diceva
-  «arriva con il proprietario esplicito dello Step 15»: quel proprietario è stato cancellato, e la
-  prima migrazione è ora molto più vicina di quanto qui si prevedesse.
+- ~~**Le migrazioni non esistono.**~~ **Esistono su entrambi i lati.** Dexie è passata alla
+  `version(2)` con il blocco 4 e alla `version(3)` con il blocco 5, con due `upgrade()` veri; il
+  lato file ha la propria catena, e `SCHEMA_VERSION` si chiama `BACKUP_SCHEMA_VERSION` proprio per
+  non farlo confondere con l'altro — [D31](00-decisioni-tecniche.md). La casella qui sopra è stata
+  alzata di conseguenza dal blocco 6 ter.
 - **`src/app/data.ts` interroga Dexie direttamente**, in tredici punti, senza passare dai repository.
   Vedi [D15](00-decisioni-tecniche.md): è la terza violazione H4, e non era censita.
 - **I test mancano tutti e tre**, e prima ancora manca l'infrastruttura: nessun `fake-indexeddb`,

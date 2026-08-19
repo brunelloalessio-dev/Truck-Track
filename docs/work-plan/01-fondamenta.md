@@ -1,8 +1,8 @@
 # Step 01 — Impalcatura del progetto
 
-> Stato: **[~] In corso — 18/26 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
+> Stato: **[~] In corso — 20/26 fatti, 4 a metà, 2 rientrate** · Taglia: **M** · Dipende da: Step 00
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · accessibilità chiusa con il blocco 2 bis; residuo distribuito nei blocchi 3 e 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · accessibilità chiusa con il blocco 2 bis, le due caselle di verifica con il **blocco 6 ter**; il residuo è del blocco 7.
 
 ## Obiettivo
 
@@ -57,20 +57,30 @@ come `[ ]` teneva il contatore permanentemente sotto il totale per un lavoro che
 - [x] Linter e formattatore con script `lint`, `lint:fix`, `format`, `format:check`. Il linter
       è **oxlint**, non ESLint: typescript-eslint rifiuta TypeScript 7 e non c'è modo pulito di
       affiancargli la 6 — la verifica completa è in [D17](00-decisioni-tecniche.md)
-- [~] Vitest + Testing Library configurati, con un test di esempio che passa. Vitest gira (**70 test
-  verdi su 4 file** dal 19 agosto: 41 in `schemas.test.ts`, 13 in `backupSchema.test.ts`, 11 in
-  `errorMessage.test.ts`, 5 in `backupJournal.test.ts`), ma Testing Library non è installata e non
-  esiste un ambiente DOM: oggi un test di componente è fisicamente impossibile
+- [~] Vitest + Testing Library configurati, con un test di esempio che passa. Vitest gira — il
+  numero corrente sta nella tabella delle misure del [README](README.md), che è l'unico posto dove
+  si aggiorna — ma **Testing Library non è installata e non esiste un ambiente DOM**: oggi un test
+  di componente è fisicamente impossibile. È lavoro del blocco 7, insieme a `fake-indexeddb` per i
+  test dei repository dello [Step 02](02-modello-dati.md)
 - [x] `.gitignore`, `README.md`, `.env.example`
 - [x] Primo commit e collegamento al repository remoto
-- [ ] **Un cancello unico: `npm run verify`**, che incatena tipi, linter, formattatore e test in un
-      comando solo. Oggi la verifica è quattro comandi che si ricordano a memoria, e
-      `docs/regole-codice.md` lo dà già per regola attiva senza che lo script esista
-- [ ] **`vitest` non deve raccogliere i file fuori da `src/`.** Per tutto il blocco 2 la tabella di
-      stato ha riportato «108 test su 4 file»: erano i 54 di sempre contati due volte, perché un
-      worktree Git sotto `.claude/worktrees/` ne conteneva una copia e nessun `exclude` la escludeva.
-      Il numero sbagliato è stato creduto per un blocco intero. Serve un `exclude` esplicito, o il
-      difetto si ripresenta al prossimo worktree
+- [x] **Un cancello unico: `npm run verify`**, che incatena `typecheck`, `test`, `lint`,
+      `format:check` e `guardrails` e si ferma al primo che fallisce. _Fatto nel blocco 6 ter._
+      La regola era già attiva e disattesa — `docs/regole-codice.md`, _Disciplina operativa
+      dell'agente_ §1: «Prevedi uno script di avvio che esegua lint e type-check e si fermi in caso
+      di errori» — e in quel §1 sta anche il divieto che vale più dello script: **non pipare mai un
+      comando di verifica in `tail`, `head` o `grep`**, o l'esito osservato diventa quello della
+      pipe. L'ordine non è casuale: `guardrails` sta in fondo perché H3 va rimisurato **dopo** la
+      formattazione ([D17](00-decisioni-tecniche.md)) — [D36](00-decisioni-tecniche.md)
+- [x] **`vitest` non raccoglie più i file fuori da `src/`.** _Fatto nel blocco 6 ter:_
+      `test.include` in `vite.config.ts`, e `defineConfig` arriva da `vitest/config` per poterlo
+      dichiarare. Per tutto il blocco 2 la tabella di stato ha riportato «108 test su 4 file»: erano
+      i 54 di sempre contati due volte, perché un worktree Git sotto `.claude/worktrees/` ne
+      conteneva una copia. Il numero sbagliato è stato creduto per un blocco intero.
+      **Il limite, dichiarato:** oggi la riga cambia il conteggio di **zero** — quella cartella è
+      vuota e non c'è un file di test fuori da `src/`. Viene adesso perché `verify` incatena
+      `vitest run`, e un cancello che scandisce un checkout fuori dal repository può andare rosso, o
+      verde, su codice che non è del progetto
 
 ### Accessibilità · blocco 2 bis
 
@@ -106,10 +116,13 @@ L'applicazione parte con `npm run dev`, mostra il layout completo con navigazion
 funzionante tra pagine ancora vuote, il tema si alterna tra chiaro e scuro, `npm run build`
 e `npm run lint` passano puliti.
 
-**Al 19 agosto 2026, a fine blocco 2 bis:** `npm run build` verde, `npm run lint` esce con 0
-(15 avvisi, zero errori), `npm run format:check` pulito, `npx vitest run` **70 test verdi su 4
-file**. Restano fuori dalla DoD l'`errorElement` per le eccezioni di rendering, l'icona
-applicazione, e Tooltip e Table.
+Dal blocco 6 ter la si verifica con un comando solo, `npm run verify`. **I numeri correnti stanno
+nella tabella «Stato attuale del codice, misurato» del [README](README.md)**, e solo lì: quando la
+stessa misura viveva in tre documenti, quattro numeri su sei erano già divergenti
+([D36](00-decisioni-tecniche.md)).
+
+Restano fuori dalla DoD l'`errorElement` per le eccezioni di rendering, l'icona applicazione, e
+Tooltip e Table.
 
 ## Note
 

@@ -2,7 +2,15 @@
 
 > Stato: **[ ] Da fare — 0/20** · Taglia: **XL** · Dipende da: Step 11
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 12, insieme allo
+> [Step 13](13-account-e-condivisione.md).
+>
+> **I due step sono due strade alternative, non due liste da eseguire entrambe.** Questo è il
+> backend proprio; lo Step 13 è il servizio gestito. Cinque caselle hanno lo stesso titolo di là:
+> **il blocco 12 ha 32 caselle scritte e 27 distinte**, e il giorno della decisione una delle due
+> liste diventa `[-]` per intero. Non è lavoro doppio — nessuno le farebbe due volte, sono lo stesso
+> blocco — è un conteggio doppio, e gonfiava del 19% la taglia già XL di questo step.
+> [D36](00-decisioni-tecniche.md)
 
 ## Obiettivo
 
@@ -33,7 +41,9 @@ con dati condivisi.
 - [ ] Selettore della modalità: locale, remota, ibrida con cache offline
 - [ ] Coda delle modifiche effettuate offline, riprodotte alla riconnessione
 - [ ] Risoluzione dei conflitti con criterio esplicito e comprensibile
-- [ ] Migrazione guidata dei dati locali verso il server
+- [ ] Migrazione guidata dei dati locali verso il server. _Doppia con «Percorso di importazione dai
+      dati della versione web» dello [Step 11](11-electron.md), se la risposta a
+      [D27](00-decisioni-tecniche.md) è che il desktop è un client del server: se ne fa una sola._
 
 ### Infrastruttura
 

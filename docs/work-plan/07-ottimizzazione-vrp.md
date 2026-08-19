@@ -1,6 +1,6 @@
 # Step 07 — Ottimizzazione multi-mezzo (VRP)
 
-> Stato: **[~] In corso — 15/25, 3 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
+> Stato: **[~] In corso — 14/25 fatti, 4 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6, **eseguito il 19 agosto
 > 2026**. La ripartizione è in servizio: si lancia dal pianificatore, si vede prima di essere
@@ -76,8 +76,14 @@ soluzione esatta in tempi utili oltre poche decine di tappe: si usa un'euristica
 
 ### Interfaccia
 
-- [x] Pannello di ottimizzazione: mezzi inclusi, obiettivo, vincoli attivi — **e vincoli non
-      attivi**, che è la metà che di solito manca
+- [~] Pannello di ottimizzazione: mezzi inclusi, obiettivo, vincoli attivi — **e vincoli non
+  attivi**, che è la metà che di solito manca. _Riportata a metà dalla rilettura del blocco 6
+  ter, e la controverifica l'ha confermata:_ tre delle quattro cose sono a schermo alla lettera
+  — «Mezzi inclusi» è un'intestazione, «Vincoli applicati» e «Non ancora considerati» sono un
+  paragrafo — ma **l'obiettivo no**, né dichiarato né scelto. Il pannello non dice da nessuna
+  parte che sta minimizzando il costo in euro, e in questo documento «obiettivo» ha un
+  significato fissato dall'Obiettivo dello step e da [D05](00-decisioni-tecniche.md). Manca una
+  riga, e la riga conta: è il numero che l'utente sta accettando
 - [x] Visualizzazione del risultato: elenco raggruppato per mezzo, e sulla mappa **una lettera per
       mezzo** davanti al numero della tappa — «A1», «B2» — con il giro non selezionato attenuato.
       **Non un colore per mezzo**: [D12](00-decisioni-tecniche.md) riserva il colore agli stati, e
@@ -96,6 +102,19 @@ soluzione esatta in tempi utili oltre poche decine di tappe: si usa un'euristica
       viaggio **ha** più mezzi e ciascuno ha il proprio `VehicleRoute`: accettare scrive il mezzo su
       ogni tappa, riscrive l'ordine, aggiorna i mezzi del viaggio e butta i percorsi vecchi, in una
       transazione sola
+
+> **Che cosa resta aperto qui non appartiene a nessun blocco, e la condizione è scritta.** Non è una
+> dimenticanza: [D34](00-decisioni-tecniche.md) ha dichiarato per ciascuna il numero che la
+> giustifica. **La matrice distanze** e la sua cache si aprono se e quando la stima locale si
+> dimostri insufficiente sull'ordine delle tappe, e costano quota. **Il Web Worker** e la barra di
+> avanzamento si aprono quando le tappe di un viaggio arrivano all'ordine di grandezza per cui gli
+> 8 ms misurati cambiano — mille, non cento. **I vincoli morbidi** si aprono insieme ai loro
+> parametri, che sono la casella gemella dello [Step 08](08-costi-carburante.md) rimasta senza casa
+> per la stessa ragione. **Clarke-Wright** resta aperta perché confrontare le due costruzioni sugli
+> stessi casi si può ancora fare, e non perché manchi qualcosa.
+>
+> La casella del **pannello che dichiara l'obiettivo** è invece piccola e senza dipendenze: va con
+> la prima persona che riapre quella schermata. [D36](00-decisioni-tecniche.md)
 
 ### Test
 

@@ -130,10 +130,15 @@ dell'intero lotto; la **4**, con i due campi opzionali dei bancali; e la **3**, 
 una domanda — il committente ha risposto, e la risposta sta in [D24](00-decisioni-tecniche.md)
 insieme al commento che impedisce di «aggiustare» un controllo che è già corretto.
 
+Il **blocco 4** ha chiuso le voci **6** e **7**, che avevano una finestra che si è chiusa con lui. Il
+**blocco 6 ter** ha chiuso la **2** — il cancello unico, il perimetro dei test e i guardrail misurati
+sul repository — tranne due pezzi scartati con il proprio numero, `engines`/`.nvmrc` e il flusso di
+integrazione continua: [D36](00-decisioni-tecniche.md).
+
 |   № | Quando          | Voce                                                                                                                        | Taglia | Stato              |
 | --: | --------------- | --------------------------------------------------------------------------------------------------------------------------- | :----: | ------------------ |
 |   1 | **prima del 3** | Un avvio che fallisce non lascia una pagina bianca, e una scrittura che fallisce si vede                                    |   S    | **chiusa** · 2 bis |
-|   2 | **prima del 3** | Un cancello unico: i guardrail misurati sul repository, `verify`, e la misura dei test che oggi conta doppio                |   S    | in parte           |
+|   2 | **prima del 3** | Un cancello unico: i guardrail misurati sul repository, `verify`, e la misura dei test che oggi conta doppio                |   S    | **chiusa** · 6 ter |
 |   3 | **prima del 3** | Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico                                                |   S    | **chiusa** · D24   |
 |   4 | **prima del 3** | Bancali come terza dimensione di capacità                                                                                   |   S    | **chiusa** · 3     |
 |   5 | **prima del 4** | Il backup di oggi smette di aprirsi il giorno del blocco 4                                                                  |   M    | **chiusa** · 3     |
@@ -212,6 +217,18 @@ _Il blocco 3 è la prossima cosa e migra `Stop` e `VehicleRoute`. Queste voci co
 **Evidenza.** src/main.tsx:10-25 (nessun try/catch, `createRoot` dopo tre await, `void bootstrap()` alla riga 25); `grep -rn "\.catch(" src/` → 0; `grep -rn "unhandledrejection" src/` → 0; 12 `void <x>Repo.` in src/features/settings/FuelPricesCard.tsx:8, OperatingCostsCard.tsx:14,20,26, RoutingServiceCard.tsx:28, src/app/layout/ThemeToggle.tsx:14, CompanySwitcher.tsx:46, src/features/trips/TripPlannerHeader.tsx:33,55,64, src/features/companies/CompanyCard.tsx:60, src/services/cache.ts:118; docs/regole-codice.md, Asincronia regola 3
 
 ### 2. Un cancello unico: i guardrail misurati sul repository, `verify`, e la misura dei test che oggi conta doppio
+
+> **Chiusa dal blocco 6 ter, il 19 agosto 2026, tranne due pezzi scartati con il numero.**
+> Fatti: `npm run guardrails` misura H1/H3/H4/H5/H6 sul repository; **l'hook e lo script importano lo
+> stesso modulo**, quindi la divergenza su H5 denunciata qui sotto non esiste più; `npm run verify`
+> incatena tipi, test, linter, formattatore e guardrail; `test.include` limita Vitest a `src/`. In
+> più: H3 è entrato nell'hook con il conteggio esatto, e H2 è restato fuori **con la misura** — 12
+> falsi positivi su 140 file.
+> **Scartati:** `engines.node` e `.nvmrc` (zero incidenti in sette blocchi) e il flusso GitHub
+> Actions (nessuna CI, uno sviluppatore solo: senza `verify` locale non aggiunge nulla). I motivi,
+> con i numeri, in [D36](00-decisioni-tecniche.md).
+> **Il testo originale resta qui sotto perché descrive il problema**, che è la parte che non
+> invecchia.
 
 **S** · coperta in parte · fusa da: «Controllo dei guardrail eseguibile su tutto il repository» + «Nessun cancello automatico, e uno stack di frontiera senza politica delle dipendenze»
 

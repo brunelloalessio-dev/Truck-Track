@@ -2,7 +2,11 @@
 
 > Stato: **[ ] Da fare — 0/17** · Taglia: **L** · Dipende da: Step 10
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11. **Il guscio desktop non
+> dipende dalla risposta a [D27](00-decisioni-tecniche.md); due delle sue caselle sì**, e sono
+> marcate qui sotto. Il blocco 6 ter ha considerato di rendere condizionale l'ordine fra 11 e 12 e
+> ha lasciato perdere: l'ordine non è la leva, la risposta arriverà quattro blocchi prima che uno
+> dei due si apra, e nel frattempo bastano le due marcature — [D36](00-decisioni-tecniche.md).
 
 ## Obiettivo
 
@@ -21,7 +25,11 @@ Distribuire l'applicazione come programma desktop installabile su macOS e Window
 
 - [ ] Menu applicativo nativo, con scorciatoie da tastiera coerenti per Mac e Windows
 - [ ] Dialoghi nativi di apertura e salvataggio file per export e backup
-- [ ] Backup automatico su file system, in una cartella scelta dall'utente
+- [ ] Backup automatico su file system, in una cartella scelta dall'utente · **condizionata alla
+      domanda di [D27](00-decisioni-tecniche.md)**. Se la risposta è «il desktop è un client del
+      server», questa casella perde la propria motivazione — la copia remota è già altrove — e
+      rientra. Non si rifà: cambia il motivo, non il codice, ed è il gemello dell'esportazione che
+      già esiste. [R03](rischi-e-note.md) lo diceva già: vale per chi installa
 - [ ] Memorizzazione di posizione e dimensione della finestra
 - [ ] Notifiche di sistema per le scadenze dei mezzi
 - [ ] Stampa nativa del foglio di viaggio
@@ -37,7 +45,12 @@ Distribuire l'applicazione come programma desktop installabile su macOS e Window
 
 ### Migrazione dati
 
-- [ ] Percorso di importazione dai dati della versione web verso l'applicazione desktop
+- [ ] Percorso di importazione dai dati della versione web verso l'applicazione desktop ·
+      **condizionata alla domanda di [D27](00-decisioni-tecniche.md)**. Se il desktop è un client del
+      server, questa casella e «Migrazione guidata dei dati locali verso il server» dello
+      [Step 12](12-cloud-login.md) sono **la stessa**, e se ne fa una sola. Ed è già in gran parte
+      fatta: la lettura validata di un backup e la sua importazione sono raggiungibili dal primo
+      avvio, e dentro Electron gira lo stesso Chromium
 
 ## Definizione di completato
 

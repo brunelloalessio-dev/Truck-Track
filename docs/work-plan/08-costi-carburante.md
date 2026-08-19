@@ -34,11 +34,18 @@ Trasformare chilometri e ore in euro, con un rendiconto per viaggio e per mezzo.
       dichiarata (metri nel modello, chilometri in lettura), non una preferenza. Si riapre quando
       esiste una seconda valuta vera
 - [x] Costo orario autista predefinito e stima pedaggi al km. **Anche questi per azienda** da oggi
-- [~] Inserimento e verifica della chiave API del servizio di routing
-- [ ] Parametri di ottimizzazione predefiniti: durata massima turno, orario di lavoro. **Rimandata
-      al blocco 6**, dove nascono i loro consumatori: scritti adesso sarebbero campi che nessuno
-      legge, cioè l'errore che [D16](00-decisioni-tecniche.md) ha appena finito di togliere con
-      `Company.color`
+- [~] Inserimento e verifica della chiave API del servizio di routing · _blocco 7_. L'inserimento
+  c'è; la verifica è **solo formale** — si controlla che la stringa non sia vuota, non si fa
+  nessuna chiamata di prova. Va con le due caselle dell'itinerario dello
+  [Step 06](06-pianificazione-percorso.md): sono la stessa schermata e la stessa domanda, «questa
+  chiave funziona davvero?»
+- [ ] Parametri di ottimizzazione predefiniti: durata massima turno, orario di lavoro · _fuori
+      sequenza: si aprono insieme ai vincoli morbidi dello [Step 07](07-ottimizzazione-vrp.md), che
+      sono il loro unico consumatore_. Era «rimandata al blocco 6», e il blocco 6 ha deciso di **non**
+      fare i vincoli morbidi ([D34](00-decisioni-tecniche.md)): la casella è rimasta senza casa
+      insieme a loro, ed è il blocco 6 ter ad averlo notato. Scritti prima del proprio consumatore
+      sarebbero campi che nessuno legge, cioè l'errore che [D16](00-decisioni-tecniche.md) ha appena
+      finito di togliere con `Company.color`
 
 ### Motore di calcolo
 
@@ -56,9 +63,11 @@ Trasformare chilometri e ore in euro, con un rendiconto per viaggio e per mezzo.
 - [x] **Una formula sola.** `optimizer.costPerKm` non ricalcola più carburante e pedaggi per conto
       suo: chiama `computeCost`. Era il rilievo più insidioso della verifica — l'ottimizzatore
       assegnava le tappe a costi diversi da quelli poi rendicontati
-- [ ] Possibilità di sovrascrivere manualmente qualsiasi voce con il valore reale a consuntivo.
-      **Fuori dal blocco 5, dichiarato**: vale da sola quanto questo blocco — serve un modello del
-      consuntivo, non un campo — e va con la casella gemella del rendiconto qui sotto
+- [ ] Possibilità di sovrascrivere manualmente qualsiasi voce con il valore reale a consuntivo ·
+      _fuori sequenza, con la casella gemella del rendiconto qui sotto_. Vale da sola quanto un
+      blocco intero — serve un **modello del consuntivo**, non un campo — e le due si fanno insieme
+      o non si fanno. La condizione che le farebbe entrare in un blocco è una decisione del
+      committente, ed è la sola domanda ancora aperta di questo step
 
 ### Rendiconto viaggio
 

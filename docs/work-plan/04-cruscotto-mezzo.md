@@ -1,6 +1,6 @@
 # Step 04 — Cruscotto del mezzo
 
-> Stato: **[~] In corso — 1/13 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 03
+> Stato: **[~] In corso — 2/14 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 03
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7.
 
@@ -34,6 +34,22 @@ colpo d'occhio.
 
 ### Costi
 
+> **La prima casella di questa sezione è nuova, ed è la premessa delle altre tre.** L'ha aggiunta il
+> blocco 6 ter rileggendo il piano: le altre tre si appoggiano a un'aggregazione per mezzo che oggi
+> esiste **due volte** e dà due numeri diversi.
+
+- [ ] **Un'aggregazione per mezzo sola.** Oggi il costo di un mezzo si somma in due posti con due
+      formule diverse: `useVehicleStats` (in `src/features/vehicles/`) non passa `serviceMinutes` a
+      `computeCost`, `vehicleUsage` (in `src/features/reports/analytics.ts`) sì — e lo stesso mezzo
+      mostra **15.618 €** nella propria scheda e **16.031 €** nella tabella di confronto. La
+      divergenza è già misurata; quello che si paga due volte è **ogni estensione successiva**, e
+      sono già cinque: le tre caselle qui sotto toccano una funzione, le due per mezzo dello
+      [Step 09](09-report-grafici.md) toccano l'altra, e sono la stessa somma di `CostBreakdown`.
+      Peggio del numero è il presente: la riduzione dei tempi di sosta è scritta in **tre** copie —
+      `analytics.ts` due volte e `useTripPlanner.ts` una — più un'omissione in `useVehicleStats`.
+      Quattro punti in cui la stessa regola è scritta o dimenticata.
+      Va in `src/services/` come funzione pura (S3), non dentro una `feature`: è esattamente la
+      ragione per cui oggi ne esistono due — [D36](00-decisioni-tecniche.md)
 - [ ] Andamento mensile del costo carburante di questo mezzo
 - [ ] Confronto tra consumo dichiarato e consumo effettivo ricavato dai viaggi
 - [ ] Ripartizione dei costi: carburante, costo al km, pedaggi, autista
@@ -47,8 +63,11 @@ registro esisterà già e a lei resterà **mostrarlo filtrato su questo mezzo**.
 documenti sarebbe lo stesso lavoro contato due volte, che è precisamente ciò che il criterio di
 [D14](00-decisioni-tecniche.md) esiste per evitare.
 
-- [ ] Scheda «Manutenzione» del mezzo: lo storico e le scadenze dello Step 17, filtrati su questo
-      veicolo
+- [x] Scheda «Manutenzione» del mezzo: lo storico e le scadenze dello Step 17, filtrati su questo
+      veicolo. _Il segno è stato alzato dalla rilettura del blocco 6 ter, non da lavoro nuovo:_ la
+      linguetta esiste in `VehicleDetailPage` e monta `VehicleMaintenance`, che riusa gli stessi due
+      elenchi della zona manutenzione filtrati su questo mezzo. Era rimasta `[ ]` perché il blocco 4
+      l'aveva costruita passando dallo Step 17 e nessuno era tornato a spuntarla qui
 
 ## Definizione di completato
 

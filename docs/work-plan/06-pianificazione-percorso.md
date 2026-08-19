@@ -4,7 +4,8 @@
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3, **eseguito il 19 agosto
 > 2026**. L'editor delle tappe è chiuso; restano aperte le caselle del calcolo dell'itinerario, che
-> non erano di questo blocco.
+> non erano di questo blocco. Il blocco 6 ter le ha riassegnate: **due vanno al blocco 7**, la terza
+> dichiara la condizione che la farebbe entrare in un blocco — vedi la sezione sull'itinerario.
 
 ## Obiettivo
 
@@ -14,6 +15,15 @@ calcolato sul profilo del mezzo scelto.
 ## Task
 
 ### Gestione viaggi
+
+> **Le rifiniture del pianificatore non hanno un blocco, e la condizione è quella che questo step
+> scrive da sé nelle Note:** «vale la pena fermarsi qui e usarla su casi veri prima di procedere».
+> Sono i filtri dell'elenco viaggi, i campi del viaggio nuovo, l'annullamento di una tappa
+> cancellata, il ricalcolo con antirimbalzo, le opzioni di percorso e le indicazioni passo-passo:
+> **si aprono all'uso**, e la loro priorità la decide chi il pianificatore lo usa, non chi lo
+> pianifica. Il riordino a trascinamento ha una condizione propria, ed è scritta nelle Note.
+> Fanno eccezione, e hanno un blocco, le tre caselle dell'itinerario reale e il riepilogo per
+> tratta — [D36](00-decisioni-tecniche.md).
 
 - [~] Elenco viaggi della company con filtri per stato, data e mezzo
 - [~] Creazione viaggio: nome, data, mezzo assegnato, sede di partenza e di arrivo
@@ -54,10 +64,14 @@ calcolato sul profilo del mezzo scelto.
 - [x] Costruzione del profilo veicolo dai dati del mezzo: peso, altezza, larghezza, lunghezza, assi, merci pericolose
 - [x] Chiamata al profilo mezzi pesanti con i vincoli corretti
 - [x] Decodifica della geometria e disegno del percorso sulla mappa
-- [~] Riepilogo per tratta: distanza, durata, orario di arrivo previsto. **Il dato ora c'è**: dal
-  blocco 4 `VehicleRoute.legs` esiste e `routeRepo.save` lo scrive, quindi ogni percorso calcolato
-  da oggi conserva le proprie tratte invece di buttarle. Manca il componente che le mostra — che
-  è lavoro di sola interfaccia, senza più nessuna migrazione davanti
+- [~] Riepilogo per tratta: distanza, durata, orario di arrivo previsto · _blocco 7_. **Il dato ora
+  c'è**: dal blocco 4 `VehicleRoute.legs` esiste e `routeRepo.save` lo scrive, quindi ogni percorso
+  calcolato da oggi conserva le proprie tratte invece di buttarle. Manca il componente che le mostra
+  — lavoro di sola interfaccia, senza più nessuna migrazione davanti. **Perché ha un blocco mentre
+  le altre rifiniture del pianificatore no:** `legs` è l'unico campo del modello **scritto prima di
+  essere letto**, e [D32](00-decisioni-tecniche.md) lo dichiara accettando il debito con il nome del
+  suo consumatore — questa casella. Più resta chiuso, più assomiglia all'errore che
+  [D16](00-decisioni-tecniche.md) ha tolto con `Company.color`
 - [~] Ricalcolo automatico alla modifica delle tappe, con antirimbalzo
 - [~] Opzioni: evitare pedaggi, evitare traghetti, evitare autostrade
 - [ ] Indicazioni stradali passo-passo in un pannello richiudibile
@@ -78,11 +92,28 @@ calcolato sul profilo del mezzo scelto.
 > sotto: la spiegazione sta dove l'utente non sta guardando, il ripiego confonde cause che vogliono
 > risposte diverse, e chi inserisce la chiave **non riottiene** i percorsi già salvati.
 
-- [ ] **Dal pianificatore si arriva alla chiave.** Oggi l'unico segnale è la pastiglia «Stima» del
-      riepilogo, che dice _che_ il numero è stimato e non _perché_ né _come_ rimediare: la scheda che
-      lo spiega vive nelle impostazioni, cioè esattamente dove non si è mentre si guarda una linea
-      retta sulla mappa. La pastiglia deve portare lì. È lavoro piccolo e senza migrazione
-- [ ] **Il ripiego distingue le proprie cause.** `calculateRoute` cattura qualunque errore e
+> **Le tre caselle qui sotto erano orfane, e il blocco 6 ter le ha riassegnate.** La terza era
+> appuntata «al blocco 6, con la politica di quota»; le altre due non hanno mai avuto un blocco. Il
+> motivo per cui la terza l'ha perso è più netto di «il blocco si è chiuso senza farla»: era
+> agganciata alla **matrice distanze**, e [D34](00-decisioni-tecniche.md) ha deciso di **non
+> costruirla**, con il numero che lo giustifica. La premessa che rendeva «blocco 6» la casa giusta
+> non è mai venuta al mondo.
+>
+> **L'ordine fra le prime due è interno e va rispettato:** il motivo del ripiego lo **produce** la
+> seconda, la prima lo **mostra**. Scritte al contrario, la pastiglia porterebbe a una spiegazione
+> che nessuno sa ancora dare.
+
+- [ ] **Dal pianificatore si arriva alla chiave** · _blocco 7_. Oggi l'unico segnale è la pastiglia
+      «Stima» del riepilogo, che dice _che_ il numero è stimato e non _perché_ né _come_ rimediare:
+      la scheda che lo spiega vive nelle impostazioni, cioè esattamente dove non si è mentre si
+      guarda una linea retta sulla mappa. La pastiglia deve portare lì. È lavoro piccolo e senza
+      migrazione. **Perché il blocco 7:** oggi la qualificazione del numero arriva **solo** al
+      pianificatore, e il blocco 7 apre la scheda Costi del mezzo e i suoi KPI
+      ([Step 04](04-cruscotto-mezzo.md)) — schermate nuove che mostrano km e €/km poggiati sullo
+      stesso ripiego. Se la pastiglia non è dello stesso blocco, quelle schermate nascono **senza**
+      la qualificazione e gliela si rimette addosso una per una
+- [ ] **Il ripiego distingue le proprie cause** · _blocco 7, e viene prima della casella qui sopra_.
+      `calculateRoute` cattura qualunque errore e
       restituisce una stima, quindi «nessuna chiave», «servizio irraggiungibile», «quota superata» e
       **«per questo mezzo non esiste un itinerario»** diventano la stessa linea plausibile. L'ultima
       è informazione di dominio, non un guasto: per un camion alto quattro metri è **la risposta**, e
@@ -91,8 +122,12 @@ calcolato sul profilo del mezzo scelto.
       campo sarebbe opzionale e non indicizzato. Quello che manca è il **produttore**, cioè la
       distinzione delle cause dentro `calculateRoute`, ed è per questo che il campo non è stato
       aggiunto con il blocco 4 insieme a `legs` — vedi la nota qui sotto e [D32](00-decisioni-tecniche.md)
-- [ ] **I percorsi già stimati si possono rifare** quando la chiave arriva · _blocco 6, con la
-      politica di quota_. Oggi `isStale` guarda solo se le tappe sono cambiate, e il ricalcolo
+- [ ] **I percorsi già stimati si possono rifare** quando la chiave arriva · _fuori sequenza: si apre
+      il giorno in cui esiste una chiave in uso e uno storico che valga la pena rivalorizzare, e va
+      con la politica di quota_. Non ha un blocco, e non è una dimenticanza: costa **quota**, che è
+      l'unica risorsa del progetto che non torna, e finché nessuno ha inserito la chiave non c'è
+      niente da rifare. Resta il debito n. 1 di [RIPRENDI-QUI](RIPRENDI-QUI.md).
+      Oggi `isStale` guarda solo se le tappe sono cambiate, e il ricalcolo
       automatico è spento apposta quando la chiave c'è, per non bruciare quota: ne segue che
       inserendo la chiave **lo storico resta stimato per sempre**, e con lui ogni costo e ogni serie
       dei report che ci poggiano sopra. Un ricalcolo di massa va offerto dichiarando prima quante
