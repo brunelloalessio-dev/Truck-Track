@@ -1,6 +1,6 @@
 # Step 05 — Mappa, ricerca luoghi e rubrica
 
-> Stato: **[~] In corso — 9/20 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[~] In corso — 14/20 fatti, 4 a metà** · Taglia: **L** · Dipende da: Step 02
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7.
 
@@ -34,27 +34,32 @@ tutto il modulo di pianificazione.
 
 ### Rubrica luoghi
 
-- [~] Elenco dei luoghi salvati per company, con ricerca e categorie
+- [x] Elenco dei luoghi salvati per company, con ricerca e categorie. **Chiuso dal blocco 7**: filtro
+      a discesa per categoria in `PlacesPage.tsx` (Cliente/Fornitore/Deposito/Altro)
 - [x] Salvataggio di un risultato di ricerca come luogo ricorrente
-- [~] Campi: etichetta, indirizzo, coordinate, contatto, tempo di servizio predefinito, note
+- [x] Campi: etichetta, indirizzo, coordinate, contatto, tempo di servizio predefinito, note.
+      **Chiuso dal blocco 7**: `PlaceFormDialog`, il primo dialogo di modifica di un luogo — prima
+      un `Place` nasceva solo da una ricerca indirizzo e non si poteva più correggere
 - [x] Riutilizzo immediato della rubrica nella pianificazione delle tappe
-- [ ] Correzione manuale della posizione trascinando il marcatore
+- [x] Correzione manuale della posizione trascinando il marcatore. **Chiuso dal blocco 7**: lo stesso
+      `LocationPicker` usato dalle sedi (vedi sotto), con trascinamento del marcatore via
+      `draggableMarkerId`/`onMarkerDragEnd` su `MapView`
 
 ### Sedi e magazzini
 
-> **È l'unico posto in cui questo lavoro è scritto**, dal blocco 6 ter. Lo Step 03 ne portava una
-> casella gemella e ora rimanda qui: era un conteggio doppio, non lavoro doppio — i due step sono
-> lo stesso blocco. Sta sotto `## Task` e non fra i rilievi perché è **la dipendenza dichiarata del
-> blocco 7**: senza sede il viaggio non ha punto di partenza, e la «sede base» del mezzo dello
-> [Step 03](03-company-flotta.md) non ha su cosa poggiare. [D36](00-decisioni-tecniche.md)
+> **Chiusa per intero dal blocco 7, il 19 agosto 2026** — la prima fase del blocco, perché senza
+> sede il viaggio non ha punto di partenza e la «sede base» del mezzo dello
+> [Step 03](03-company-flotta.md) non aveva su cosa poggiare. [D36](00-decisioni-tecniche.md)
 
-- [ ] Pagina di gestione delle sedi: elenco, creazione, modifica, eliminazione. `Depot`,
-      `depotSchema` e `depotRepo` esistono completi — con `dependents` già pronto per il gesto
-      archivia-o-cancella-a-zero-dipendenti di [D26](00-decisioni-tecniche.md) — e **nessun
-      componente li chiama in scrittura**: è lavoro di sola interfaccia
-- [ ] Scelta della posizione della sede sulla mappa. È lo stesso selettore che serve alla casella
-      «Correzione manuale della posizione trascinando il marcatore» qui sopra: si scrive una volta
-      e lo usano tutte e due
+- [x] Pagina di gestione delle sedi: elenco, creazione, modifica, eliminazione. **Chiuso**:
+      `src/features/depots/` (`DepotsPage`, `DepotRow`, `DepotFormDialog`), rotta `/depots`, voce
+      di navigazione «Sedi». `depotRepo` era già completo — con `dependents` pronto per il gesto
+      archivia-o-cancella-a-zero-dipendenti di [D26](00-decisioni-tecniche.md) — mancava solo chi lo
+      chiamasse in scrittura
+- [x] Scelta della posizione della sede sulla mappa. **Chiuso**: `src/components/LocationPicker.tsx`
+      — ricerca indirizzo (`StopSearchBox`), clic sulla mappa e trascinamento del marcatore — è lo
+      stesso componente riusato dalla correzione di posizione della rubrica luoghi qui sopra, come
+      previsto: si è scritto una volta e lo usano entrambe
 
 ## Definizione di completato
 
@@ -63,19 +68,17 @@ giusto e il luogo si salva in rubrica per essere riusato in un viaggio.
 
 ## Rilievi della verifica del 18 agosto 2026
 
-- **La gestione delle sedi dalla UI non esiste**, e in questo documento non c'era nemmeno una casella.
-  `depotRepo` ha zero chiamanti: i depositi nascono solo dal seed e dall'interfaccia si possono
-  soltanto scegliere da una tendina. È il buco più grosso dello step, perché senza deposito il
-  pianificatore non ha punto di partenza. Le caselle sono ora sotto `## Task`, nella sezione
-  «Sedi e magazzini». _Il blocco 6 ter le ha risalite lì dalla coda del documento, e ha scoperto che
-  una terza casella per lo stesso lavoro esisteva già nello [Step 03](03-company-flotta.md): questo
-  rilievo fu scritto senza accorgersene._
+- ~~**La gestione delle sedi dalla UI non esiste**~~ **Chiusa dal blocco 7** — vedi «Sedi e
+  magazzini» sopra. _Il blocco 6 ter aveva risalito le caselle dalla coda del documento, e scoperto
+  che una terza casella per lo stesso lavoro esisteva già nello [Step 03](03-company-flotta.md):
+  questo rilievo fu scritto senza accorgersene._
 - **La casella del colore per mezzo contraddiceva [D12](00-decisioni-tecniche.md).** Riformulata:
   si distingue per tratteggio e spessore. Implementarla come scritta prima avrebbe violato S4.
 - **Gli errori non arrivano all'utente.** Nessuno dei tre casi previsti (nessun risultato, servizio
-  irraggiungibile, quota superata) produce un messaggio.
-- **Le categorie della rubrica esistono solo come campo**: nessun filtro, nessuna visualizzazione,
-  nessun modo di sceglierle.
+  irraggiungibile, quota superata) produce un messaggio. Non toccato dal blocco 7: è la casella
+  «Gestione degli errori» qui sopra, ancora a metà.
+- ~~**Le categorie della rubrica esistono solo come campo**~~ **Chiuso dal blocco 7**: filtro,
+  visualizzazione e selezione esistono ora — vedi «Elenco dei luoghi» e «Campi» sopra.
 
 ## Note
 

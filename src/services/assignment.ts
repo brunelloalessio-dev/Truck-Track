@@ -15,6 +15,7 @@ import {
   type RunContext,
 } from './assignmentRun'
 import { optimizeOrder } from './optimizer'
+import { sumServiceMinutes } from './vehicleCosts'
 import type { LngLat } from '@/lib/geo'
 import type { UnassignedStop, UnverifiedAssignment } from './assignmentConstraints'
 import type { CostBreakdown } from '@/entities/pricing'
@@ -110,7 +111,7 @@ export function evaluatePlan(vehicle: Vehicle, stops: Stop[], ctx: AssignmentCon
   // Distanza, durata e costo passano dalle stesse funzioni che la ripartizione usa per scegliere:
   // il numero che si vede a schermo e quello su cui si è deciso devono essere lo stesso.
   const distanceM = runDistance(stops, ctx)
-  const serviceMinutes = stops.reduce((sum, stop) => sum + stop.serviceMinutes, 0)
+  const serviceMinutes = sumServiceMinutes(stops)
 
   return {
     ...empty,

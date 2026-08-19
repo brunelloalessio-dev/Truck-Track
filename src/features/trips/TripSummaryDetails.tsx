@@ -1,5 +1,6 @@
 import { Gauge, Leaf, Timer } from 'lucide-react'
 import { duration, euro, km, kwh, liters, num } from '@/lib/format'
+import { RouteLegsSummary } from './RouteLegsSummary'
 import { TripVehicleCostRow } from './TripVehicleCostRow'
 import { vehicleLetter } from './vehicleLetter'
 import type { TripVehicle } from './useTripPlanner'
@@ -9,6 +10,10 @@ export interface TripSummaryDetailsProps {
   /** Il totale del viaggio: la somma dei mezzi, non il conto di uno di loro. */
   cost: CostBreakdown
   parts: TripVehicle[]
+  /** Partenza del viaggio: vedi `RouteLegsSummary`. Assente = niente orari cumulati. */
+  startTimeMinutes?: number
+  /** Il mezzo di cui si sta guardando il giro sulla mappa — vedi `TripPlannerPage`. */
+  focusedVehicleId?: string | null
 }
 
 /**
@@ -27,7 +32,12 @@ export interface TripSummaryDetailsProps {
  * della colonna**, non dell'altezza della finestra: con `45vh` il dettaglio aperto lasciava alle
  * tappe 13 px su un telefono da 812 e zero su uno da 667.
  */
-export function TripSummaryDetails({ cost, parts }: TripSummaryDetailsProps) {
+export function TripSummaryDetails({
+  cost,
+  parts,
+  startTimeMinutes,
+  focusedVehicleId,
+}: TripSummaryDetailsProps) {
   /*
    * **Il nome della voce segue le fonti di energia**, e non è cosmesi: su un plug-in il costo
    * comprende litri **e** kilowattora, e chiamarlo «carburante» mostrando solo i litri lascerebbe
@@ -50,6 +60,14 @@ export function TripSummaryDetails({ cost, parts }: TripSummaryDetailsProps) {
     { label: 'Autista', value: euro(cost.driverCost) },
     { label: 'Costo fisso', value: euro(cost.fixedCost) },
   ]
+
+  /*
+   * **Le tratte sono di un mezzo alla volta.** Con un mezzo solo non c'è ambiguità: è quello. Con
+   * più di uno, si mostrano solo se un giro è a fuoco — la stessa selezione che sulla mappa
+   * evidenzia una traccia e attenua le altre — e non tutti insieme, che qui dentro sarebbe rumore.
+   */
+  const legsVehicle =
+    parts.length === 1 ? parts[0] : parts.find((part) => part.vehicle.id === focusedVehicleId)
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto px-3.5 pb-3.5 animate-in">
@@ -79,6 +97,12 @@ export function TripSummaryDetails({ cost, parts }: TripSummaryDetailsProps) {
           </span>
         </div>
       </div>
+
+      {legsVehicle?.route && (
+        <div className="mb-3 pb-3 border-b border-border">
+          <RouteLegsSummary route={legsVehicle.route} startTimeMinutes={startTimeMinutes} />
+        </div>
+      )}
 
       {/*
         **Il dettaglio per mezzo compare solo quando i mezzi sono più di uno**, ed è la casella

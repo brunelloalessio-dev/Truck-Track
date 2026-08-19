@@ -1,8 +1,8 @@
 # Step 01 — Impalcatura del progetto
 
-> Stato: **[~] In corso — 20/26 fatti, 4 a metà, 2 rientrate** · Taglia: **M** · Dipende da: Step 00
+> Stato: **[~] In corso — 21/26 fatti, 3 a metà, 2 rientrate** · Taglia: **M** · Dipende da: Step 00
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · accessibilità chiusa con il blocco 2 bis, le due caselle di verifica con il **blocco 6 ter**; il residuo è del blocco 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · accessibilità chiusa con il blocco 2 bis, le due caselle di verifica con il blocco 6 ter, l'ambiente di test con il **blocco 7**; il residuo — `errorElement`, icona applicazione, Tooltip e Table — non ha ancora un blocco.
 
 ## Obiettivo
 
@@ -57,11 +57,11 @@ come `[ ]` teneva il contatore permanentemente sotto il totale per un lavoro che
 - [x] Linter e formattatore con script `lint`, `lint:fix`, `format`, `format:check`. Il linter
       è **oxlint**, non ESLint: typescript-eslint rifiuta TypeScript 7 e non c'è modo pulito di
       affiancargli la 6 — la verifica completa è in [D17](00-decisioni-tecniche.md)
-- [~] Vitest + Testing Library configurati, con un test di esempio che passa. Vitest gira — il
-  numero corrente sta nella tabella delle misure del [README](README.md), che è l'unico posto dove
-  si aggiorna — ma **Testing Library non è installata e non esiste un ambiente DOM**: oggi un test
-  di componente è fisicamente impossibile. È lavoro del blocco 7, insieme a `fake-indexeddb` per i
-  test dei repository dello [Step 02](02-modello-dati.md)
+- [x] Vitest + Testing Library configurati, con un test di esempio che passa. **Chiuso dal blocco
+      7**: `@testing-library/react`, `@testing-library/jest-dom` e `jsdom` sono installati,
+      `vite.config.ts` dichiara `environment: 'jsdom'` e `setupFiles: ['./src/test-setup.ts']`, e
+      `src/components/ui/Badge.test.tsx` è il primo test di componente del progetto. Il numero corrente
+      sta nella tabella delle misure del [README](README.md), che è l'unico posto dove si aggiorna
 - [x] `.gitignore`, `README.md`, `.env.example`
 - [x] Primo commit e collegamento al repository remoto
 - [x] **Un cancello unico: `npm run verify`**, che incatena `typecheck`, `test`, `lint`,
@@ -139,5 +139,5 @@ Definizione di completato non era verificabile: `package.json` dichiarava lo scr
 blocco 1**, il 18 agosto 2026, con un linter diverso da quello previsto e per un motivo che vale
 la pena conoscere prima di riprovarci — vedi [D17](00-decisioni-tecniche.md).
 
-Resta scoperto il solo Testing Library: manca l'ambiente DOM, quindi un test di componente è ancora
-fisicamente impossibile. È lavoro del blocco 7, insieme a `fake-indexeddb` per i test dei repository.
+**Chiuso dal blocco 7**: Testing Library e l'ambiente DOM esistono, insieme a `fake-indexeddb` per i
+test dei repository dello [Step 02](02-modello-dati.md).

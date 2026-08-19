@@ -15,6 +15,52 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocco 7 — Anagrafiche e cruscotti · 19 agosto 2026
+
+Il blocco più grande del piano — 48 caselle su cinque step — chiuso per intero nell'ordine interno
+dichiarato: sedi, aggregazione per mezzo unica, ambiente di test, poi le schermate. Le scelte non
+ovvie stanno in [D37](00-decisioni-tecniche.md); qui il senso.
+
+- **Le sedi esistono in scrittura.** `depotRepo` era completo da blocchi ma senza un solo chiamante:
+  `/depots` (elenco, creazione, modifica, archiviazione) sblocca la «sede base» del mezzo, e
+  `LocationPicker` — ricerca indirizzo, clic sulla mappa, trascinamento del marcatore — nasce come
+  componente condiviso invece che scritto due volte per sedi e luoghi.
+- **La divergenza di 413 € è chiusa.** `useVehicleStats` non passava `serviceMinutes` a
+  `computeCost`; `sumServiceMinutes`, unica implementazione della riduzione, sostituisce sei copie
+  della stessa riga in cinque file e chiude l'omissione nella sesta. Verificato dal `critic`: nessun
+  rilievo.
+- **L'ambiente di test esiste**: `fake-indexeddb`, `jsdom`, Testing Library. Sblocca i test dei
+  repository, il ciclo export → import e — per la prima volta — l'`upgrade()` di Dexie stesso, prima
+  provato solo a mano nel browser.
+- **Sei campi nuovi nel modello, zero migrazioni**: `Vehicle.depotId`/`chassisNumber`/`emptyWeightKg`,
+  `Company.logo`, `VehicleRoute.fallbackReason`, `Trip.startTimeMinutes` — tutti opzionali e non
+  indicizzati, stesso precedente di `legs` (D32).
+- **Il ripiego del routing distingue le proprie cause**, con i codici ORS verificati sulla
+  documentazione ufficiale invece che assunti, e la pastiglia «Stima» porta alla chiave solo quando
+  inserirla risolve davvero qualcosa — non quando il camion semplicemente non passa da nessuna parte.
+- **L'ultima eccezione H4 è chiusa.** `src/app/data.ts` interrogava Dexie direttamente in dodici
+  hook: passano tutti dai repository, `scripts/guardrails.mjs` non ha più righe da eccettuare, e
+  `src/db/repositories.ts` è arrivato esattamente al limite delle 350 — un rilievo trovato rileggendo
+  `RIPRENDI-QUI.md`, non nel piano originale del blocco.
+
+**Tre bug reali trovati dal `critic`, tutti nella stessa manciata di file:** il filtro
+«disponibilità» confrontava un istante ISO con un giorno e non trovava mai un mezzo impegnato;
+`new Date().toISOString()` al posto di `todayIso()` sbagliava «oggi» nelle ore serali italiane, due
+volte nella stessa fase; `useDepots` non filtrava gli archiviati, e senza quel filtro un mezzo
+avrebbe potuto scegliere una sede appena archiviata.
+
+**Un difetto trovato misurando, e uno corretto per davvero invece di essere dichiarato eccezione:**
+i collegamenti di attribuzione della mappa nascevano a 12 px — crescere a 44 non rompeva nulla
+intorno, a differenza del segnaposto (D19), quindi non è diventata una quarta eccezione dichiarata.
+**Un falso positivo trovato e documentato nello strumento stesso:** un `<tspan>` di un grafico
+Recharts non ha uno sbordo vero — sesta trappola in `scripts/measure-screen.js`.
+
+**Il fan-out si è diviso anche senza controverifica di sequenza, dove due fasi non condividevano un
+file** — regola nuova, registrata anche in `CLAUDE.md`. La prova che l'ordine andava rispettato
+altrove: la Fase 1 ha deciso solo scrivendo il codice che `useDepots` doveva filtrare gli archiviati.
+
+---
+
 ## Blocco 6 ter — Riordino del piano e strumenti · 19 agosto 2026
 
 Non ha toccato il prodotto, tranne una riga: ha riletto il piano per intero — cosa che in sette

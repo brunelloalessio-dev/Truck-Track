@@ -24,5 +24,9 @@ export default defineConfig({
    * fino a ieri le loro regex erano verificate leggendole. Restano fuori i worktree, che è il
    * motivo per cui questo perimetro esiste.
    */
-  test: { include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/*.test.mjs'] },
+  test: {
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/*.test.mjs'],
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
+  },
 })

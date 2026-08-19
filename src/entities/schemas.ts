@@ -133,6 +133,14 @@ export const routeProviderSchema = z.enum(['ors', 'estimate'])
 
 export const stopPrioritySchema = z.enum(['low', 'normal', 'high'])
 
+/** Vedi `RouteFallbackReason` in `types.ts`. */
+export const routeFallbackReasonSchema = z.enum([
+  'no_api_key',
+  'service_unreachable',
+  'quota_exceeded',
+  'no_route_for_vehicle',
+])
+
 // ----------------------------------------------------------------- Entità
 
 export const companySchema = z.object({
@@ -142,6 +150,7 @@ export const companySchema = z.object({
   address: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().optional(),
+  logo: z.string().optional(),
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
 }) satisfies z.ZodType<Company>
@@ -175,13 +184,16 @@ export const vehicleSchema = z.object({
     .nullable(),
   status: vehicleStatusSchema,
   driverId: idSchema.optional(),
+  depotId: idSchema.optional(),
 
   lengthM: positiveNumber,
   widthM: positiveNumber,
   heightM: positiveNumber,
   grossWeightT: positiveNumber,
+  emptyWeightKg: nonNegativeNumber.optional(),
   axles: z.number().int().min(FIELD_LIMITS.minAxles).max(FIELD_LIMITS.maxAxles),
   hazmat: z.boolean(),
+  chassisNumber: z.string().optional(),
 
   capacityKg: nonNegativeNumber,
   capacityM3: nonNegativeNumber,
@@ -244,6 +256,7 @@ export const tripSchema = z.object({
   depotId: idSchema,
   vehicleIds: z.array(idSchema),
   returnToDepot: z.boolean(),
+  startTimeMinutes: minutesOfDaySchema.optional(),
   notes: z.string().optional(),
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
@@ -312,6 +325,7 @@ export const vehicleRouteSchema = z.object({
   durationS: nonNegativeNumber,
   legs: z.array(routeLegSchema).optional(),
   provider: routeProviderSchema,
+  fallbackReason: routeFallbackReasonSchema.optional(),
   computedAt: isoDateSchema,
 }) satisfies z.ZodType<VehicleRoute>
 

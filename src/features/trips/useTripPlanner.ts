@@ -13,6 +13,7 @@ import { assignmentRepo, routeRepo, stopRepo } from '@/db/repositories'
 import { apiKeyForRequests } from '@/services/apiKey'
 import { calculateRoute } from '@/services/routing'
 import { computeCost, emptyCost, sumCosts } from '@/services/costs'
+import { sumServiceMinutes } from '@/services/vehicleCosts'
 import { optimizeOrder } from '@/services/optimizer'
 import { checkAssignment, groupStopsByVehicle } from '@/services/assignmentCheck'
 import type { AssignmentCheck } from '@/services/assignmentCheck'
@@ -70,7 +71,14 @@ function sameOrder(a: string[], b: string[]): boolean {
 export function useTripPlanner(tripId?: string): TripPlannerState {
   const trip = useTrip(tripId)
   const stops = useStops(tripId)
-  const depots = useDepots(trip?.companyId)
+  /*
+   * **Archiviata compresa**, per lo stesso motivo del mezzo qui sotto: la sede non si sceglie qui —
+   * la sceglie `TripFormDialog`, che infatti filtra — qui si legge quella che il viaggio ha già.
+   * Senza, un viaggio la cui sede è stata archiviata nel frattempo perderebbe `depot` nel `.find`
+   * qui sotto e ricadrebbe su `depots[0]`: **la sede sbagliata**, mostrata come fosse quella giusta,
+   * invece di restare senza — il caso che [D32] tratta come lo stesso rischio dei mezzi.
+   */
+  const depots = useDepots(trip?.companyId, { includeArchived: true })
   /*
    * **Archiviati compresi**, e per la stessa regola dei report: qui il mezzo non si sceglie — lo
    * sceglie `TripFormDialog`, che infatti filtra — qui si legge quello che il viaggio ha già.
@@ -103,7 +111,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
         const route = routes.find((item) => item.vehicleId === vehicle.id)
         const ids = own.map((stop) => stop.id)
         const isStale = route ? !sameOrder(route.stopIds, ids) : own.length > 0
-        const serviceMinutes = own.reduce((sum, stop) => sum + stop.serviceMinutes, 0)
+        const serviceMinutes = sumServiceMinutes(own)
         return {
           vehicle,
           stops: own,
@@ -186,6 +194,9 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
           // riottenerle costa una chiamata di rete a quota limitata.
           legs: result.legs,
           provider: result.provider,
+          // Stesso pattern di `legs`: il produttore c'è da questo blocco, il campo resta assente sui
+          // percorsi calcolati prima e su quelli reali di oggi (D32).
+          fallbackReason: result.fallbackReason,
         })
       }
     } catch (caught) {

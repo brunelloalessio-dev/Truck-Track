@@ -1,6 +1,6 @@
 # Step 06 — Pianificazione percorso per singolo mezzo
 
-> Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
+> Stato: **[~] In corso — 17/25 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3, **eseguito il 19 agosto
 > 2026**. L'editor delle tappe è chiuso; restano aperte le caselle del calcolo dell'itinerario, che
@@ -64,14 +64,12 @@ calcolato sul profilo del mezzo scelto.
 - [x] Costruzione del profilo veicolo dai dati del mezzo: peso, altezza, larghezza, lunghezza, assi, merci pericolose
 - [x] Chiamata al profilo mezzi pesanti con i vincoli corretti
 - [x] Decodifica della geometria e disegno del percorso sulla mappa
-- [~] Riepilogo per tratta: distanza, durata, orario di arrivo previsto · _blocco 7_. **Il dato ora
-  c'è**: dal blocco 4 `VehicleRoute.legs` esiste e `routeRepo.save` lo scrive, quindi ogni percorso
-  calcolato da oggi conserva le proprie tratte invece di buttarle. Manca il componente che le mostra
-  — lavoro di sola interfaccia, senza più nessuna migrazione davanti. **Perché ha un blocco mentre
-  le altre rifiniture del pianificatore no:** `legs` è l'unico campo del modello **scritto prima di
-  essere letto**, e [D32](00-decisioni-tecniche.md) lo dichiara accettando il debito con il nome del
-  suo consumatore — questa casella. Più resta chiuso, più assomiglia all'errore che
-  [D16](00-decisioni-tecniche.md) ha tolto con `Company.color`
+- [x] Riepilogo per tratta: distanza, durata, orario di arrivo previsto. **Chiuso dal blocco 7**:
+      `RouteLegsSummary` legge `route.legs` — che `VehicleRoute.legs` scriveva dal blocco 4 senza che
+      nessun componente lo leggesse mai (D32) — e mostra distanza/durata per tratta, con l'orario di
+      arrivo cumulato quando il viaggio ha `startTimeMinutes` (nuovo campo, opzionale, valorizzato dal
+      form di creazione viaggio); senza, mostra solo distanza e durata, degradazione esplicita invece
+      di un orario inventato
 - [~] Ricalcolo automatico alla modifica delle tappe, con antirimbalzo
 - [~] Opzioni: evitare pedaggi, evitare traghetti, evitare autostrade
 - [ ] Indicazioni stradali passo-passo in un pannello richiudibile
@@ -103,25 +101,17 @@ calcolato sul profilo del mezzo scelto.
 > seconda, la prima lo **mostra**. Scritte al contrario, la pastiglia porterebbe a una spiegazione
 > che nessuno sa ancora dare.
 
-- [ ] **Dal pianificatore si arriva alla chiave** · _blocco 7_. Oggi l'unico segnale è la pastiglia
-      «Stima» del riepilogo, che dice _che_ il numero è stimato e non _perché_ né _come_ rimediare:
-      la scheda che lo spiega vive nelle impostazioni, cioè esattamente dove non si è mentre si
-      guarda una linea retta sulla mappa. La pastiglia deve portare lì. È lavoro piccolo e senza
-      migrazione. **Perché il blocco 7:** oggi la qualificazione del numero arriva **solo** al
-      pianificatore, e il blocco 7 apre la scheda Costi del mezzo e i suoi KPI
-      ([Step 04](04-cruscotto-mezzo.md)) — schermate nuove che mostrano km e €/km poggiati sullo
-      stesso ripiego. Se la pastiglia non è dello stesso blocco, quelle schermate nascono **senza**
-      la qualificazione e gliela si rimette addosso una per una
-- [ ] **Il ripiego distingue le proprie cause** · _blocco 7, e viene prima della casella qui sopra_.
-      `calculateRoute` cattura qualunque errore e
-      restituisce una stima, quindi «nessuna chiave», «servizio irraggiungibile», «quota superata» e
-      **«per questo mezzo non esiste un itinerario»** diventano la stessa linea plausibile. L'ultima
-      è informazione di dominio, non un guasto: per un camion alto quattro metri è **la risposta**, e
-      appiattirla su una linea d'aria è il modo peggiore di darla. Serve il motivo del ripiego
-      conservato su `VehicleRoute` — **che però non richiede una migrazione**, come si credeva: il
-      campo sarebbe opzionale e non indicizzato. Quello che manca è il **produttore**, cioè la
-      distinzione delle cause dentro `calculateRoute`, ed è per questo che il campo non è stato
-      aggiunto con il blocco 4 insieme a `legs` — vedi la nota qui sotto e [D32](00-decisioni-tecniche.md)
+- [x] **Dal pianificatore si arriva alla chiave.** **Chiuso dal blocco 7**: la pastiglia «Stima» del
+      riepilogo ora è un collegamento a `/settings` — ma **solo** quando il motivo è `no_api_key` o
+      `quota_exceeded`, cioè quando inserire una chiave risolve davvero qualcosa. Per
+      `service_unreachable` (temporaneo) e `no_route_for_vehicle` (una risposta di dominio, non un
+      guasto) il collegamento non compare, e il testo lo dice esplicitamente
+- [x] **Il ripiego distingue le proprie cause.** **Chiuso dal blocco 7**: `VehicleRoute.fallbackReason`
+      (opzionale, non indicizzato — nessuna migrazione, come previsto) distingue `no_api_key`,
+      `service_unreachable`, `quota_exceeded` (HTTP 429) e `no_route_for_vehicle` (codici ORS 2009
+      «nessun percorso col profilo/vincoli del mezzo» e 2010 «punto non raggiungibile», verificati
+      sulla documentazione ufficiale, non assunti) — categorizzati in `calculateRoute`
+      (`src/services/routing.ts`) invece di convergere tutti sullo stesso `catch` generico
 - [ ] **I percorsi già stimati si possono rifare** quando la chiave arriva · _fuori sequenza: si apre
       il giorno in cui esiste una chiave in uso e uno storico che valga la pena rivalorizzare, e va
       con la politica di quota_. Non ha un blocco, e non è una dimenticanza: costa **quota**, che è

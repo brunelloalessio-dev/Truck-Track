@@ -311,6 +311,20 @@ tipico: si raggruppa finché ogni agente ha un lavoro che vale il proprio avvio,
 già molti**. Nel blocco 6 ter venti agenti hanno riletto diciassette file dove otto bastavano, e la
 rilettura è costata 2,2 milioni di token — [D36].
 
+**Il lavoro senza una dipendenza reale parte in parallelo, per difetto.** Due fasi o due gruppi di
+file che non condividono un'interfaccia ancora da scrivere — toccano tabelle, componenti o funzioni
+diversi, e nessuno dei due legge un output che l'altro deve ancora produrre — si dispacciano insieme
+invece che in coda, anche dentro un blocco con un ordine interno dichiarato: l'ordine vincola ciò che
+**dipende**, non tutto ciò che è scritto vicino nel piano. Chi coordina lo dichiara esplicitamente
+(«fase X e fase Y non condividono file, procedono insieme») invece di scoprirlo a metà lavoro.
+**Resta fermo il contrario:** se una fase legge un'interfaccia che un'altra deve ancora costruire, si
+aspetta — indovinare la firma di un componente non scritto costa più del tempo che il parallelismo
+risparmierebbe, ed è la stessa assunzione non risolta che «chiedere invece di assumere»
+(docs/regole-codice.md) vieta di portare avanti. Il blocco 7 ne ha la prova: la fase Sedi ha deciso
+solo scrivendo il codice che `useDepots` doveva filtrare gli archiviati — un fan-out che avesse
+indovinato prima quella firma per la fase successiva l'avrebbe indovinata male. La dimensione del
+fan-out resta quella del paragrafo sopra: si raggruppa sui file, non sull'ambizione.
+
 **La controverifica invece non si taglia, ed è l'eccezione alla riga qui sopra.** Ogni verdetto che
 **ribalta** qualcosa — una casella, uno spostamento, un rilievo — passa da qualcuno che parte
 dall'ipotesi opposta. Nel blocco 6 ter ha respinto **cinque ribaltamenti su nove** e **sei

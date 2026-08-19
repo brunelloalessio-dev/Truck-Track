@@ -1,8 +1,10 @@
-import { Pencil, Trash2, Truck } from 'lucide-react'
+import { Euro, Pencil, Route, Trash2, Truck } from 'lucide-react'
 import { Badge, Button, Card, useConfirm } from '@/components/ui'
 import { useVehicles } from '@/app/data'
 import { companyRepo, settingsRepo } from '@/db/repositories'
-import { reportFailure } from '@/app/errors'
+import { reportFailure, showError } from '@/app/errors'
+import { euro } from '@/lib/format'
+import { useCompanyStats } from './useCompanyStats'
 import type { Company } from '@/entities/types'
 import { toast } from 'sonner'
 
@@ -20,6 +22,7 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
    * in `src/app/data.ts` — si filtra dove un mezzo si sceglie, non dove si conta.
    */
   const vehicles = useVehicles(company.id, { includeArchived: true })
+  const stats = useCompanyStats(company.id)
   const confirm = useConfirm()
 
   const remove = async () => {
@@ -40,17 +43,25 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
     try {
       await companyRepo.remove(company.id)
       toast.success(`"${company.name}" eliminata.`)
-    } catch {
-      toast.error("Non è stato possibile eliminare l'azienda.")
+    } catch (error) {
+      showError(error, "Non è stato possibile eliminare l'azienda.")
     }
   }
 
   return (
     <Card className="p-4">
       <div className="flex items-start gap-3">
-        <span className="h-11 w-11 rounded-xl grid place-items-center text-[17px] font-bold bg-primary text-primary-fg shrink-0">
-          {company.name.slice(0, 1).toUpperCase()}
-        </span>
+        {company.logo ? (
+          <img
+            src={company.logo}
+            alt=""
+            className="h-11 w-11 rounded-xl object-contain bg-surface-2 border border-border shrink-0"
+          />
+        ) : (
+          <span className="h-11 w-11 rounded-xl grid place-items-center text-[17px] font-bold bg-primary text-primary-fg shrink-0">
+            {company.name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="text-[16px] font-semibold truncate">{company.name}</h3>
@@ -63,11 +74,19 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
         </div>
       </div>
 
-      <div className="mt-3.5 pt-3 border-t border-border flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[14px] text-muted">
-          <Truck size={13} /> {vehicles.length} mezzi
-        </span>
-        <div className="flex items-center gap-1.5">
+      <div className="mt-3.5 pt-3 border-t border-border">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+          <span className="flex items-center gap-1.5">
+            <Truck size={13} /> {vehicles.length} mezzi
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Route size={13} /> {stats.tripsThisMonth} viaggi questo mese
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Euro size={13} /> {euro(stats.costThisMonth, true)} questo mese
+          </span>
+        </div>
+        <div className="mt-2.5 flex items-center justify-end gap-1.5">
           {!isActive && (
             <Button
               size="sm"

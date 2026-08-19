@@ -1,8 +1,8 @@
 # Step 04 — Cruscotto del mezzo
 
-> Stato: **[~] In corso — 2/14 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 03
+> Stato: **[x] Chiuso — 14/14 fatti** · Taglia: **M** · Dipende da: Step 03
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, **chiuso il 19 agosto 2026**.
 
 ## Obiettivo
 
@@ -14,45 +14,65 @@ colpo d'occhio.
 ### Struttura
 
 - [x] Rotta `/fleet/:vehicleId` con intestazione: icona tipologia, nome, targa, stato, azioni rapide
-- [~] Organizzazione a schede: Panoramica · Dati tecnici · Viaggi · Costi · Manutenzione
+- [x] Organizzazione a schede: Panoramica · Dati tecnici · Viaggi · Costi · Manutenzione. **La
+      struttura reale non è cinque linguette separate**, ed è corretto così: i KPI e le nuove schede
+      di Panoramica (prossimo viaggio, avviso di consumo) stanno **sempre visibili** sopra le
+      linguette, non dietro un'ulteriore scheda; Costi vive dentro la linguetta «Scheda tecnica»,
+      accanto ai dati tecnici, invece che in una propria. Le cinque aree concettuali della DoD sono
+      tutte raggiungibili — è la forma a schermo che è diversa da come questa riga la immaginava, e
+      si corregge qui invece di forzare cinque tab che romperebbero la densità della pagina
 
 ### Panoramica
 
-- [~] Riquadri KPI: km totali, km del mese, costo carburante del mese, viaggi completati, costo medio al km
-- [ ] Prossimo viaggio pianificato con anteprima di mappa
-- [ ] Avviso di consumo anomalo rispetto alla media dichiarata
+- [x] Riquadri KPI: km totali, km del mese, costo carburante del mese, viaggi completati, costo
+      medio al km. **Chiuso dal blocco 7**: `useVehicleStats` espone `completedTrips` (viaggi con
+      `status === 'done'`, non tutti) e `fuelCostThisMonth`, distinti dai totali generali
+- [x] Prossimo viaggio pianificato con anteprima di mappa. **Chiuso dal blocco 7**: `VehicleNextTrip`,
+      primo viaggio con data futura e stato `planned`, con anteprima `MapView`
+- [x] Avviso di consumo anomalo rispetto alla media dichiarata. **Chiuso dal blocco 7**:
+      `src/services/consumptionAnomaly.ts` (funzione pura, soglia 15% dichiarata come costante),
+      mostrato dentro `VehicleConsumptionComparison` invece che come un badge separato — è lo stesso
+      confronto, non due viste indipendenti dello stesso numero
 
 ### Dati tecnici
 
-- [~] Scheda completa in sola lettura con modifica in linea
-- [~] Riepilogo del profilo di routing che verrà usato per questo mezzo
+- [x] Scheda completa in sola lettura con modifica in linea. **Chiusa riformulando la casella sul
+      comportamento reale**, decisione del committente: il mezzo si modifica da un dialogo modale,
+      lo stesso pattern usato in tutta l'applicazione (azienda, manutenzioni, tappe). Costruire una
+      vera modifica in linea solo per questa schermata avrebbe introdotto un secondo pattern di
+      editing, in contrasto con «cerca prima di creare» — non un'omissione, una scelta di coerenza
+- [x] Riepilogo del profilo di routing che verrà usato per questo mezzo. La riga esisteva già ma
+      mostrava solo un binario derivato («Mezzo pesante»/«Veicolo leggero»); **il blocco 7** l'ha
+      corretta per mostrare il profilo vero (`vehicleType(vehicle.typeId).routingProfile`)
 
 ### Viaggi
 
-- [~] Elenco dei viaggi del mezzo con data, tappe, km, durata e costo
-- [~] Filtro per intervallo di date, accesso diretto al dettaglio viaggio
+- [x] Elenco dei viaggi del mezzo con data, tappe, km, durata e costo. **Chiuso dal blocco 7**:
+      colonne Tappe e Durata aggiunte a `VehicleTripHistory` (data, distanza, costo e il link
+      diretto al viaggio c'erano già)
+- [x] Filtro per intervallo di date, accesso diretto al dettaglio viaggio. **Chiuso dal blocco 7**:
+      filtro data aggiunto; l'accesso diretto al viaggio esisteva già
 
 ### Costi
 
-> **La prima casella di questa sezione è nuova, ed è la premessa delle altre tre.** L'ha aggiunta il
-> blocco 6 ter rileggendo il piano: le altre tre si appoggiano a un'aggregazione per mezzo che oggi
-> esiste **due volte** e dà due numeri diversi.
+> **Chiusa per intero dal blocco 7, il 19 agosto 2026.** La prima casella era la premessa delle
+> altre tre — aggiunta dal blocco 6 ter rileggendo il piano, perché tutte e quattro si appoggiavano
+> a un'aggregazione per mezzo che esisteva **due volte** e dava due numeri diversi.
 
-- [ ] **Un'aggregazione per mezzo sola.** Oggi il costo di un mezzo si somma in due posti con due
-      formule diverse: `useVehicleStats` (in `src/features/vehicles/`) non passa `serviceMinutes` a
-      `computeCost`, `vehicleUsage` (in `src/features/reports/analytics.ts`) sì — e lo stesso mezzo
-      mostra **15.618 €** nella propria scheda e **16.031 €** nella tabella di confronto. La
-      divergenza è già misurata; quello che si paga due volte è **ogni estensione successiva**, e
-      sono già cinque: le tre caselle qui sotto toccano una funzione, le due per mezzo dello
-      [Step 09](09-report-grafici.md) toccano l'altra, e sono la stessa somma di `CostBreakdown`.
-      Peggio del numero è il presente: la riduzione dei tempi di sosta è scritta in **tre** copie —
-      `analytics.ts` due volte e `useTripPlanner.ts` una — più un'omissione in `useVehicleStats`.
-      Quattro punti in cui la stessa regola è scritta o dimenticata.
-      Va in `src/services/` come funzione pura (S3), non dentro una `feature`: è esattamente la
-      ragione per cui oggi ne esistono due — [D36](00-decisioni-tecniche.md)
-- [ ] Andamento mensile del costo carburante di questo mezzo
-- [ ] Confronto tra consumo dichiarato e consumo effettivo ricavato dai viaggi
-- [ ] Ripartizione dei costi: carburante, costo al km, pedaggi, autista
+- [x] **Un'aggregazione per mezzo sola.** Il bug era esattamente quello misurato: `useVehicleStats`
+      non passava `serviceMinutes` a `computeCost` (e non importava nemmeno gli stop del viaggio),
+      `vehicleUsage` in `analytics.ts` sì — 15.618 € contro 16.031 € sullo stesso mezzo. **Chiuso**:
+      `src/services/vehicleCosts.ts` esporta `sumServiceMinutes(stops)`, unica implementazione della
+      riduzione, usata ora nei sei punti che la ripetevano (`analytics.ts` ×2, `useTripPlanner.ts`,
+      `assignmentRun.ts` ×3, `assignment.ts`) e nel settimo che la ometteva (`useVehicleStats`, ora
+      corretto). Test puro in `vehicleCosts.test.ts`. Verificato dal `critic`: nessun rilievo
+- [x] Andamento mensile del costo carburante di questo mezzo. **Chiuso dal blocco 7**:
+      `VehicleFuelTrend`, grafico Recharts su `stats.history` (ora corretto dal punto sopra)
+- [x] Confronto tra consumo dichiarato e consumo effettivo ricavato dai viaggi. **Chiuso dal blocco
+      7**: `VehicleConsumptionComparison`, gemella di `VehicleCostComparison` (che confronta invece
+      il costo di usura, D33 — sono due confronti diversi, non lo stesso esteso)
+- [x] Ripartizione dei costi: carburante, costo al km, pedaggi, autista. **Chiuso dal blocco 7**:
+      `VehicleCostBreakdown`
 
 ### Manutenzione
 
@@ -75,6 +95,11 @@ La pagina di un mezzo con viaggi già registrati mostra KPI corretti e coerenti 
 e la navigazione tra le schede è fluida senza ricaricamenti.
 
 ## Rilievi della verifica del 18 agosto 2026
+
+> **Chiusi dal blocco 7.** I difetti che questa sezione elencava — KPI senza carburante del mese e
+> senza distinzione viaggi completati, scheda tecnica senza modifica in linea (riformulata, non
+> costruita — vedi sopra), storico viaggi senza tappe né durata — sono stati tutti corretti o
+> deliberatamente reinterpretati. Il testo originale resta per il racconto di dove si partiva.
 
 Il contatore diceva 4/13. Delle quattro caselle spuntate solo la prima regge: i KPI non hanno il
 carburante del mese e contano tutti i viaggi invece dei soli completati, la scheda tecnica non ha la

@@ -7,6 +7,7 @@ import {
   Settings,
   Truck,
   Users,
+  Warehouse,
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
@@ -27,6 +28,7 @@ export const NAV_PRIMARY: NavItemDef[] = [
   // giorno come i viaggi.
   { to: '/maintenance', label: 'Manutenzioni', Icon: Wrench },
   { to: '/drivers', label: 'Autisti', Icon: Users },
+  { to: '/depots', label: 'Sedi', Icon: Warehouse },
   { to: '/places', label: 'Luoghi', Icon: MapPin },
   { to: '/reports', label: 'Report', Icon: BarChart3 },
 ]

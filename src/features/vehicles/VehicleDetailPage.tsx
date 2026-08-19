@@ -1,14 +1,28 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { EmptyState, TabPanel, Tabs, TabsList, TabTrigger, useConfirm } from '@/components/ui'
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  TabPanel,
+  Tabs,
+  TabsList,
+  TabTrigger,
+  useConfirm,
+} from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
-import { useDriver, useSubjectSchedules, useVehicle } from '@/app/data'
+import { useDepots, useDriver, useSubjectSchedules, useVehicle } from '@/app/data'
 import { vehicleRepo } from '@/db/repositories'
 import { showError } from '@/app/errors'
 import { VehicleDetailHeader } from './VehicleDetailHeader'
 import { VehicleFormDialog } from './VehicleFormDialog'
 import { VehicleKpiRow } from './VehicleKpiRow'
 import { VehicleCostComparison } from './VehicleCostComparison'
+import { VehicleConsumptionComparison } from './VehicleConsumptionComparison'
+import { VehicleCostBreakdown } from './VehicleCostBreakdown'
+import { VehicleFuelTrend } from './VehicleFuelTrend'
+import { VehicleNextTrip } from './VehicleNextTrip'
 import { VehicleSpecList } from './VehicleSpecList'
 import { VehicleTripHistory } from './VehicleTripHistory'
 import { VehicleMaintenance } from './VehicleMaintenance'
@@ -26,6 +40,10 @@ export function VehicleDetailPage() {
   const navigate = useNavigate()
   const vehicle = useVehicle(vehicleId)
   const driver = useDriver(vehicle?.driverId)
+  // Si conta, non si sceglie: la sede resta visibile anche se nel frattempo è stata archiviata,
+  // altrimenti la scheda mostrerebbe «—» per un mezzo che una sede base ce l'ha ancora — [D32].
+  const depots = useDepots(vehicle?.companyId, { includeArchived: true })
+  const depot = depots.find((d) => d.id === vehicle?.depotId)
   const schedules = useSubjectSchedules('vehicle', vehicleId)
   const stats = useVehicleStats(vehicle ?? undefined)
   const [editing, setEditing] = useState(false)
@@ -120,6 +138,8 @@ export function VehicleDetailPage() {
 
       <VehicleKpiRow stats={stats} />
 
+      <VehicleNextTrip vehicle={vehicle} />
+
       <Tabs defaultValue="specs" className="mt-6">
         <TabsList>
           <TabTrigger value="specs">Scheda tecnica</TabTrigger>
@@ -128,7 +148,27 @@ export function VehicleDetailPage() {
         </TabsList>
         <TabPanel value="specs">
           <VehicleCostComparison vehicle={vehicle} stats={stats} />
-          <VehicleSpecList vehicle={vehicle} driverName={driver?.name} />
+          <VehicleConsumptionComparison vehicle={vehicle} stats={stats} />
+
+          <div className="grid gap-4 desktop:grid-cols-2 mb-4">
+            <Card>
+              <CardHeader title="Carburante per mese" subtitle="Ultimi otto mesi" />
+              <CardBody>
+                <VehicleFuelTrend history={stats.history} />
+              </CardBody>
+            </Card>
+            <Card>
+              <CardHeader
+                title="Ripartizione del costo"
+                subtitle="Carburante, extra al km, pedaggi, autista"
+              />
+              <CardBody>
+                <VehicleCostBreakdown stats={stats} />
+              </CardBody>
+            </Card>
+          </div>
+
+          <VehicleSpecList vehicle={vehicle} driverName={driver?.name} depotName={depot?.name} />
         </TabPanel>
         <TabPanel value="maintenance">
           <VehicleMaintenance vehicle={vehicle} />

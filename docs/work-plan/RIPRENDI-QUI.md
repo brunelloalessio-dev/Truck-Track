@@ -6,37 +6,44 @@ adesso**, e nient'altro.
 **Che cosa non c'è più qui, e dove è andato.** Questo file portava la storia di sette blocchi ed era
 arrivato a seicento righe. La storia sta in [storia.md](storia.md); le misure di stato nella tabella
 del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi delle scelte in
-[00-decisioni-tecniche.md](00-decisioni-tecniche.md). Il perché in
-[D36](00-decisioni-tecniche.md).
+[00-decisioni-tecniche.md](00-decisioni-tecniche.md).
 
-**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 6 ter chiuso** (riordino del piano e strumenti di
-progetto) · **un ADR nuovo, [D36](00-decisioni-tecniche.md)**
+**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 7 chiuso** (anagrafiche e cruscotti) · **un ADR
+nuovo, [D37](00-decisioni-tecniche.md)**
 
 ---
 
 ## Dove siamo
 
-Demo funzionante e verificata nel browser, su `https://github.com/brunelloalessio-dev/Truck-Track`,
-ramo `main`. Aziende, flotta, cruscotto del mezzo, pianificazione percorsi su mappa con ricerca
-indirizzi, ripartizione automatica delle tappe fra i mezzi, manutenzioni e scadenze, calcolo costi
-con prezzi storicizzati, report su otto mesi di dati dimostrativi, backup JSON. **Si usa su telefono
-e su tablet senza eccezioni**, pianificatore compreso.
+Demo funzionante e verificata nel browser. Aziende (con logo), flotta con icone per tipologia e
+contrassegno di motorizzazione, cruscotto del mezzo completo (KPI, andamento carburante,
+ripartizione costi, confronto consumo dichiarato/effettivo, prossimo viaggio), sedi e rubrica luoghi
+gestibili in scrittura con selettore di posizione a trascinamento, pianificazione percorsi su mappa
+con ricerca indirizzi e riepilogo per tratta, ripartizione automatica delle tappe fra i mezzi,
+manutenzioni e scadenze, calcolo costi con prezzi storicizzati, report su otto mesi di dati
+dimostrativi, backup JSON. **Si usa su telefono e su tablet senza eccezioni**, pianificatore
+compreso.
 
-**Da oggi il piano si conta da solo e le regole hanno un cancello.** `npm run verify` incatena tipi,
-test, linter, formattatore e guardrail; `npm run guardrails` misura H1/H3/H4/H5/H6 su tutto `src/`;
-`npm run checkboxes` verifica che i contatori del piano tornino con le caselle vere. Due skill —
-`measure-screen` e `close-block` — mettono in file ciò che sette blocchi hanno rifatto a mano.
+**Il piano si conta da solo e le regole hanno un cancello.** `npm run verify` incatena tipi, test,
+linter, formattatore e guardrail; `npm run guardrails` misura H1/H3/H4/H5/H6 su tutto `src/` — **zero
+eccezioni dichiarate**, da oggi, la prima volta dal blocco 1; `npm run checkboxes` verifica che i
+contatori del piano tornino con le caselle vere. **L'ambiente di test esiste**: `fake-indexeddb`,
+`jsdom`, Testing Library — 320 test su 23 file, repository e migrazioni Dexie compresi.
 
 **Lo stato misurato sta nella tabella del [README](README.md)**, e solo lì.
 
 ## La prossima cosa da fare
 
-**Blocco 7 — anagrafiche e cruscotti.** Il prompt pronto da incollare è in fondo a questo documento.
+**Blocco 8 — report.** Il prompt pronto da incollare è in fondo a questo documento.
 
-È il blocco più grande del piano — 48 caselle su cinque step — e **ha un ordine interno**, perché tre
-delle sue caselle sono la premessa delle altre: le **sedi**, l'**aggregazione per mezzo unica**,
-l'**ambiente di test**. Poi le schermate. Il dettaglio, con i numeri, è nella sezione «Prossima cosa
-da fare» del [README](README.md).
+[Step 09](09-report-grafici.md) — 18 caselle: 7 fatte, 3 a metà, 2 rientrate, 6 aperte — più la
+sezione **17B** di [Step 17](17-manutenzioni-scadenze.md), 5 caselle tutte aperte (spesa di
+manutenzione per mezzo/tipo/mese, il residuo che non appartiene a nessun mezzo, costo di
+manutenzione al km, confronto previsto/speso, prezzi alla data registrata). Vengono dopo il blocco 7
+perché poggiano su numeri ormai storicizzati dai blocchi 4 e 5 — l'archiviazione, l'intestatario a
+tre specie, il prezzo del carburante alla data del viaggio — e ora anche sull'aggregazione per mezzo
+unica appena chiusa (`sumServiceMinutes`, `src/services/vehicleCosts.ts`), che i report **devono**
+riusare invece di sommare una terza volta la stessa cosa.
 
 ## Cose da sapere prima di toccare il codice
 
@@ -46,13 +53,38 @@ da fare» del [README](README.md).
 - **Prima di dichiarare finito qualcosa:** `npm run verify`. **Non piparlo in `tail`, `head` o
   `grep`**: l'esito osservato diventerebbe quello della pipe e un passo fallito passerebbe per verde.
 - **Se una schermata cambia forma:** la skill `measure-screen`, che sa già dove il metodo di misura
-  ha tre punti ciechi. **Prima di chiudere un blocco:** la skill `close-block`.
+  ha **sei** punti ciechi (uno nuovo dal blocco 7: il testo SVG dei grafici Recharts non ha uno
+  sbordo vero). **Prima di chiudere un blocco:** la skill `close-block`.
 - **Niente memoria dell'agente su questo progetto.** Tutto ciò che deve sopravvivere alla sessione va
   scritto in un file Markdown nel repository. E ogni cosa vive **in un posto solo**: la tabella di
-  `CLAUDE.md` dice quale — quattro numeri su sei erano già divergenti quando le copie erano tre.
+  `CLAUDE.md` dice quale.
+- **Il fan-out multiagente si divide anche senza aspettare, dove due fasi non condividono un file.**
+  Regola nuova in `CLAUDE.md`, dal blocco 7: l'ordine di un blocco vincola solo ciò che dipende
+  davvero da un'interfaccia non ancora scritta, non tutto ciò che è elencato vicino nel piano.
 
 ### Le regole nate dai blocchi precedenti, che restano vive
 
+- **`new Date().toISOString()` non è «oggi»: usa `todayIso()`.** `toISOString()` converte in UTC e
+  sbaglia il giorno nelle ore serali italiane — trovato **due volte nello stesso blocco** (7) dal
+  `critic`, in due file diversi che facevano lo stesso confronto. Ogni «oggi»/«questo mese» nel
+  codice deve passare dall'helper condiviso, mai da una conversione a mano.
+- **Un confronto fra una data e un giorno vuole la stessa forma su entrambi i lati.** `trip.date` è
+  un istante ISO completo (`"…T00:00:00.000Z"`), non un giorno (`"2026-08-19"`): confrontarli con
+  `===` non collima mai, in silenzio. Normalizza con `isoDay()` prima di confrontare.
+- **Un componente disegnato da una libreria che nasce sotto misura si corregge in `src/index.css`
+  dentro `@variant touch`, e si verifica a schermo prima di credere che non rompa nulla intorno.**
+  È il pattern che ha portato i collegamenti di attribuzione di MapLibre da 12 a 44 px senza
+  diventare una nuova eccezione dichiarata — a differenza del segnaposto (D19), qui crescere non
+  spingeva contro nulla.
+- **Misurare un dialogo aperto vuole lo scoping a `[role="dialog"]`**, non il documento intero: senza,
+  i controlli della pagina sotto il backdrop risultano «irraggiungibili» per colpa dell'overlay, non
+  per la propria misura — falso positivo, non un difetto.
+- **Un `<tspan>`/`<text>` dentro `<svg>` non ha uno sbordo che significhi qualcosa**: l'SVG non
+  impagina a blocco. `scripts/measure-screen.js` esclude `instanceof SVGElement` dallo sbordo
+  dipinto — se un giorno serve includerlo per un caso reale, va deciso apposta, non per default.
+- **Un ripiego con più cause possibili non porta lo stesso rimedio per tutte.** Prima di collegare un
+  messaggio d'errore a un'azione («inserisci la chiave», «riprova»), verifica che l'azione risolva
+  **quella** causa — non tutte le cause finiscono nello stesso avviso generico.
 - **Un controllo con un `min-width` esplicito non si stringe da solo: vuole `shrink-0`.**
   `touch:min-w-11` sostituisce il `min-width: auto`, quindi dentro una riga piena il pulsante si
   schiaccia a 44 px e la sua etichetta viene dipinta sopra i vicini. `Button` porta `shrink-0`; chi
@@ -75,6 +107,9 @@ da fare» del [README](README.md).
   prezzo lo sceglie `priceAt`. Il **ripiego** è la parte che si sbaglia: un viaggio più vecchio di
   tutto lo storico prende il prezzo **più vecchio conosciuto**, non quello di oggi e non zero —
   [D33](00-decisioni-tecniche.md).
+- **I tempi di sosta si sommano con `sumServiceMinutes` di `src/services/vehicleCosts.ts`**, non con
+  una riduzione scritta a mano: è la funzione unica dopo che il blocco 7 ne ha trovate sei copie più
+  un'omissione, con 413 € di divergenza fra due schermate.
 - **Se cambiando azienda la risposta cambia, non va in `Settings`.** Lì restano `currency`, `theme` e
   `activeCompanyId`; i costi stanno in `companySettings` e `fuelPrices`.
 - **«Ibrido» non è un carburante.** `FuelType` è ciò che si compra e ha un prezzo; come il mezzo si
@@ -84,12 +119,12 @@ da fare» del [README](README.md).
 - **Si filtra dove una cosa si sceglie, non dove si conta.** Al valore predefinito, archiviare un
   mezzo toglieva 4.585 € da otto mesi di consuntivo — [D32](00-decisioni-tecniche.md). E **un menu di
   scelta tiene dentro il valore già selezionato anche se archiviato**, o cade sul vuoto e lo scrive
-  in archivio al primo salvataggio: la regola è `src/lib/archivable.ts`.
+  in archivio al primo salvataggio: la regola è `src/lib/archivable.ts` — `selectableOptions()`.
 - **Le decisioni di una migrazione stanno in funzioni pure**, condivise fra l'`upgrade()` di Dexie e
   il passo del backup. Due copie divergono al primo campo, e a scoprirlo è chi reimporta un backup.
-- **La versione del file di backup e quella di Dexie sono due numeri diversi**, oggi 4 e 3. Chi
-  aggiunge una tabella al backup aggiunge un passo in `src/db/backupUpgrades.ts`, e un test diventa
-  rosso se se ne dimentica — [D31](00-decisioni-tecniche.md).
+- **La versione del file di backup e quella di Dexie sono due numeri diversi**, oggi 4 e 3, e
+  **restano così anche dopo il blocco 7**: sei campi nuovi nel modello, tutti opzionali e non
+  indicizzati, zero migrazioni — [D31](00-decisioni-tecniche.md).
 - **Per cancellare un campo si passa `undefined` esplicito** a `Table.update`, non si omette la
   chiave. In **creazione** invece `undefined` non cancella niente: lascia una chiave ambigua.
 - **Ciò che non deve finire nel backup non sta nelle tabelle Dexie**, ma dietro
@@ -125,25 +160,21 @@ da fare» del [README](README.md).
 3. **Il pannello della ripartizione non dichiara l'obiettivo che sta minimizzando.** Trovato dalla
    rilettura del blocco 6 ter: dice quali vincoli applica e quali no, ma non che il numero da
    minimizzare è il costo in euro — cioè proprio il numero che l'utente sta accettando. Step 07.
-4. **`src/app/data.ts` interroga Dexie direttamente** in tredici punti: è la violazione H4 censita da
-   [D15](00-decisioni-tecniche.md), ed è l'unica eccezione dichiarata di `npm run guardrails`. Blocco 7. Il giorno in cui si chiude, la voce sparisce dall'elenco delle eccezioni e lo script torna a
-   sorvegliare anche lì.
-5. **Il `set-state-in-effect` dei dialoghi**: **otto** componenti riempiono lo stato del form dentro
-   un effetto all'apertura, e il linter lo segnala su tutti. È uno schema solo e coerente, non otto
-   difetti diversi; se un giorno si cambia, si cambia in blocco — la strada è rimontare il dialogo
-   con `key` invece di riempirlo.
-6. **La mappa nasce dentro un `display: none`** da quando il pianificatore alterna i pannelli. In
+4. **Il `set-state-in-effect` dei dialoghi**: componenti che riempiono lo stato del form dentro un
+   effetto all'apertura, e il linter lo segnala su tutti (17 avvisi oggi, contando anche i tre
+   dialoghi nuovi del blocco 7 con lo stesso schema). Non è otto difetti diversi, è uno schema solo e
+   coerente; se un giorno si cambia, si cambia in blocco — la strada è rimontare il dialogo con `key`
+   invece di riempirlo.
+5. **La mappa nasce dentro un `display: none`** da quando il pianificatore alterna i pannelli. In
    Chromium è misurato che funziona; **su WebKit non è verificato**, e va provato su un iPhone vero —
    [D35](00-decisioni-tecniche.md).
-7. **Un errore che non passa da `showError`.** `src/features/companies/CompanyCard.tsx` chiama
-   `toast.error` direttamente nel `catch` dell'eliminazione, mentre `src/app/errors.ts` si dichiara
-   «l'unico posto da cui un errore raggiunge l'utente» ([D28](00-decisioni-tecniche.md)).
-   Preesistente, trovato dal `critic` nel blocco 6 ter e **non corretto lì** perché fuori perimetro:
-   quel blocco toccava `src/` solo per ciò che il riordino dimostrava sbagliato. È una riga.
+6. **Il contrassegno di motorizzazione non compare nel pianificatore né nei report.** Chiuso su
+   griglia flotta e scheda del mezzo dal blocco 7; le altre due schermate restano senza — un confine
+   di perimetro dichiarato, non una svista, ma resta da fare quando quelle schermate si riaprono.
 
-_Il debito «un errore di lint in `src/services/assignment.ts`» è chiuso e non compare più: era già
-stato corretto e continuava a essere elencato. È uno dei quattro numeri divergenti che hanno prodotto
-[D36](00-decisioni-tecniche.md)._
+_I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
+in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
+`critic` del blocco 7 ha corretto il secondo mentre era già dentro quel file per il logo._
 
 ## Decisioni che aspettano ancora il committente
 
@@ -167,11 +198,13 @@ stato corretto e continuava a essere elencato. È uno dei quattro numeri diverge
 un'analisi multiagente il 19 agosto, verificate contro il codice, con l'evidenza `file:riga` per
 ciascuna. **Non sono piano**: sono materiale da cui il committente sceglie. Il blocco 2 bis ne ha
 chiuse sei — 1, 8, 9, 10, 32, 33 — e metà della 31; il **blocco 3** ne ha chiuse altre tre — la 3, la
-4 e la 5; il **blocco 4** le voci **6 e 7**; e il **blocco 6 ter** ha chiuso quasi per intero la
-**2**, che era il cancello unico, il perimetro dei test e i guardrail misurati sul repository — di
-lei restano fuori solo `engines`/`.nvmrc` e il flusso di integrazione continua, scartati con il
-numero in [D36](00-decisioni-tecniche.md). Restano segnate «chiusa» in elenco invece di sparire,
-perché il numero è l'identificativo con cui le sezioni si citano a vicenda.
+4 e la 5; il **blocco 4** le voci **6 e 7**; il **blocco 6 ter** ha chiuso quasi per intero la
+**2** — di lei restano fuori solo `engines`/`.nvmrc` e il flusso di integrazione continua, scartati
+con il numero in [D36](00-decisioni-tecniche.md); il **blocco 7** ha chiuso **in parte la 14** — la
+distinzione delle cause del ripiego e l'avviso nel pianificatore sono fatti, ma «la provenienza
+altrove» (elenco viaggi, utilizzo mezzi, report) resta scoperta, quindi la voce **non** è segnata
+chiusa. Restano segnate «chiusa» in elenco invece di sparire, perché il numero è l'identificativo con
+cui le sezioni si citano a vicenda.
 
 Chi apre una sessione nuova non deve leggerlo tutto: serve quando ci si chiede «questa cosa l'ha già
 notata qualcuno?».
@@ -186,95 +219,93 @@ Da incollare così com'è in una sessione nuova.
 
 ---
 
-Progetto Truck Track. Oggi si fa il **blocco 7 — anagrafiche e cruscotti**, e solo quello.
+Progetto Truck Track. Oggi si fa il **blocco 8 — report**, e solo quello.
 
 ## Leggi prima
 
-`CLAUDE.md` alla radice e `docs/work-plan/README.md`, che è lo stato globale. Poi i cinque file di
-step del blocco: [01](01-fondamenta.md) e [02](02-modello-dati.md) per il residuo del layer dati e
-dei test, [03](03-company-flotta.md), [04](04-cruscotto-mezzo.md) e [05](05-mappa-geocoding.md) per
-anagrafiche e cruscotti. Le due caselle dell'itinerario reale sono nello
-[Step 06](06-pianificazione-percorso.md), sezione «Il percorso deve seguire le strade».
+`CLAUDE.md` alla radice e `docs/work-plan/README.md`, che è lo stato globale. Poi
+[09-report-grafici.md](09-report-grafici.md) per intero, e la sezione **17B** di
+[17-manutenzioni-scadenze.md](17-manutenzioni-scadenze.md) (righe attorno alla 206 — «I report della
+manutenzione»).
 
-Di `00-decisioni-tecniche.md` servono **D15** (perché `data.ts` è come è), **D26** e **D32**
-(archiviazione e filtri), **D33** (il costo alla data del viaggio) e **D36** (come il piano si conta,
-e perché questo blocco ha un ordine interno). La storia dei blocchi chiusi è in `storia.md` e **non
-serve leggerla** per lavorare.
+Di `00-decisioni-tecniche.md` servono **D33** (il prezzo alla data del viaggio, che le serie mensili
+devono rispettare), **D26/D32** (archiviazione e il criterio «si filtra dove si sceglie, non dove si
+conta» — i report **non** filtrano gli archiviati, di proposito, il contrario delle liste di scelta),
+e **D37** (`sumServiceMinutes`, l'aggregazione per mezzo unica che questo blocco deve riusare, non
+riscrivere una terza volta).
 
-## Perché questo blocco viene adesso, e perché in quest'ordine
+## Perché questo blocco viene adesso
 
-È il blocco più grande del piano — **48 caselle su cinque step** — ed è stato valutato se spezzarlo:
-la risposta è no, e il motivo sta in D36. Ma **ha un ordine interno, e non è un suggerimento**: tre
-delle sue caselle sono la premessa delle altre, e farle dopo significa rifare quello che ci si
-appoggia sopra.
+I report vivono su numeri che devono restare fermi nel tempo: il prezzo del carburante alla data del
+viaggio (blocco 5), l'archiviazione che non deve far sparire consuntivi passati (blocco 4),
+l'intestatario a tre specie della manutenzione (blocco 4). Aprire i report prima avrebbe significato
+costruire i filtri e i grafici su un calcolo che sarebbe cambiato sotto di loro. **Verifica prima di
+scrivere codice, non assumere**: leggi `src/features/reports/analytics.ts` e
+`src/features/vehicles/useVehicleStats.ts` così come sono oggi — il blocco 7 li ha appena toccati per
+unificare `sumServiceMinutes`, e la mappa esatta delle funzioni potrebbe non coincidere più con
+quello che questo prompt presume.
 
-**1. Le sedi** — [Step 05](05-mappa-geocoding.md), sezione «Sedi e magazzini». `depotRepo` esiste
-completo, con `dependents` già pronto per il gesto archivia-o-cancella di D26, e ha **zero chiamanti
-in scrittura**: le sedi nascono solo dal seme. Senza, la «sede base» del mezzo dello Step 03 non ha
-su cosa poggiare. La scelta del punto sulla mappa è lo stesso selettore della casella «Correzione
-manuale della posizione trascinando il marcatore»: si scrive una volta e lo usano entrambe.
+## Che cosa comprende
 
-**2. Un'aggregazione per mezzo sola** — [Step 04](04-cruscotto-mezzo.md), in testa alla sezione
-Costi. Oggi `useVehicleStats` e `vehicleUsage` sommano la stessa cosa con due formule e danno
-**15.618 € contro 16.031 €** per lo stesso mezzo. **La causa è una sola ed è già trovata:**
-`useVehicleStats` non passa `serviceMinutes` a `computeCost`, `analytics.ts` sì. Ma non correggerla e
-basta: la riduzione dei tempi di sosta è scritta in **tre copie** — `analytics.ts` due volte e
-`useTripPlanner.ts` una — più quell'omissione. Va in `src/services/` come funzione pura, perché è
-esattamente la ragione per cui oggi ne esistono due.
+**Infrastruttura (Step 09):** filtri globali del cruscotto (intervallo di date, company, mezzi
+selezionati — **attenzione alla company**: è l'unico punto del progetto dove un filtro multi-titolare
+rischierebbe di far entrare il garage personale dello Step 15 in una somma aziendale, D23 dice che
+non deve succedere); cache dei risultati aggregati, invalidata quando cambiano i viaggi.
 
-**3. L'ambiente di test** — `fake-indexeddb` e Testing Library, Step 01 e Step 02. Sblocca i test dei
-repository, il ciclo export → import e il test dell'`upgrade()` di Dexie. Ogni test scritto prima di
-lui si riscrive dopo. **È una dipendenza nuova: chiedi conferma prima di installarla**, come impone
-`docs/regole-codice.md`.
+**Cruscotto analitico:** andamento mensile dei chilometri per mezzo; confronto fra mezzi (costo al
+km, consumo reale, utilizzo) — verifica se `useVehicleStats`/`VehicleConsumptionComparison` del
+blocco 7 offrono già la funzione di consumo reale da riusare invece di ricalcolarla; mappa di calore
+geografica delle consegne.
 
-Poi le schermate: scheda del mezzo, anagrafica azienda, rubrica dei luoghi, filtri, contrassegno di
-motorizzazione.
+**Suggerimenti di ottimizzazione:** individuazione di tappe visitate più volte nella stessa settimana
+in viaggi diversi; segnalazione di mezzi con basso fattore di riempimento; segnalazione di percorsi
+ripetuti; confronto fra consumo dichiarato ed effettivo per individuare anomalie — quest'ultimo ha
+già una funzione pura pronta, `src/services/consumptionAnomaly.ts`, scritta dal blocco 7 per la
+scheda del mezzo: verifica se si generalizza invece di scriverne una seconda.
 
-E quattro caselle che arrivano da altri step. Le due dell'itinerario dello Step 06 vanno **in
-quest'ordine**: prima «il ripiego distingue le proprie cause», che produce il motivo, poi «dal
-pianificatore si arriva alla chiave», che lo mostra. Poi il **riepilogo per tratta**, sempre dello
-Step 06: `VehicleRoute.legs` è **l'unico campo del modello scritto prima di essere letto**, e D32 ha
-accettato quel debito facendo il nome del suo consumatore — è questa casella, e il dato c'è già dal
-blocco 4. Infine la **verifica vera della chiave API** dello Step 08: oggi si controlla solo che la
-stringa non sia vuota.
+**17B — i report della manutenzione:** sezione dedicata nei report (spesa per mezzo/tipo/mese);
+**una decisione da scrivere prima di codificare**, non durante — che fine fa la spesa che non
+appartiene a nessun mezzo, se si ripartisce o resta separata, perché cambia i totali; costo di
+manutenzione al km per mezzo; confronto fra previsto delle scadenze e speso davvero; le serie usano
+prezzi e date **registrate**, non quelle di oggi — stesso principio di D33, da rispettare alla
+nascita.
 
 ## Che cosa NON comprende, ed è deliberato
 
-Il **ricalcolo di massa** dei percorsi già stimati non è di questo blocco: costa quota, ed è fuori
-sequenza con la condizione scritta nel README. I **report** sono il blocco 8, l'**area personale** il 9. La **matrice distanze**, il **Web Worker** e i **vincoli morbidi** restano fuori, ciascuno con il
-numero che lo giustifica in D34.
+L'**esportazione** dei grafici in CSV e la stampa in PDF sono dello [Step 10](10-export.md), non di
+qui — erano lo stesso lavoro contato in due piani, e per questo non veniva fatto in nessuno dei due
+(D14). L'**area personale** è il blocco 9, dopo. Il **consuntivo manuale** e il confronto
+preventivo/consuntivo restano fuori sequenza, in attesa di una decisione del committente.
 
-E non si tocca ciò che è chiuso: gli Step 14 e 16 per intero, il modulo degli errori, la schermata di
-primo avvio, le tre catene di migrazione, il calcolo dei costi, la ripartizione fra i mezzi.
+Il contrassegno di motorizzazione **non** arriva ai report in questo blocco per definizione — è un
+debito del blocco 7 (n. 6 in questo file) — a meno che il pannello dei report non ne abbia comunque
+bisogno per un confronto fra mezzi: verificalo leggendo la casella prima di escluderlo.
 
 ## Le cose già verificate che ti risparmiano un giro
 
-1. **`npm run verify` esce verde**, e incatena tipi, test, linter, formattatore e guardrail. Se
-   diventa rosso, l'hai rotto tu. Non piparlo in `tail`, `head` o `grep`.
+1. **`npm run verify` esce verde**, 320 test su 23 file. Se diventa rosso, l'hai rotto tu. Non
+   piparlo in `tail`, `head` o `grep`.
 2. **`npm run checkboxes` esce verde**: i contatori del piano tornano con le caselle vere. Rilancialo
    dopo aver spuntato qualcosa, prima di scrivere i numeri nel README.
-3. **`npm run guardrails` conosce una sola eccezione**, `src/app/data.ts` per H4 — che è lavoro di
-   questo blocco. Quando la chiudi, togli la riga da `DECLARED_EXCEPTIONS` in
-   `scripts/guardrails.mjs`: da lì in poi lo script sorveglia anche quel file.
-4. **Se tocchi una schermata, misurala con la skill `measure-screen`** invece di riscrivere il
-   frammento: sa già che `elementFromPoint` restituisce `null` fuori schermo, che gli angoli di un
-   controllo arrotondato non si sondano, e che un `truncate` non è un difetto.
-5. **Il costo reale al chilometro ricavato dal registro esiste già** da D33, e va **affiancato** a
-   `costPerKmExtra`, non sostituito: un mezzo con le spese registrate a metà risulterebbe più
-   economico di uno per cui nessuno ha registrato niente.
+3. **`npm run guardrails` ha zero eccezioni dichiarate**, per la prima volta dal blocco 1. Se il tuo
+   lavoro ne introduce una, dichiarala nello script con l'ADR che la motiva — non lasciarla implicita.
+4. **`sumServiceMinutes` esiste** in `src/services/vehicleCosts.ts`: ogni aggregazione di costo per
+   mezzo o per viaggio la deve chiamare, non riscrivere la riduzione dei tempi di sosta una settima
+   volta.
+5. **`consumptionAnomaly.ts` esiste** in `src/services/`: soglia del 15% già dichiarata come
+   costante nominata, prima di scriverne una seconda per i report verifica se si generalizza.
+6. **Se tocchi una schermata, misurala con la skill `measure-screen`**: sa già di sei trappole, l'ultima
+   sui grafici Recharts — non conta come sbordo il testo SVG.
 
 ## Disciplina
 
-Il `supervisor` sul piano prima di scrivere: questo blocco tocca molto più di 3 file, cambia lo
-schema Dexie (la «sede base» del mezzo è un campo nuovo) e introduce un ambiente di test. Il `critic`
-a fine lavoro — ed è **obbligatorio**, perché il blocco tocca `src/db/` e una funzione di
-aggregazione dei costi.
+Il `supervisor` sul piano prima di scrivere se il blocco tocca più di 3 file o introduce un nuovo
+layer (una cache dei risultati aggregati potrebbe qualificarsi). Il `critic` a fine lavoro — ed è
+**obbligatorio** se tocchi il calcolo dei costi o `src/services/cache.ts` per la cache dei risultati.
 
 **Misura, non dedurre.** «Questa casella è chiusa» si verifica contro il codice.
 
 ## Fine sessione
 
 Invoca la skill `close-block`: contiene la sequenza completa — verifica meccanica, caselle,
-contatori, stato globale, ADR, `storia.md`, `RIPRENDI-QUI.md` e il prompt del blocco successivo. È la
-stessa sequenza che otto blocchi hanno ricostruito a memoria, con tre contatori corretti e quattro
-numeri divergenti come risultato.
+contatori, stato globale, ADR, `storia.md`, `RIPRENDI-QUI.md` e il prompt del blocco successivo.

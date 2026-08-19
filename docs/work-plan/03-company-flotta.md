@@ -1,8 +1,8 @@
 # Step 03 — Company e gestione flotta
 
-> Stato: **[~] In corso — 16/26 fatti, 6 a metà, 1 rientrata** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[x] Chiuso — 25/26 fatti, 1 rientrata** · Taglia: **L** · Dipende da: Step 02
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5 e la capacità in bancali, **chiusa dal blocco 3** insieme al campo gemello sulla tappa.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, **chiuso il 19 agosto 2026** insieme al resto del blocco; la capacità in bancali era già **chiusa dal blocco 3** insieme al campo gemello sulla tappa. La sola rientrata resta la gestione sedi, spostata allo [Step 05](05-mappa-geocoding.md).
 
 ## Obiettivo
 
@@ -13,8 +13,12 @@ leggibile grazie alle icone per tipologia.
 
 ### Company
 
-- [~] Elenco company con indicatori sintetici: numero mezzi, viaggi del mese, costo del mese
-- [~] Creazione e modifica: ragione sociale, partita IVA, sede, contatti, logo
+- [x] Elenco company con indicatori sintetici: numero mezzi, viaggi del mese, costo del mese.
+      **Chiuso dal blocco 7**: `useCompanyStats` aggrega viaggi e costo del mese su tutti i mezzi
+      dell'azienda, sul modello di `useVehicleStats`
+- [x] Creazione e modifica: ragione sociale, partita IVA, sede, contatti, logo. **Chiuso dal blocco
+      7**: `Company.logo` è una data URL ridimensionata lato client a 256×256 e limitata a 150 kB
+      prima del salvataggio, per non gonfiare il file di backup
 - [x] Selettore di company attiva nell'intestazione, con persistenza della scelta
 - [-] ~~Gestione sedi e magazzini, con posizione scelta sulla mappa~~ → **[Step 05](05-mappa-geocoding.md)**.
   Lo stesso lavoro era scritto in due documenti dello **stesso blocco**: qui una casella, là due.
@@ -40,10 +44,15 @@ leggibile grazie alle icone per tipologia.
 ### Mezzi
 
 - [x] Griglia della flotta a schede, con icona, targa, nome e stato
-- [~] Filtri per tipologia, stato e disponibilità; ricerca testuale
+- [x] Filtri per tipologia, stato e disponibilità; ricerca testuale. **Chiuso dal blocco 7**:
+      "disponibile" significa stato `active` **e** nessun viaggio con stato `running` che lo
+      impegna oggi — uno switch, non una terza voce nel filtro Stato, che sarebbe stata ridondante
 - [x] Creazione mezzo con form a sezioni:
-  - [~] Identità: nome, targa, marca, modello, anno, telaio, tipologia
-  - [~] Tecnica: dimensioni, peso a vuoto, massa complessiva, assi, merci pericolose
+  - [x] Identità: nome, targa, marca, modello, anno, telaio, tipologia. **Chiuso dal blocco 7**:
+        `Vehicle.chassisNumber`, opzionale
+  - [x] Tecnica: dimensioni, peso a vuoto, massa complessiva, assi, merci pericolose. **Chiuso dal
+        blocco 7**: `Vehicle.emptyWeightKg`, opzionale e **in chilogrammi** — `grossWeightT` resta
+        l'unica eccezione alle unità di base, per un dato che si legge da un documento (S1)
   - [x] Capacità: portata in kg e volume in m³
   - [x] Capacità in **bancali** (`capacityPallets`), **opzionale** — [D24](00-decisioni-tecniche.md).
         _Fatta nel blocco 3_, insieme al campo gemello, perché aprire `Stop` e `Vehicle` in due
@@ -58,9 +67,10 @@ leggibile grazie alle icone per tipologia.
         sarebbe sempre presente, cioè il contrario di opzionale
   - [x] Consumi: km/l, tipo di carburante, capacità serbatoio
   - [x] Costi: costo extra al km, costo fisso per viaggio, costo orario autista
-  - [~] Operatività: autista assegnato, sede base, stato, note. **L'autista è chiuso dal blocco 4**:
-    non è più una stringa libera ma una scelta dalla rubrica — [D25](00-decisioni-tecniche.md).
-    Resta aperta la **sede base** del mezzo, che è un campo che il modello non ha
+  - [x] Operatività: autista assegnato, sede base, stato, note. **L'autista è chiuso dal blocco 4**
+        — [D25](00-decisioni-tecniche.md) — e **la sede base dal blocco 7**: `Vehicle.depotId`,
+        opzionale, con lo stesso trattamento di `driverId` — un mezzo archiviato o senza sede resta
+        scelto in scheda tramite `selectableOptions()` anche se la sede nel frattempo è archiviata (D32)
 - [x] Precompilazione intelligente dei campi dai default della tipologia scelta
 - [x] Duplicazione di un mezzo esistente (una flotta ha spesso mezzi gemelli)
 - [x] Validazione con messaggi chiari e in italiano
@@ -75,12 +85,18 @@ entrambi i documenti, e lo stesso lavoro veniva contato due volte: il motivo del
 Qui resta solo la parte che **non dipende dal modello dei costi** e che si può fare già oggi sui
 cinque valori esistenti:
 
-- [ ] **Contrassegno di motorizzazione** su ogni mezzo, leggibile a colpo d'occhio nella griglia
-      flotta, nella scheda del mezzo e ovunque compaia un mezzo scelto (pianificatore, report)
-- [ ] Il contrassegno deve funzionare **senza colore**, perché l'interfaccia è monocromatica
+- [x] **Contrassegno di motorizzazione** su ogni mezzo, leggibile a colpo d'occhio nella griglia
+      flotta, nella scheda del mezzo e ovunque compaia un mezzo scelto (pianificatore, report).
+      **Chiuso dal blocco 7** su griglia flotta e scheda del mezzo (`PowertrainBadge`, su
+      `VehicleCard` e `VehicleDetailHeader`); pianificatore e report restano fuori dal perimetro
+      del blocco — nessun `<Badge>` di motorizzazione lì ancora
+- [x] Il contrassegno deve funzionare **senza colore**, perché l'interfaccia è monocromatica
       ([D12](00-decisioni-tecniche.md)): serve un segno grafico distinguibile per forma, non per
-      tinta, e leggibile a 16 px
-- [ ] Filtro della flotta per motorizzazione, accanto a quelli per tipologia e stato
+      tinta, e leggibile a 16 px. **Chiuso dal blocco 7**: un'icona diversa per motorizzazione
+      (`Fuel`/`Leaf`/`PlugZap`/`BatteryCharging`), tono neutro su tutte e quattro — nessuna
+      differenza di colore fra motorizzazioni
+- [x] Filtro della flotta per motorizzazione, accanto a quelli per tipologia e stato. **Chiuso dal
+      blocco 7**, in `FleetFilters.tsx`
 
 ### Manutenzione
 
@@ -100,6 +116,12 @@ giuste, i filtri funzionano, e cambiando company attiva l'elenco cambia di conse
 
 ## Rilievi della verifica del 18 agosto 2026
 
+> **Chiusi dal blocco 7, il 19 agosto 2026.** I sei campi che questa sezione elencava come mancanti
+> — logo, telaio, peso a vuoto, sede base, indicatori mensili di azienda, filtro disponibilità —
+> sono tutti nel modello e nell'interfaccia. Nessuno ha richiesto una `version()` di Dexie o un
+> passo di `backupSchema.ts`: sono tutti campi opzionali e non indicizzati, stesso precedente di
+> `VehicleRoute.legs` (D32). Il testo originale resta qui perché racconta da dove si partiva.
+
 Il contatore diceva 20/22, ma le caselle in questo documento sono 26 e le spuntate meritate sono 14.
 Sei caselle segnate come fatte sono in realtà a metà, e **sono tutte assenze di campo nel modello,
 non solo di interfaccia**: mancano il logo dell'azienda, il numero di telaio, il peso a vuoto, la
@@ -113,10 +135,10 @@ assicurazione modificabili dal form; mancano bollo e tagliando e la vista di reg
 affiancate da altre due, sono **uscite dal mezzo** per diventare righe di una tabella con storia e
 importo. Il form del mezzo oggi non ha più nessuna scadenza dentro.
 
-**I depositi sono già completi nel modello e mai scritti dall'interfaccia** — `Depot`, `depotSchema`
-e `depotRepo` con create/update/remove esistono, ma nessun componente li chiama in scrittura. Il
-lavoro della casella "Gestione sedi" è quindi solo di interfaccia, ed è la dipendenza che sblocca la
-"sede base" del mezzo.
+**I depositi erano già completi nel modello e mai scritti dall'interfaccia** — `Depot`, `depotSchema`
+e `depotRepo` con create/update/remove esistevano, ma nessun componente li chiamava in scrittura.
+**Chiuso dal blocco 7**, nello [Step 05](05-mappa-geocoding.md): la pagina `/depots` ha sbloccato la
+"sede base" del mezzo, come previsto.
 
 ## Note
 

@@ -1,4 +1,5 @@
 import { computeCost, emptyCost, sumCosts } from '@/services/costs'
+import { sumServiceMinutes } from '@/services/vehicleCosts'
 import type { CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
 import type { Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 
@@ -43,9 +44,7 @@ export function summarizeTrip(
     const vehicle = byId.get(route.vehicleId)
     if (!vehicle) return emptyCost()
     usedVehicles.push(vehicle)
-    const serviceMinutes = stops
-      .filter((s) => route.stopIds.includes(s.id))
-      .reduce((sum, s) => sum + s.serviceMinutes, 0)
+    const serviceMinutes = sumServiceMinutes(stops.filter((s) => route.stopIds.includes(s.id)))
     return computeCost({
       vehicle,
       rates: pricing.rates,
@@ -153,9 +152,7 @@ export function vehicleUsage(
     if (date === undefined) continue
     const row = rows.get(route.vehicleId)
     if (!row) continue
-    const serviceMinutes = stops
-      .filter((s) => route.stopIds.includes(s.id))
-      .reduce((sum, s) => sum + s.serviceMinutes, 0)
+    const serviceMinutes = sumServiceMinutes(stops.filter((s) => route.stopIds.includes(s.id)))
     const cost = computeCost({
       vehicle: row.vehicle,
       rates: pricing.rates,

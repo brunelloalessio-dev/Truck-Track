@@ -52,6 +52,13 @@ interface MapViewProps {
   fitKey?: string
   /** Serve a chi la mostra e la nasconde, per puntarci un `aria-controls`. */
   id?: string
+  /**
+   * L'unico segnaposto trascinabile, per correggerne la posizione a mano. Un id solo alla volta:
+   * il caso d'uso è «correggi *questo* punto», non un editor che trascina più marker insieme.
+   */
+  draggableMarkerId?: string
+  /** Al rilascio del trascinamento, con la posizione letta dal marker stesso e non da un evento. */
+  onMarkerDragEnd?: (id: string, lng: number, lat: number) => void
 }
 
 const ITALY_CENTER: LngLat = [12.4, 43.0]
@@ -66,6 +73,8 @@ export function MapView({
   className,
   fitKey,
   id,
+  draggableMarkerId,
+  onMarkerDragEnd,
 }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -235,10 +244,21 @@ export function MapView({
         onSelect?.(item.id)
       })
 
-      const marker = new Marker({ element }).setLngLat([item.lng, item.lat]).addTo(instance)
+      const draggable = item.id === draggableMarkerId
+      const marker = new Marker({ element, draggable })
+        .setLngLat([item.lng, item.lat])
+        .addTo(instance)
+      if (draggable) {
+        // La posizione si legge dal marker al rilascio, non dall'evento: è il marker a sapere
+        // dove il trascinamento l'ha portato, l'evento di `dragend` non porta coordinate proprie.
+        marker.on('dragend', () => {
+          const nextPosition = marker.getLngLat()
+          onMarkerDragEnd?.(item.id, nextPosition.lng, nextPosition.lat)
+        })
+      }
       markerRefs.current.push(marker)
     }
-  }, [markers, selectedId, onSelect, theme])
+  }, [markers, selectedId, onSelect, theme, draggableMarkerId, onMarkerDragEnd])
 
   // Inquadratura automatica sui contenuti
   useEffect(() => {

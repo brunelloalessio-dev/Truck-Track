@@ -287,6 +287,8 @@ export const stopRepo = {
     const stops = await db.stops.where('tripId').equals(tripId).toArray()
     return stops.sort((a, b) => a.seq - b.seq)
   },
+  /** Tutte le tappe della company, non filtrate né ordinate: le usano i riepiloghi e i grafici. */
+  listByCompany: (companyId: ID) => db.stops.where('companyId').equals(companyId).toArray(),
   /**
    * `companyId` **non è nella firma**, e non è una svista: lo scrive il repository risalendo al
    * viaggio, mai il chiamante. È una denormalizzazione, e una denormalizzazione che ogni chiamante
@@ -315,6 +317,8 @@ export const stopRepo = {
 
 export const routeRepo = {
   listByTrip: (tripId: ID) => db.routes.where('tripId').equals(tripId).toArray(),
+  /** Tutti i percorsi della company, dall'indice `companyId` e non dalla tabella intera. */
+  listByCompany: (companyId: ID) => db.routes.where('companyId').equals(companyId).toArray(),
   /** Vedi `stopRepo.create`: `companyId` lo scrive il repository, risalendo al viaggio. */
   async save(route: Omit<VehicleRoute, 'id' | 'computedAt' | 'companyId'>): Promise<VehicleRoute> {
     const trip = await db.trips.get(route.tripId)

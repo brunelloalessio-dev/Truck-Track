@@ -2,7 +2,7 @@ import { cachedFetch, hashKey } from './cache'
 import { estimatedDurationS } from './travelEstimate'
 import { DETOUR_FACTOR, decodePolyline, haversine, type LngLat } from '@/lib/geo'
 import { vehicleType } from '@/entities/vehicleTypes'
-import type { RouteProvider, Vehicle } from '@/entities/types'
+import type { RouteFallbackReason, RouteProvider, Vehicle } from '@/entities/types'
 
 export interface RouteResult {
   geometry: LngLat[]
@@ -11,6 +11,8 @@ export interface RouteResult {
   provider: RouteProvider
   /** Distanza e durata di ogni tratta tra tappe consecutive. */
   legs: { distanceM: number; durationS: number }[]
+  /** Perché `provider` è `'estimate'`. Assente su un percorso reale. */
+  fallbackReason?: RouteFallbackReason
 }
 
 export interface RouteOptions {
@@ -34,8 +36,15 @@ function restrictionsOf(vehicle: Vehicle) {
  * Il ripiego in linea d'aria. La velocità media sta in `travelEstimate.ts` da quando ha un secondo
  * lettore — la ripartizione fra i mezzi, che stima la durata di un piano prima che un percorso
  * esista: due velocità medie per la stessa strada sarebbero due durate diverse per lo stesso giro.
+ *
+ * `fallbackReason` arriva già deciso da chi chiama: qui non si indovina nulla, si registra solo il
+ * motivo per cui si è arrivati a questo ramo.
  */
-function estimate(coords: LngLat[], vehicle: Vehicle): RouteResult {
+function estimate(
+  coords: LngLat[],
+  vehicle: Vehicle,
+  fallbackReason?: RouteFallbackReason,
+): RouteResult {
   const profile = vehicleType(vehicle.typeId).routingProfile
   const legs = coords.slice(1).map((point, index) => {
     const distanceM = haversine(coords[index], point) * DETOUR_FACTOR
@@ -47,6 +56,7 @@ function estimate(coords: LngLat[], vehicle: Vehicle): RouteResult {
     durationS: legs.reduce((sum, leg) => sum + leg.durationS, 0),
     provider: 'estimate',
     legs,
+    fallbackReason,
   }
 }
 
@@ -56,7 +66,26 @@ interface OrsResponse {
     geometry: string
     segments: { distance: number; duration: number }[]
   }[]
-  error?: { message?: string } | string
+  error?: { message?: string; code?: number } | string
+}
+
+/**
+ * L'errore che il fetcher solleva porta già con sé **perché** si è arrivati al ripiego — deciso
+ * qui, dove si conoscono status HTTP e corpo della risposta, e non ricostruito a valle nel `catch`
+ * generale, che a quel punto ha solo un `Error` anonimo.
+ *
+ * Codici verificati sulla documentazione ufficiale ORS: **429** è lo status HTTP standard di
+ * rate-limit; **2009** («Route could not be found between locations») e **2010** («Point was not
+ * found») sono i codici applicativi che dicono che il servizio ha risposto correttamente ma per
+ * quel mezzo, con quei vincoli, un percorso non esiste — non un guasto, una risposta di dominio.
+ */
+class RouteFetchError extends Error {
+  constructor(
+    message: string,
+    readonly reason: RouteFallbackReason,
+  ) {
+    super(message)
+  }
 }
 
 /**
@@ -75,7 +104,7 @@ export async function calculateRoute(
   if (coords.length < 2) {
     return { geometry: coords, distanceM: 0, durationS: 0, provider: 'estimate', legs: [] }
   }
-  if (!apiKey) return estimate(coords, vehicle)
+  if (!apiKey) return estimate(coords, vehicle, 'no_api_key')
 
   const type = vehicleType(vehicle.typeId)
   const profile = type.routingProfile
@@ -120,7 +149,16 @@ export async function calculateRoute(
         if (!response.ok || !data.routes?.length) {
           const message =
             typeof data.error === 'string' ? data.error : (data.error?.message ?? response.status)
-          throw new Error(`Calcolo itinerario non riuscito: ${message}`)
+          if (response.status === 429) {
+            throw new RouteFetchError(
+              `Calcolo itinerario non riuscito: ${message}`,
+              'quota_exceeded',
+            )
+          }
+          const code = typeof data.error === 'object' ? data.error.code : undefined
+          const reason: RouteFallbackReason =
+            code === 2009 || code === 2010 ? 'no_route_for_vehicle' : 'service_unreachable'
+          throw new RouteFetchError(`Calcolo itinerario non riuscito: ${message}`, reason)
         }
 
         const route = data.routes[0]
@@ -135,6 +173,12 @@ export async function calculateRoute(
     })
   } catch (error) {
     console.warn("[routing] ripiego su stima in linea d'aria:", error)
-    return estimate(coords, vehicle)
+    // `fetch()` che lancia (rete irraggiungibile, offline) arriva qui come `TypeError`, non come
+    // `RouteFetchError`: non è mai stato categorizzato perché non è mai arrivata una risposta HTTP
+    // da leggere. Stessa sorte per qualunque eccezione imprevista: il ripiego sicuro è
+    // 'service_unreachable', non un'invenzione più specifica.
+    const reason: RouteFallbackReason =
+      error instanceof RouteFetchError ? error.reason : 'service_unreachable'
+    return estimate(coords, vehicle, reason)
   }
 }
