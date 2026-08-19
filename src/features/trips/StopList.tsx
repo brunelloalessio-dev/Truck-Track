@@ -9,14 +9,23 @@ import type { Stop } from '@/entities/types'
 
 export interface StopListProps {
   tripId: string
+  /** Le tappe da mostrare: tutte quelle del viaggio, oppure il giro di un mezzo solo. */
   stops: Stop[]
+  /**
+   * **Tutte** le tappe del viaggio, nel loro ordine.
+   *
+   * Serve perché `seq` è un ordine totale sul viaggio e non uno per mezzo: riordinare passando solo
+   * le tappe di un gruppo rinumererebbe quelle e lascerebbe alle altre il numero di prima, cioè due
+   * tappe diverse con lo stesso posto in fila.
+   */
+  allStops: Stop[]
   selectedId: string | null
   onSelect: (id: string | null) => void
 }
 
 const REORDER_FAILED = 'Non è stato possibile riordinare le tappe.'
 
-export function StopList({ tripId, stops, selectedId, onSelect }: StopListProps) {
+export function StopList({ tripId, stops, allStops, selectedId, onSelect }: StopListProps) {
   /*
    * Si tiene la **tappa** e non il suo identificativo, ed è una scelta.
    *
@@ -28,11 +37,21 @@ export function StopList({ tripId, stops, selectedId, onSelect }: StopListProps)
    */
   const [editing, setEditing] = useState<Stop | null>(null)
 
+  /**
+   * Sposta una tappa di un posto **dentro il proprio gruppo**, scambiandola con la vicina.
+   *
+   * Lo scambio avviene sull'elenco intero del viaggio: le due tappe si trovano per identificativo e
+   * si scambiano lì dove stanno, così l'ordine complessivo resta coerente anche quando il gruppo
+   * mostrato è uno solo dei tre.
+   */
   const move = async (index: number, direction: -1 | 1) => {
     const target = index + direction
     if (target < 0 || target >= stops.length) return
-    const ordered = stops.map((stop) => stop.id)
-    ;[ordered[index], ordered[target]] = [ordered[target], ordered[index]]
+    const ordered = allStops.map((stop) => stop.id)
+    const from = ordered.indexOf(stops[index].id)
+    const to = ordered.indexOf(stops[target].id)
+    if (from < 0 || to < 0) return
+    ;[ordered[from], ordered[to]] = [ordered[to], ordered[from]]
     await stopRepo.reorder(tripId, ordered)
   }
 
@@ -40,7 +59,7 @@ export function StopList({ tripId, stops, selectedId, onSelect }: StopListProps)
     await stopRepo.remove(id)
     await stopRepo.reorder(
       tripId,
-      stops.filter((stop) => stop.id !== id).map((stop) => stop.id),
+      allStops.filter((stop) => stop.id !== id).map((stop) => stop.id),
     )
     if (selectedId === id) onSelect(null)
   }

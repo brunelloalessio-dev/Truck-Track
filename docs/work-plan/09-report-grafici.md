@@ -3,6 +3,12 @@
 > Stato: **[~] In corso — 7/18 fatti, 3 a metà** · Taglia: **L** · Dipende da: Step 08 (prezzo storicizzato)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 8.
+>
+> **Un difetto censito il 19 agosto, dal blocco 6, e non corretto perché è di qui:** l'asse dei costi
+> dipinge **6 px fuori dal proprio grafico** e la prima etichetta si legge «2k €» invece di
+> «12k €». Il testo nel documento è giusto — è il margine sinistro a non bastare quando il numero
+> guadagna una cifra. Misurato sul cruscotto a 1280 px, e vale per ogni grafico che arrivi alle
+> cinque cifre.
 
 ## Obiettivo
 

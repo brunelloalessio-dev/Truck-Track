@@ -19,6 +19,35 @@ export function haversine(a: LngLat, b: LngLat): number {
  */
 export const DETOUR_FACTOR = 1.32
 
+/**
+ * Matrice delle distanze stimata localmente, senza consumare quota.
+ *
+ * È volutamente approssimata: serve a decidere l'ordine delle tappe e a ripartirle fra i mezzi.
+ * Una volta fissato l'ordine si spende una sola chiamata di rete per il percorso definitivo — con
+ * venti tappe questo evita quattrocento voci di matrice.
+ *
+ * **Sta qui e non più in `src/services/routing.ts`**, ed è il blocco 6 a spostarla: è geometria
+ * pura, e finché viveva accanto al client di OpenRouteService chi la importava si portava dietro
+ * `cache.ts` e quindi Dexie. Cioè: le due funzioni di dominio che la usano — l'ordinamento e la
+ * ripartizione — importavano il database per una formula che non lo tocca (S3).
+ */
+export function estimatedMatrix(points: LngLat[]): number[][] {
+  return points.map((from) => points.map((to) => haversine(from, to) * DETOUR_FACTOR))
+}
+
+/**
+ * Lunghezza stimata di un percorso che tocca i punti nell'ordine dato.
+ *
+ * Il giro **non si chiude da solo**: chi rientra alla sede rimette la sede in coda all'elenco. È la
+ * stessa forma con cui il pianificatore costruisce le coordinate da mandare al calcolo
+ * dell'itinerario, e tenerla uguale è ciò che rende confrontabili la stima e il percorso vero.
+ */
+export function pathLengthM(points: LngLat[]): number {
+  let total = 0
+  for (let i = 0; i < points.length - 1; i++) total += haversine(points[i], points[i + 1])
+  return total * DETOUR_FACTOR
+}
+
 export function boundsOf(points: LngLat[]): [LngLat, LngLat] | null {
   if (points.length === 0) return null
   let minLng = points[0][0]

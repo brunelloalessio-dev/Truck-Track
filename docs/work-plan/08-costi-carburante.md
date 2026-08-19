@@ -1,9 +1,10 @@
 # Step 08 — Costi, carburante e impostazioni
 
-> Stato: **[~] In corso — 21/28 fatti, 2 a metà** · Taglia: **L** · Dipende da: Step 06
+> Stato: **[~] In corso — 22/28 fatti, 2 a metà** · Taglia: **L** · Dipende da: Step 06
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 5, **chiuso il 19 agosto 2026**
-> per la parte che il blocco comprendeva — [D33](00-decisioni-tecniche.md).
+> per la parte che il blocco comprendeva — [D33](00-decisioni-tecniche.md). La casella del dettaglio
+> per singolo mezzo era stata lasciata aperta apposta per il blocco 6, e il blocco 6 l'ha chiusa.
 >
 > **Le caselle sono 28 e non 27**: il blocco ne ha aggiunta una — «una formula sola» — che non era
 > nel piano e che nasce dal rilievo della verifica sull'ottimizzatore. Le cinque ancora aperte hanno
@@ -63,8 +64,11 @@ Trasformare chilometri e ore in euro, con un rendiconto per viaggio e per mezzo.
 
 - [x] Riepilogo costi del viaggio, con ripartizione per voce. Su un plug-in la voce si chiama
       «Carburante ed energia» e mostra **litri e kilowattora**, perché il conto comprende entrambi
-- [ ] Dettaglio per singolo mezzo nei viaggi multi-mezzo. **Blocco 6**: è lì che un viaggio ha più di
-      un mezzo davvero, perché `assignStopsToVehicles` non ha ancora un chiamante
+- [x] Dettaglio per singolo mezzo nei viaggi multi-mezzo. **Chiuso dal blocco 6**, che è dove un
+      viaggio ha più di un mezzo davvero. Non è il totale spartito: è `computeCost` sul percorso di
+      quel mezzo, con il suo consumo, la sua motorizzazione e il suo costo orario. Nel riepilogo del
+      pianificatore compare **solo quando i mezzi sono più di uno** — con un mezzo solo ripeterebbe
+      il totale riga per riga
 - [~] Costo per tappa e costo per consegna
 - [ ] Confronto tra costo preventivato e costo a consuntivo. Vedi la casella del consuntivo manuale:
       sono la stessa cosa vista da due lati, e si fanno insieme o non si fanno

@@ -50,6 +50,25 @@ Regole vincolanti per chiunque (persona o agente) lavori su questo repository.
   valorizzare il passato al prezzo di adesso è il difetto che [D33](docs/work-plan/00-decisioni-tecniche.md)
   esiste per togliere. La **regola del ripiego** va conosciuta: un viaggio più vecchio di tutto lo
   storico prende il prezzo **più vecchio conosciuto** — non quello di oggi, e non zero.
+- **Chi sceglie fra due mezzi guarda il €/km; chi decide se aprire un giro guarda il costo intero.**
+  `costPerKm` di `src/services/optimizer.ts` lascia fuori costo fisso e costo dell'autista, ed è
+  giusto così: sono per viaggio e a tempo, non al chilometro. Ma sono anche le due voci che si
+  pagano **una volta per mezzo impiegato**, quindi la ripartizione confronta il costo del giro
+  **con** e **senza** la tappa (`marginalCost` di `src/services/assignmentRun.ts`), che passa da
+  `computeCost`. Con il €/km al suo posto, aprire un mezzo in più sembra gratis: misurato, 1.691 €
+  contro 989 € — [D34](docs/work-plan/00-decisioni-tecniche.md).
+- **Un'assegnazione non si invalida, si riverifica.** Il percorso ha una fotografia degli `stopIds`
+  e quindi può avere un `isStale`; la ripartizione vive **sulle tappe stesse** e non ha niente da
+  confrontare. `checkAssignment` di `src/services/assignmentCheck.ts` ricalcola i vincoli contro le
+  tappe di adesso a ogni lettura, ed è l'unico modo di vedere un carico cresciuto **dopo**
+  l'assegnazione. Chi aggiunge un vincolo lo aggiunge in `assignmentConstraints.ts`, che è il file
+  che la ripartizione e la riverifica condividono per non dire due cose diverse della stessa tappa.
+- **`Stop.assignedVehicleId` assente vuol dire due cose diverse**, e la regola sta solo in
+  `effectiveVehicleId`: su un viaggio con **un mezzo** significa quel mezzo — è la situazione di ogni
+  viaggio già in archivio — e con **più mezzi** significa «non assegnata». Il sottinteso si spegne
+  con `implicitSingleVehicle: false` dove «nessun mezzo» è una scelta appena fatta dall'utente, cioè
+  nella bozza della ripartizione.
+
 - **`Settings` è una riga sola per tutte le aziende, quindi ci sta solo ciò che non cambia cambiando
   azienda**: oggi `currency`, `theme` e `activeCompanyId`. Le tariffe operative stanno in
   `companySettings` e i prezzi in `fuelPrices`, per azienda. Il criterio da applicare prima di

@@ -28,7 +28,17 @@ export interface MapMarker {
 export interface MapRouteLine {
   id: string
   coordinates: LngLat[]
+  /** Percorso stimato in linea d'aria invece che calcolato su strada. */
   dashed?: boolean
+  /**
+   * Il giro che non si sta guardando, quando un viaggio ne ha più di uno.
+   *
+   * **Si attenua, non cambia colore.** Con quattro mezzi servirebbero quattro tinte, e
+   * [D12](../../docs/work-plan/00-decisioni-tecniche.md) riserva il colore agli stati: qui a
+   * distinguere sono il peso del tratto e la lettera dentro il segnaposto. Il tratteggio non si
+   * poteva riusare — dice già «stimato», e direbbe due cose insieme.
+   */
+  muted?: boolean
 }
 
 interface MapViewProps {
@@ -161,7 +171,11 @@ export function MapView({
           type: 'line',
           source: sourceId,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': palette.casing, 'line-width': 7.5, 'line-opacity': 0.95 },
+          paint: {
+            'line-color': palette.casing,
+            'line-width': route.muted ? 5 : 7.5,
+            'line-opacity': route.muted ? 0.5 : 0.95,
+          },
         })
         instance.addLayer({
           id: `${sourceId}-line`,
@@ -170,7 +184,8 @@ export function MapView({
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': palette.line,
-            'line-width': 3.4,
+            'line-width': route.muted ? 2.2 : 3.4,
+            'line-opacity': route.muted ? 0.45 : 1,
             ...(route.dashed ? { 'line-dasharray': [1.6, 1.4] } : {}),
           },
         })
@@ -198,11 +213,14 @@ export function MapView({
       element.title = item.label
       const selected = selectedId === item.id
       const isDepot = item.kind === 'depot'
+      // Un'etichetta di due caratteri — «A1» — dentro un cerchio da 26 px non ci sta a 14 px:
+      // il corpo scende, il segnaposto resta della stessa misura. Sotto i 12 px non si va.
+      const fontPx = isDepot ? 15 : item.badge.length > 1 ? 12 : 14
       element.style.cssText = `
         width:${isDepot ? 30 : 26}px;height:${isDepot ? 30 : 26}px;
         border-radius:${isDepot ? '9px' : '50%'};
         background:${palette.markerBg};color:${palette.markerFg};
-        font:600 ${isDepot ? 15 : 14}px/1 system-ui,sans-serif;
+        font:600 ${fontPx}px/1 system-ui,sans-serif;
         display:grid;place-items:center;cursor:pointer;
         border:${selected ? 3 : 2}px solid ${palette.markerBorder};
         box-shadow:0 2px 10px rgba(0,0,0,.45);

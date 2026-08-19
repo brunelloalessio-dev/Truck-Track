@@ -38,6 +38,13 @@ export { DEFAULT_SETTINGS, settingsRepo } from './settingsRepository'
 export { companySettingsRepo, fuelPriceRepo, initialPricing } from './pricingRepositories'
 export { DEFAULT_COMPANY_SETTINGS, DEFAULT_FUEL_PRICES, FUEL_TYPES } from './pricingMigration'
 
+/*
+ * L'applicazione di una ripartizione è uscita in `assignmentRepository.ts` col blocco 6: riscrive
+ * tappe, viaggio e percorsi in una transazione sola, e qui non ci sarebbe stata senza sfondare le
+ * 350 righe di H3. Quinta uscita, e anche per lei il percorso di import resta questo.
+ */
+export { assignmentRepo, type AssignmentToApply } from './assignmentRepository'
+
 /**
  * Quante righe citano ciò che si vorrebbe cancellare.
  *
@@ -326,4 +333,14 @@ export const routeRepo = {
     return saved
   },
   removeByTrip: (tripId: ID) => db.routes.where('tripId').equals(tripId).delete(),
+  /**
+   * Il percorso di **un** mezzo dentro un viaggio.
+   *
+   * Serve da quando un viaggio ne ha più di uno: un mezzo che perde l'ultima tappa si terrebbe
+   * altrimenti un percorso che descrive un giro che non fa più, e il pianificatore lo vedrebbe per
+   * sempre «da ricalcolare» — con il ricalcolo automatico che riparte ogni mezzo secondo senza mai
+   * arrivare da nessuna parte.
+   */
+  removeByVehicle: (tripId: ID, vehicleId: ID) =>
+    db.routes.where('[tripId+vehicleId]').equals([tripId, vehicleId]).delete(),
 }

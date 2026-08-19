@@ -1,4 +1,5 @@
 import { cachedFetch, hashKey } from './cache'
+import { estimatedDurationS } from './travelEstimate'
 import { DETOUR_FACTOR, decodePolyline, haversine, type LngLat } from '@/lib/geo'
 import { vehicleType } from '@/entities/vehicleTypes'
 import type { RouteProvider, Vehicle } from '@/entities/types'
@@ -30,18 +31,15 @@ function restrictionsOf(vehicle: Vehicle) {
 }
 
 /**
- * Velocità media di ripiego, usata solo quando il servizio di routing non è disponibile.
- * I mezzi pesanti sono limitati per legge e viaggiano più lenti.
+ * Il ripiego in linea d'aria. La velocità media sta in `travelEstimate.ts` da quando ha un secondo
+ * lettore — la ripartizione fra i mezzi, che stima la durata di un piano prima che un percorso
+ * esista: due velocità medie per la stessa strada sarebbero due durate diverse per lo stesso giro.
  */
-function fallbackSpeedKmh(vehicle: Vehicle): number {
-  return vehicleType(vehicle.typeId).routingProfile === 'driving-hgv' ? 62 : 78
-}
-
 function estimate(coords: LngLat[], vehicle: Vehicle): RouteResult {
-  const speed = fallbackSpeedKmh(vehicle)
+  const profile = vehicleType(vehicle.typeId).routingProfile
   const legs = coords.slice(1).map((point, index) => {
     const distanceM = haversine(coords[index], point) * DETOUR_FACTOR
-    return { distanceM, durationS: (distanceM / 1000 / speed) * 3600 }
+    return { distanceM, durationS: estimatedDurationS(distanceM, profile) }
   })
   return {
     geometry: coords,
@@ -139,15 +137,4 @@ export async function calculateRoute(
     console.warn("[routing] ripiego su stima in linea d'aria:", error)
     return estimate(coords, vehicle)
   }
-}
-
-/**
- * Matrice delle distanze stimata localmente, senza consumare quota.
- *
- * È volutamente approssimata: serve solo a decidere l'ordine delle tappe. Una volta
- * fissato l'ordine, si spende una sola chiamata di rete per il percorso definitivo.
- * Con 20 tappe questo evita 400 chiamate di matrice.
- */
-export function estimatedMatrix(points: LngLat[]): number[][] {
-  return points.map((from) => points.map((to) => haversine(from, to) * DETOUR_FACTOR))
 }

@@ -1,10 +1,14 @@
 # Step 16 — Tablet e schermi piccoli
 
-> Stato: **[~] In corso — 8/10, 16A chiuso** · Taglia: **L** · Dipende da: 14 (base dei componenti)
+> Stato: **[~] In corso — 8/14, 16A chiuso** · Taglia: **L** · Dipende da: 14 (base dei componenti)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** **16A** guscio e convenzioni →
 > blocco 2, **chiuso il 18 agosto 2026**. **16B** il pianificatore → blocco 6 bis, dopo i blocchi 3
-> e 6.
+> e 6, ed è **la prossima cosa da fare**.
+>
+> **Le caselle sono 14**, contate il 19 agosto: il contatore diceva 10 qui e 12 nel `README.md`, e
+> nessuno dei due tornava — i tre sbordi preesistenti sono caselle a tutti gli effetti. La
+> quattordicesima l'ha aggiunta il blocco 6 misurando il pannello in verticale.
 
 ## Il punto
 
@@ -154,6 +158,11 @@ elemento**.
 
 ## 16B — Il pianificatore · blocco 6 bis, dopo i blocchi 3 e 6
 
+- [ ] **Il riepilogo del viaggio si prende metà del pannello, e in verticale è il vero problema.**
+      Misurato il 19 agosto su una finestra alta 720 px: la colonna di sinistra è alta 608 px, di cui
+      **384 il riepilogo** e **113 l'elenco delle tappe** — cioè l'unica area con cui si lavora ne ha
+      meno di un quinto. È cresciuto con il blocco 6, che gli ha aggiunto una riga per mezzo, e la
+      domanda da rispondere è che cosa si vede sempre e che cosa si va a cercare
 - [ ] Pianificatore ripensato per schermo stretto: o le tappe e la mappa si alternano con una
       linguetta, o la mappa diventa il fondo e le tappe un foglio che sale dal basso. È una scelta
       di prodotto, non di CSS, e va fatta quando il pannello di ripartizione fra i mezzi esiste già

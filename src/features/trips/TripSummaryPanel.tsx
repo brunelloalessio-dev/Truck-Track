@@ -1,16 +1,25 @@
 import { AlertCircle, Gauge, Leaf, Timer } from 'lucide-react'
 import { Badge } from '@/components/ui'
 import { duration, euro, km, kwh, liters, num } from '@/lib/format'
+import { TripVehicleCostRow } from './TripVehicleCostRow'
+import { vehicleLetter } from './vehicleLetter'
+import type { TripVehicle } from './useTripPlanner'
 import type { CostBreakdown } from '@/entities/pricing'
-import type { RouteProvider } from '@/entities/types'
 
 export interface TripSummaryPanelProps {
+  /** Il totale del viaggio: la somma dei mezzi, non il conto di uno di loro. */
   cost: CostBreakdown
-  provider?: RouteProvider
+  parts: TripVehicle[]
   isStale: boolean
 }
 
-export function TripSummaryPanel({ cost, provider, isStale }: TripSummaryPanelProps) {
+export function TripSummaryPanel({ cost, parts, isStale }: TripSummaryPanelProps) {
+  /*
+   * **La pastiglia «Stima» guarda tutti i mezzi.** Basta che un solo percorso sia ripiegato sulla
+   * linea d'aria perché il totale qui sotto non sia più un numero misurato: dirlo solo del primo
+   * mezzo lascerebbe credere che gli altri siano reali.
+   */
+  const estimated = parts.some((part) => part.route?.provider === 'estimate')
   /*
    * **Il nome della voce segue le fonti di energia**, e non è cosmesi: su un plug-in il costo
    * comprende litri **e** kilowattora, e chiamarlo «carburante» mostrando solo i litri lascerebbe
@@ -40,7 +49,7 @@ export function TripSummaryPanel({ cost, provider, isStale }: TripSummaryPanelPr
         <span className="text-[13px] uppercase tracking-wide text-subtle font-medium">
           Riepilogo del viaggio
         </span>
-        {provider === 'estimate' && (
+        {estimated && (
           <Badge tone="warn">
             <AlertCircle size={10} /> Stima
           </Badge>
@@ -74,6 +83,18 @@ export function TripSummaryPanel({ cost, provider, isStale }: TripSummaryPanelPr
           </span>
         </div>
       </div>
+
+      {/*
+        **Il dettaglio per mezzo compare solo quando i mezzi sono più di uno**, ed è la casella
+        aperta dello Step 08. Con un mezzo solo ripeterebbe il totale riga per riga.
+      */}
+      {parts.length > 1 && (
+        <div className="space-y-1.5 mb-3 pb-3 border-b border-border">
+          {parts.map((part, index) => (
+            <TripVehicleCostRow key={part.vehicle.id} letter={vehicleLetter(index)} part={part} />
+          ))}
+        </div>
+      )}
 
       <dl className="space-y-1.5">
         {rows.map((row) => (

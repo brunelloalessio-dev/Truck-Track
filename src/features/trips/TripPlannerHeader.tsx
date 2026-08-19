@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Copy, Trash2 } from 'lucide-react'
+import { ArrowLeft, Copy, Split, Trash2 } from 'lucide-react'
 import { Button, Input, Select } from '@/components/ui'
 import { TRIP_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { selectableOptions } from '@/lib/archivable'
@@ -12,6 +12,8 @@ export interface TripPlannerHeaderProps {
   vehicles: Vehicle[]
   selectedVehicleId?: string
   onVehicleChange: (vehicleId: string) => void
+  /** Apre la ripartizione: è l'unico modo di cambiare i mezzi quando ce n'è più di uno. */
+  onOpenAssignment: () => void
   onDuplicate: () => void
   onDelete: () => void
 }
@@ -32,9 +34,12 @@ export function TripPlannerHeader({
   vehicles,
   selectedVehicleId,
   onVehicleChange,
+  onOpenAssignment,
   onDuplicate,
   onDelete,
 }: TripPlannerHeaderProps) {
+  const shared = trip.vehicleIds.length > 1
+
   return (
     <div className="h-14 shrink-0 border-b border-border bg-surface flex items-center gap-3 px-3">
       <Link to="/trips">
@@ -106,20 +111,47 @@ export function TripPlannerHeader({
         troverebbe la propria opzione, cadrebbe su «nessun mezzo» e il primo salvataggio scriverebbe
         quel nulla in archivio.
       */}
-      <Select
-        value={selectedVehicleId ?? ''}
-        onChange={(event) => onVehicleChange(event.target.value)}
-        className="w-56"
-        aria-label="Mezzo assegnato"
-      >
-        <option value="">Nessun mezzo assegnato</option>
-        {selectableOptions(vehicles, selectedVehicleId).map((vehicle) => (
-          <option key={vehicle.id} value={vehicle.id}>
-            {vehicle.name} — {vehicleType(vehicle.typeId).short}
-            {vehicle.archivedAt !== null ? ' (archiviato)' : ''}
-          </option>
-        ))}
-      </Select>
+      {/*
+        **Con più di un mezzo il menu a tendina non può restare**: sceglierne uno vorrebbe dire
+        scriverlo da solo in `vehicleIds`, cioè buttare via la ripartizione senza chiedere e
+        lasciare le tappe assegnate a mezzi che il viaggio non ha più. Da lì in poi i mezzi si
+        cambiano dove si cambiano le tappe che portano.
+      */}
+      {shared ? (
+        <Button onClick={onOpenAssignment} className="w-56 justify-start">
+          <Split size={15} />
+          {trip.vehicleIds.length} mezzi sul viaggio
+        </Button>
+      ) : (
+        <>
+          <Select
+            value={selectedVehicleId ?? ''}
+            onChange={(event) => onVehicleChange(event.target.value)}
+            className="w-56"
+            aria-label="Mezzo assegnato"
+          >
+            <option value="">Nessun mezzo assegnato</option>
+            {selectableOptions(vehicles, selectedVehicleId).map((vehicle) => (
+              <option key={vehicle.id} value={vehicle.id}>
+                {vehicle.name} — {vehicleType(vehicle.typeId).short}
+                {vehicle.archivedAt !== null ? ' (archiviato)' : ''}
+              </option>
+            ))}
+          </Select>
+
+          {/*
+            **La ripartizione si apre da qui e da nessun altro posto.** Era anche un pulsante nella
+            barra sotto l'elenco, e due controlli che fanno la stessa cosa sulla stessa schermata
+            sono un controllo di troppo: quello di sotto costava 32 px all'unica area che serve
+            davvero, l'elenco delle tappe, che su una finestra da 720 px era sceso a 67. Con più
+            mezzi il pulsante qui accanto diventa «N mezzi sul viaggio» e apre la stessa finestra.
+          */}
+          <Button onClick={onOpenAssignment} title="Ripartisci le tappe fra più mezzi">
+            <Split size={15} />
+            Ripartisci
+          </Button>
+        </>
+      )}
 
       <div className="flex-1" />
 

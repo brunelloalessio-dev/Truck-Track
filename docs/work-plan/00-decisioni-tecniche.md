@@ -1632,6 +1632,149 @@ perché sta in `src/features/vehicles/blankableNumber.ts`.
 
 ---
 
+## D34 — Il blocco 6: assegnare costa quanto costa davvero, e una ripartizione non scade, si riverifica
+
+Le scelte del blocco 6, quello in cui `assignStopsToVehicles` smette di essere codice morto. Le
+prime due rispondono alla stessa domanda da due lati — **qual è il numero che l'ottimizzatore
+minimizza** — e nascono entrambe da una misura nel browser, non da una lettura del codice.
+
+### La funzione obiettivo è il costo **intero**, non il €/km
+
+**Scelta:** la tappa va sul mezzo dove costa meno, e «meno» è la differenza fra il costo del giro
+**con** quella tappa e il costo del giro **senza**. Passa da `computeCost`, quindi contiene
+carburante, usura, pedaggi, ore dell'autista e — quando il mezzo era fermo — il **costo fisso della
+partenza**.
+
+**Perché, ed è stato misurato.** La prima versione moltiplicava i metri aggiunti per il `costPerKm`
+del mezzo: un numero in euro, quindi sembrava già la cosa giusta. Sei tappe su tre mezzi costavano
+**1.691 € contro i 989 €** dell'assegnazione manuale, e il risultato a schermo sembrava comunque
+ragionevole. Il motivo è dichiarato in [D33](#d33--il-blocco-5-un-prezzo-ha-una-data-unazienda-ha-i-suoi-costi-e-ibrido-non-è-un-carburante):
+`costPerKm` **lascia fuori il costo fisso e il costo dell'autista**, ed è giusto che lo faccia —
+serve a confrontare due mezzi sulla stessa strada. Ma sono esattamente le due voci che si pagano
+**una volta per mezzo impiegato**: con quelle fuori dal conto, aprire un giro nuovo sembrava gratis.
+
+Il `costPerKm` resta quello che è sempre stato, e la schermata lo usa per **mostrare** quanto costa
+un mezzo. Il criterio da ricordare: **un numero al chilometro non sa dire se conviene mandare un
+secondo camion.**
+
+### L'euristica di costruzione è miope, e il rimedio è una passata di miglioramento
+
+**Scelta:** dopo la costruzione, un passaggio di **relocate fra i giri** sposta una tappa da un
+mezzo all'altro finché il totale scende. È una delle caselle di [D05](#d05--ottimizzazione-multi-mezzo),
+e non è un lusso.
+
+**Perché.** Una costruzione greedy decide la prima tappa quando non sa ancora niente, e tutte le
+altre ereditano quella decisione. Misurato sullo stesso viaggio: la ripartizione costruita costava
+**2.199 €**; spostando **una** tappa a mano scendeva a **1.749 €**, cioè il 20% se n'era andato
+nella prima riga. Con la passata di miglioramento l'algoritmo trova da solo i 1.749 €, e il
+confronto con l'assegnazione di partenza — 2.364,80 € — diventa quello che la definizione di
+completato dello [Step 07](07-ottimizzazione-vrp.md) chiede.
+
+**La conseguenza che sorprende va detta: la ripartizione più economica usa spesso _meno_ mezzi di
+quelli inclusi.** Due giri costano due volte la strada e due volte la partenza, quindi un mezzo si
+apre solo quando il carico o la geografia lo impongono. Sembra che non abbia ripartito niente, ed è
+invece la risposta giusta — **con un limite dichiarato**: la durata massima del turno non è ancora
+un vincolo, ed è la ragione vera per cui un capo-piazzale a volte divide comunque.
+
+### Un'assegnazione non ha un `isStale`: si riverifica
+
+**Scelta:** nessun contrassegno «da rifare». I vincoli si ricalcolano contro le tappe di adesso, a
+ogni lettura — `checkAssignment` di `src/services/assignmentCheck.ts`.
+
+**Perché non è la stessa cosa del percorso.** `VehicleRoute` è un oggetto calcolato che porta con sé
+**la fotografia** degli `stopIds` con cui è stato calcolato: `isStale` confronta due elenchi. Una
+ripartizione no — vive sulle tappe stesse, dentro `assignedVehicleId`, e non esiste nessuna
+fotografia da confrontare. Ricalcolare costa una passata su una decina di righe, e intercetta anche
+il caso che un contrassegno **non vedrebbe**: un carico modificato senza toccare l'assegnazione.
+Misurato nel browser — portando una tappa da 3.680 a 5.000 kg, il mezzo passa a «12.740 di 12.000 kg,
+oltre la capacità: peso» senza che nessuno abbia toccato la ripartizione.
+
+### `assignedVehicleId` assente vuol dire due cose, e il sottinteso si può spegnere
+
+**Scelta:** su un viaggio con **un solo mezzo** l'assenza significa «quel mezzo»; con **più mezzi**
+significa «non ancora assegnata». La regola sta in un posto solo, `effectiveVehicleId`.
+
+**Perché serve la prima metà:** il pianificatore non ha mai scritto quel campo, quindi **ogni
+viaggio già in archivio** ha tappe senza mezzo. Senza il sottinteso risulterebbero tutte scoperte, e
+il confronto prima/dopo partirebbe da zero tappe assegnate.
+
+**Perché serve poterlo spegnere:** dentro la bozza della schermata di ripartizione «nessun mezzo» è
+una scelta che l'utente ha appena fatto, e interpretarla come «l'unico mezzo incluso» rimetterebbe
+sul camion la tappa che ha appena tolto. `GroupOptions.implicitSingleVehicle` è l'unico posto che lo
+spegne.
+
+**Il limite dichiarato:** su un viaggio a un mezzo solo «non assegnata» non è davvero uno stato —
+non c'è nessun altro posto dove la tappa possa stare. Se non ci sta, a dirlo è la riverifica, con il
+motivo giusto: peso, volume, posti a pavimento o tipologia.
+
+### I mezzi si distinguono per **lettera e peso del tratto**, non per colore
+
+**Scelta:** il segnaposto porta la lettera del mezzo davanti al numero della tappa — «A1», «B2» — e
+il giro che non si sta guardando si **attenua** invece di cambiare tinta.
+
+**Perché è una deroga alla casella e non a D12.** Lo [Step 07](07-ottimizzazione-vrp.md) chiedeva
+«un colore per mezzo su mappa», e [D12](#d12--identità-visiva-monocromatica) riserva il colore agli
+stati: con quattro mezzi servirebbero quattro tinte che non dicono in che stato si trovi nessuno. La
+lettera si legge anche in bianco e nero, regge a qualunque numero di mezzi, e non chiede all'occhio
+di trasportare una tonalità da una parte all'altra dello schermo. **Il tratteggio non si poteva
+riusare**: dice già «percorso stimato», e riusarlo gli avrebbe fatto dire due cose insieme.
+
+### Il blocco di una tappa vive nella bozza, non in archivio
+
+**Scelta:** spostare una tappa a mano la **blocca** per il calcolo successivo, e il blocco esiste
+solo finché la finestra è aperta.
+
+**Perché i due gesti sono uno solo:** dire «questa va sul furgone» e vedersela riportare altrove dal
+ricalcolo è il modo più rapido di far perdere fiducia allo strumento. **Perché non in archivio:**
+sarebbe un campo nuovo che vincolerebbe in silenzio ogni ripartizione futura, e l'assegnazione
+accettata è già il documento di ciò che si è deciso.
+
+**Spostare a mano non rimescola le altre tappe**, e non è una scorciatoia: se lo facesse, chi ne
+sposta una si vedrebbe cambiare metà schermata sotto le mani. A ricalcolarsi subito sono i numeri —
+carichi, chilometri, euro — che sono ciò che serve per capire se lo spostamento conviene.
+
+### Che cosa il blocco 6 **non** ha fatto, con il numero che lo giustifica
+
+**Il Web Worker di D05 non c'è, e la misura dice perché:** 100 tappe su 10 mezzi si ripartiscono in
+**8 ms**. Un calcolo da 8 ms non blocca nessuna interfaccia, e la segnalazione di avanzamento con la
+possibilità di interrompere — l'altra casella — sarebbe una barra di caricamento per qualcosa che
+finisce prima di essere disegnata. Restano aperte entrambe, e il giorno in cui le tappe fossero
+mille il numero da rimisurare è quello.
+
+**La matrice distanze del servizio esterno non c'è**: si usa la stima locale in linea d'aria
+maggiorata, che non consuma quota. Con venti tappe una matrice vera costerebbe quattrocento voci per
+decidere un ordine che poi viene comunque confermato da **una** chiamata di itinerario.
+
+**Clarke-Wright non è l'algoritmo implementato.** La costruzione è per **inserimento più economico**,
+che è la forma naturale quando il criterio è il costo marginale di una flotta eterogenea: savings
+nasce per minimizzare distanze con mezzi tutti uguali. La casella resta aperta invece che rientrata,
+perché confrontare le due costruzioni sugli stessi casi è un lavoro che si può ancora fare.
+
+**Finestre orarie e durata del turno non sono vincoli**, e la schermata lo **dichiara** dove si
+scelgono i mezzi. Tacere avrebbe fatto leggere il silenzio come «rispettate».
+
+### Due difetti trovati misurando, e non leggendo
+
+**I carichi dei dati dimostrativi non stavano nel mezzo che li portava.** Il seme generava
+100-1900 kg per tappa qualunque fosse il mezzo, quindi un viaggio caricava **3.660 kg su un furgone
+da 1.400**: una ripartizione che i vincoli li rispetta ne usciva più cara di quella «manuale», e
+sembrava un difetto suo. Ora ogni tappa prende una quota della capacità del mezzo. **Il file di
+backup non c'entra e nessuna migrazione è coinvolta** — cambiano solo i dati che il seme inventa — ma
+i numeri dimostrativi citati nelle misure dei blocchi precedenti si riferiscono al **campione
+vecchio** e non si riproducono più uguali.
+
+**Il confronto prima/dopo dichiara quando il «prima» non è confrontabile.** Un'assegnazione che
+sfonda le capacità ha un costo che non si può mettere accanto a uno vero: la ripartizione automatica
+rispetta i vincoli e contro un giro impossibile risulta quasi sempre più cara. Senza quella riga
+sembrerebbe aver peggiorato le cose invece di aver reso il viaggio fattibile.
+
+**E il peso, dentro una barra di capacità, si legge in chilogrammi.** `weight()` mostra 1.350 kg
+come «1,4 t» esattamente come 1.400: nella scheda di un mezzo è la lettura giusta, in una barra che
+serve a vedere il **margine** sono due cose opposte. È l'unico posto del progetto dove l'helper più
+leggibile è quello sbagliato.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                 |
@@ -1684,3 +1827,9 @@ perché sta in `src/features/vehicles/blankableNumber.ts`.
 | 2026-08-19 | D33          | Decisa dal committente: `costPerKmExtra` **si affianca** al costo reale ricavato dal registro invece di essere sostituito; entrano tutte le voci intestate al mezzo                      |
 | 2026-08-19 | D33, Step 08 | `optimizer.costPerKm` smette di avere una formula propria e chiama `computeCost`: l'ottimizzatore assegnava a costi diversi da quelli rendicontati                                       |
 | 2026-08-19 | D33          | **Difetto misurato e corretto**: tornando a «Termica», i campi elettrici restavano in archivio; e `Number(null)` trasformava un campo vuoto in uno zero                                  |
+| 2026-08-19 | D34          | Blocco 6: la funzione obiettivo è il **costo intero** e non il €/km — misurato, 1.691 € contro 989 € con il solo €/km                                                                    |
+| 2026-08-19 | D34, D05     | Aggiunta la passata di **relocate fra i giri**: la costruzione greedy è miope, e una tappa spostata a mano valeva il 20% del totale                                                      |
+| 2026-08-19 | D34          | Un'assegnazione **non ha un `isStale`**: si riverifica contro le tappe di adesso, e così si vede anche un carico cresciuto dopo                                                          |
+| 2026-08-19 | D34, D24     | **Attuato il terzo canale**: una tappa con bancali su un mezzo che non li dichiara si assegna e si segnala, dalla funzione fino alla schermata                                           |
+| 2026-08-19 | D34, D12     | I mezzi sulla mappa si distinguono per **lettera e peso del tratto**, non per colore: la casella dello Step 07 chiedeva una tinta per mezzo                                              |
+| 2026-08-19 | D34          | **Difetto misurato e corretto**: i carichi dei dati dimostrativi non stavano nel mezzo che li portava — 3.660 kg su un furgone da 1.400                                                  |

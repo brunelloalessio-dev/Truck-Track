@@ -21,6 +21,17 @@ export interface Archivable {
   archivedAt: IsoDate | null
 }
 
-export function selectableOptions<T extends Archivable>(rows: readonly T[], selectedId?: ID): T[] {
-  return rows.filter((row) => row.archivedAt === null || row.id === selectedId)
+/**
+ * `selected` accetta **uno o più** identificativi, e il plurale è arrivato con il blocco 6: un
+ * viaggio può avere più mezzi, e il menu della ripartizione deve tenerli dentro tutti — non solo
+ * quello scelto per ultimo. La regola è la stessa, cambia solo quanti sono i valori da salvare.
+ */
+export function selectableOptions<T extends Archivable>(
+  rows: readonly T[],
+  selected?: ID | readonly ID[],
+): T[] {
+  const keep = new Set<ID>(
+    selected === undefined ? [] : typeof selected === 'string' ? [selected] : selected,
+  )
+  return rows.filter((row) => row.archivedAt === null || keep.has(row.id))
 }

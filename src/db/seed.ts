@@ -184,8 +184,23 @@ export async function seedDemoData(): Promise<void> {
          */
         const countsPallets = vehicle.capacityPallets !== undefined
 
+        /*
+         * **Il carico di una tappa è una quota della capacità del mezzo che la porta**, e non un
+         * numero a caso. Prima lo era — 100-1900 kg qualunque fosse il mezzo — e la conseguenza si
+         * è vista solo quando il blocco 6 ha messo i vincoli sotto gli occhi: un viaggio
+         * dimostrativo caricava **3.660 kg su un furgone da 1.400**, cioè mostrava come «normale»
+         * un'assegnazione che nessun magazzino accetterebbe. La ripartizione automatica, che quei
+         * vincoli li rispetta, ne usciva più cara di quella a mano — e sembrava un difetto suo.
+         *
+         * Ogni tappa prende fra il 35% e il 95% della propria quota, quindi la somma sta sempre
+         * sotto la capacità e i giri restano diversi l'uno dall'altro.
+         */
+        const shareKg = vehicle.capacityKg / stopCount
+        const shareM3 = vehicle.capacityM3 / stopCount
+        const sharePallets = (vehicle.capacityPallets ?? 0) / stopCount
+
         const tripStops: Stop[] = chosen.map((place, index) => {
-          const demandKg = Math.round((100 + random() * 1800) / 10) * 10
+          const demandKg = Math.max(10, Math.round((shareKg * (0.35 + random() * 0.6)) / 10) * 10)
           // La finestra parte fra le 8 e le 12 e dura da due a quattro ore: sono gli orari di
           // ricevimento merci di un magazzino, non un intervallo qualsiasi.
           const openingMinutes = (8 + Math.floor(random() * 5)) * 60
@@ -202,10 +217,12 @@ export async function seedDemoData(): Promise<void> {
             lat: place.lat,
             placeId: place.id,
             demandKg,
-            demandM3: Math.round(random() * 12 * 10) / 10,
-            // Un bancale ogni 300 kg circa, con il minimo di uno: è una proporzione plausibile,
-            // non una conversione — i due numeri restano indipendenti nel modello.
-            demandPallets: countsPallets ? Math.max(1, Math.round(demandKg / 300)) : undefined,
+            demandM3: Math.round(shareM3 * (0.35 + random() * 0.6) * 10) / 10,
+            // Anche i bancali sono una quota dei posti del mezzo, con il minimo di uno: restano un
+            // numero indipendente dal peso, com'è nel modello, e non una sua conversione.
+            demandPallets: countsPallets
+              ? Math.max(1, Math.round(sharePallets * (0.35 + random() * 0.6)))
+              : undefined,
             serviceMinutes: place.defaultServiceMinutes,
             timeWindow: hasWindow
               ? {

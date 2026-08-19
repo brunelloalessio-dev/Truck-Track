@@ -4,6 +4,7 @@ import { km } from '@/lib/format'
 
 export interface TripPlannerToolbarProps {
   stopCount: number
+  vehicleCount: number
   calculating: boolean
   isStale: boolean
   savedMeters: number | null
@@ -13,6 +14,7 @@ export interface TripPlannerToolbarProps {
 
 export function TripPlannerToolbar({
   stopCount,
+  vehicleCount,
   calculating,
   isStale,
   savedMeters,
@@ -21,13 +23,24 @@ export function TripPlannerToolbar({
 }: TripPlannerToolbarProps) {
   return (
     <div className="px-3 pb-3 space-y-2">
+      {/*
+        **La ripartizione non sta qui, e sta nell'intestazione.** Sono due lavori diversi:
+        «Ottimizza ordine» decide in che ordine un mezzo tocca le sue tappe, la ripartizione decide
+        di chi sono le tappe — ed è un'azione sul viaggio intero, come la duplicazione. Metterla
+        anche qui voleva dire due controlli identici sulla stessa schermata, e 32 px in meno per
+        l'elenco.
+      */}
       <div className="flex gap-2">
         <Button
           className="flex-1"
           onClick={onOptimize}
           disabled={stopCount < 3}
           title={
-            stopCount < 3 ? 'Servono almeno tre tappe' : 'Riordina le tappe per ridurre il percorso'
+            stopCount < 3
+              ? 'Servono almeno tre tappe'
+              : vehicleCount > 1
+                ? 'Riordina le tappe dentro il giro di ciascun mezzo'
+                : 'Riordina le tappe per ridurre il percorso'
           }
         >
           <Sparkles size={15} /> Ottimizza ordine

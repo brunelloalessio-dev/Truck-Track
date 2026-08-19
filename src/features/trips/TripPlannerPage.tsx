@@ -8,12 +8,15 @@ import { apiKeyForRequests } from '@/services/apiKey'
 import { stopRepo, tripRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
 import { reverseGeocode } from '@/services/geocoding'
-import { StopList } from './StopList'
+import { selectableOptions } from '@/lib/archivable'
+import { AssignmentDialog } from '@/features/assignment/AssignmentDialog'
+import { StopGroupList } from './StopGroupList'
 import { StopSearchBox } from './StopSearchBox'
 import { TripPlannerHeader } from './TripPlannerHeader'
 import { TripPlannerToolbar } from './TripPlannerToolbar'
 import { TripSummaryPanel } from './TripSummaryPanel'
 import { useTripPlanner } from './useTripPlanner'
+import { vehicleLetter } from './vehicleLetter'
 import { toast } from 'sonner'
 
 const ADD_STOP_FAILED = 'Non è stato possibile aggiungere la tappa.'
@@ -26,9 +29,29 @@ export function TripPlannerPage() {
   const planner = useTripPlanner(tripId)
   const places = usePlaces(planner.trip?.companyId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [assigning, setAssigning] = useState(false)
   const confirm = useConfirm()
 
-  const { trip, stops, depot, vehicles, vehicle, route, cost } = planner
+  const { trip, stops, depot, vehicles, parts, cost } = planner
+
+  /** Le tappe che nessun mezzo porta: quelle mai assegnate e quelle rimaste su un mezzo uscito. */
+  const loose = useMemo(
+    () => [...planner.unassignedStops, ...planner.orphanStops],
+    [planner.unassignedStops, planner.orphanStops],
+  )
+
+  /**
+   * Il mezzo di cui si sta guardando il giro, ricavato dalla tappa selezionata.
+   *
+   * Non è uno stato in più: selezionare una tappa **è** dire quale giro interessa, e tenere due
+   * selezioni separate significherebbe poterle mettere in contraddizione.
+   */
+  const focusedVehicleId = useMemo(() => {
+    if (!selectedId) return null
+    return (
+      parts.find((part) => part.stops.some((stop) => stop.id === selectedId))?.vehicle.id ?? null
+    )
+  }, [selectedId, parts])
 
   const markers = useMemo<MapMarker[]>(() => {
     const items: MapMarker[] = []
@@ -42,29 +65,54 @@ export function TripPlannerPage() {
         kind: 'depot',
       })
     }
-    stops.forEach((stop, index) => {
+    // Con più mezzi il segnaposto porta la lettera del mezzo davanti al numero della tappa — «A1»,
+    // «B2» — che è il modo in cui due giri si distinguono senza inventare due colori (D12).
+    const lettered = parts.length > 1
+    parts.forEach((part, partIndex) => {
+      part.stops.forEach((stop, index) => {
+        items.push({
+          id: stop.id,
+          lng: stop.lng,
+          lat: stop.lat,
+          badge: lettered ? `${vehicleLetter(partIndex)}${index + 1}` : String(index + 1),
+          label: lettered ? `${part.vehicle.name} · ${stop.label}` : stop.label,
+          kind: 'stop',
+        })
+      })
+    })
+    loose.forEach((stop, index) => {
       items.push({
         id: stop.id,
         lng: stop.lng,
         lat: stop.lat,
         badge: String(index + 1),
-        label: stop.label,
+        label: parts.length > 0 ? `Senza mezzo · ${stop.label}` : stop.label,
         kind: 'stop',
       })
     })
     return items
-  }, [depot, stops])
+  }, [depot, parts, loose])
 
-  const routeLines = useMemo<MapRouteLine[]>(() => {
-    if (!route || route.geometry.length < 2) return []
-    return [
-      {
-        id: route.id,
-        coordinates: route.geometry,
-        dashed: route.provider === 'estimate',
-      },
-    ]
-  }, [route])
+  const routeLines = useMemo<MapRouteLine[]>(
+    () =>
+      parts
+        .filter((part) => part.route && part.route.geometry.length >= 2)
+        .map((part) => ({
+          id: part.route?.id ?? part.vehicle.id,
+          coordinates: part.route?.geometry ?? [],
+          dashed: part.route?.provider === 'estimate',
+          // Il giro che non si sta guardando si attenua invece di cambiare tinta: è peso, non
+          // colore. Senza nessuna tappa selezionata sono tutti a piena forza.
+          muted: focusedVehicleId !== null && part.vehicle.id !== focusedVehicleId,
+        })),
+    [parts, focusedVehicleId],
+  )
+
+  /** I mezzi fra cui la ripartizione può scegliere: gli attivi, più quelli già sul viaggio. */
+  const selectableVehicles = useMemo(
+    () => selectableOptions(vehicles, trip?.vehicleIds),
+    [vehicles, trip?.vehicleIds],
+  )
 
   const addStop = async (item: {
     label: string
@@ -147,12 +195,13 @@ export function TripPlannerPage() {
       <TripPlannerHeader
         trip={trip}
         vehicles={vehicles}
-        selectedVehicleId={vehicle?.id}
+        selectedVehicleId={trip.vehicleIds[0]}
         onVehicleChange={(id) =>
           void planner
             .setVehicle(id)
             .catch(reportFailure('Non è stato possibile cambiare il mezzo del viaggio.'))
         }
+        onOpenAssignment={() => setAssigning(true)}
         onDuplicate={() =>
           void duplicate().catch(reportFailure('Non è stato possibile duplicare il viaggio.'))
         }
@@ -170,9 +219,12 @@ export function TripPlannerPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 pb-2 min-h-0">
-            <StopList
+            <StopGroupList
               tripId={trip.id}
-              stops={stops}
+              allStops={stops}
+              parts={parts}
+              loose={loose}
+              check={planner.check}
               selectedId={selectedId}
               onSelect={setSelectedId}
             />
@@ -180,6 +232,7 @@ export function TripPlannerPage() {
 
           <TripPlannerToolbar
             stopCount={stops.length}
+            vehicleCount={parts.length}
             calculating={planner.calculating}
             isStale={planner.isStale}
             savedMeters={planner.savedMeters}
@@ -193,7 +246,7 @@ export function TripPlannerPage() {
 
           {planner.error && <p className="px-3 pb-2 text-[13px] text-danger">{planner.error}</p>}
 
-          <TripSummaryPanel cost={cost} provider={route?.provider} isStale={planner.isStale} />
+          <TripSummaryPanel cost={cost} parts={parts} isStale={planner.isStale} />
         </div>
 
         <MapView
@@ -204,9 +257,22 @@ export function TripPlannerPage() {
           selectedId={selectedId}
           onSelect={setSelectedId}
           onMapClick={(lng, lat) => void addFromMap(lng, lat).catch(reportFailure(ADD_STOP_FAILED))}
-          fitKey={`${trip.id}-${stops.length}-${route?.id ?? ''}`}
+          fitKey={`${trip.id}-${stops.length}-${routeLines.map((line) => line.id).join('-')}`}
         />
       </div>
+
+      {/* Resta montato da chiuso: è così che alla chiusura il focus torna sul pulsante che
+          l'aveva aperta, e che la bozza non si ricostruisce a ogni notifica di Dexie. */}
+      <AssignmentDialog
+        open={assigning}
+        onClose={() => setAssigning(false)}
+        trip={trip}
+        stops={stops}
+        vehicles={selectableVehicles}
+        depot={depot}
+        rates={planner.rates}
+        fuelPrices={planner.fuelPrices}
+      />
     </div>
   )
 }

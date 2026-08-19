@@ -3,8 +3,8 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 5 chiuso** (modello dei costi) · **un ADR nuovo,
-[D33](00-decisioni-tecniche.md)**
+**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 6 chiuso** (ripartizione fra i mezzi) · **un ADR
+nuovo, [D34](00-decisioni-tecniche.md)**
 
 ---
 
@@ -16,47 +16,82 @@ indirizzi, ottimizzazione dell'ordine delle tappe, calcolo costi, report su otto
 dimostrativi, backup JSON. Si usa anche su telefono e su tablet, salvo il pianificatore, che è
 deliberatamente rimasto indietro e ha il suo motivo.
 
-**Da oggi un costo ha una data, e non cambia più da solo.** Il blocco 5 ha aperto la `version(3)` di
-Dexie: il prezzo del carburante è diventato uno **storico** con data di validità, quindi un viaggio
-di marzo si paga al prezzo di marzo e un rincaro alla pompa non riscrive più all'indietro mesi di
-consuntivo già chiuso. `Settings` si è spezzata — prezzi e tariffe operative sono **per azienda**, e
-due aziende hanno smesso di condividere un solo prezzo del gasolio.
+**Da oggi un viaggio si ripartisce da solo fra più mezzi.** `assignStopsToVehicles` esisteva dal
+primo giorno del progetto e non aveva **un solo chiamante**: adesso si lancia dal pianificatore, il
+risultato si vede prima di essere accettato, e le tappe che nessun mezzo può portare restano a
+schermo con il motivo scritto invece di sparire. I vincoli sono tre su tre — peso, volume e bancali —
+più la tipologia richiesta dalla tappa; quando i bancali li dichiara solo la tappa, l'assegnazione si
+fa **e si segnala**, che è la decisione del committente in [D24](00-decisioni-tecniche.md).
 
-**E il calcolo dei costi ha finalmente dei test**: erano zero su una funzione pura che decide ogni
-numero mostrato dall'applicazione, e oggi sono 21, più 15 sulla selezione del prezzo storico. Nello
-stesso blocco è nato `Powertrain`, separato da `FuelType`, con il plug-in modellato a **due fonti di
-energia**: «ibrido» non è un carburante e non ha un prezzo.
+**Il pianificatore ha smesso di conoscere un mezzo solo.** `Trip.vehicleIds` era un elenco dal primo
+giorno e se ne leggeva il primo elemento: adesso ogni mezzo del viaggio ha le sue tappe, il suo
+itinerario e il suo costo, sulla mappa si distingue per lettera — «A1», «B2» — e nel riepilogo ha la
+propria riga. Quella riga è anche la casella per singolo mezzo che lo Step 08 aspettava da questo
+blocco.
 
-**La cosa che va saputa prima di tutto: nessun numero già mostrato è cambiato.** La migrazione data i
-prezzi al giorno in cui gira, quindi ogni viaggio in archivio cade sul ripiego di `priceAt` — «il
-prezzo più vecchio conosciuto» — e mantiene esattamente il valore che aveva. Misurato prima e dopo,
-nel browser: 60.218 € e 59.259 € identici al centesimo.
+**La cosa che va saputa prima di tutto: la funzione obiettivo è il costo intero, non il €/km.** È il
+difetto che solo la misura nel browser ha trovato: con il €/km — che per costruzione lascia fuori
+costo fisso e autista — aprire un mezzo in più sembrava gratis, e sei tappe su tre mezzi costavano
+1.691 € contro i 989 € dell'assegnazione a un mezzo solo. Con il costo intero, e con una passata di
+miglioramento che sposta una tappa da un giro all'altro finché il totale scende, lo stesso viaggio è
+passato da 2.364,80 € a **1.749,16 €**.
 
 L'avanzamento puntuale è in [README.md](README.md), la sequenza di lavoro pure.
 
-| Comando                | Esito, il 19 agosto 2026                                                                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`        | verde                                                                                                                                                                                    |
-| `npx vitest run`       | **233 test verdi su 14 file** — erano 154 su 9                                                                                                                                           |
-| `npm run lint`         | esce con 0 — 16 avvisi, errori nessuno: invariati                                                                                                                                        |
-| `npm run format:check` | verde                                                                                                                                                                                    |
-| Verifica nel browser   | totali dei report misurati **prima e dopo** la `version(3)` e trovati identici; un prezzo storico aggiunto e tolto con i totali che tornano; un plug-in creato e valorizzato a due fonti |
+| Comando                | Esito, il 19 agosto 2026                                                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`        | verde                                                                                                                                                                                                      |
+| `npx vitest run`       | **268 test verdi su 17 file** — erano 233 su 14                                                                                                                                                            |
+| `npm run lint`         | esce con 0 — 16 avvisi, errori nessuno: invariati                                                                                                                                                          |
+| `npm run format:check` | verde                                                                                                                                                                                                      |
+| Verifica nel browser   | ripartizione da 2.364,80 € a 1.749,16 €, con i carichi di ogni piano **ricontrollati a mano** contro le capacità; 100 tappe su 10 mezzi in **8 ms**; sbordo zero della finestra nuova a 375, 768 e 1024 px |
 
 ## La prossima cosa da fare
 
-**Blocco 6 — [Step 07](07-ottimizzazione-vrp.md), la ripartizione fra i mezzi.** Il prompt pronto da
-incollare è in fondo a questo documento.
+**Blocco 6 bis — [Step 16B](16-tablet-e-mobile.md), il pianificatore su schermo stretto.** Il prompt
+pronto da incollare è in fondo a questo documento.
 
-È il pezzo tecnicamente più ambizioso del progetto, ed è il primo che arriva con tutti i dati che gli
-servono già in archivio. `assignStopsToVehicles` esiste dal primo giorno e non ha **ancora un solo
-chiamante**: oggi un viaggio con più mezzi si ripartisce a mano.
+È l'ultima schermata che non si può usare da un telefono, ed era rimasta indietro apposta: la sua
+forma la decidevano il blocco 3, con il dettaglio della tappa, e il blocco 6, con l'elenco raggruppato
+per mezzo. Adesso l'hanno decisa.
 
-**La funzione obiettivo può finalmente essere in euro veri**, ed è ciò che il blocco 5 gli lascia:
-`costPerKm` dell'ottimizzatore non ha più una formula propria, chiama `computeCost` con il prezzo del
-carburante alla data del viaggio e le tariffe dell'azienda giusta. Fino a ieri assegnava le tappe a un
-numero e il rendiconto ne mostrava un altro.
+**I numeri da cui parte sono misurati, non stimati:** a 375 px la mappa è larga **0 px** e a 768 px si
+riduce a **160**, perché il pannello di sinistra è fisso a 380. E in verticale, su una finestra alta
+720 px, l'elenco delle tappe — l'unica area con cui si lavora — ne ha **113**, mentre il solo
+riepilogo ne occupa 384.
 
-## Che cosa ha chiuso il blocco 5
+## Che cosa ha chiuso il blocco 6
+
+**15 caselle su 25** dello [Step 07](07-ottimizzazione-vrp.md) — erano zero — più quella del dettaglio
+per mezzo dello [Step 08](08-costi-carburante.md), lasciata aperta apposta per questo blocco. Le
+scelte stanno in [D34](00-decisioni-tecniche.md); qui il senso.
+
+- **La ripartizione ha una schermata, ed è una sola.** Si apre dal pianificatore, che è il posto in
+  cui le tappe esistono. Si scelgono i mezzi, si vede che cosa ne verrebbe fuori e quanto costerebbe
+  rispetto a adesso, e **fino al pulsante finale l'archivio non si tocca**.
+- **La funzione obiettivo è il costo intero.** Il €/km non sa dire se conviene mandare un secondo
+  camion, perché costo fisso e autista — le due voci che si pagano una volta per mezzo — non ci sono
+  dentro.
+- **La costruzione greedy è miope, e adesso c'è il rimedio.** Una passata di relocate fra i giri
+  sposta una tappa da un mezzo all'altro finché il totale scende: valeva 450 € su 2.199 in un solo
+  viaggio dimostrativo.
+- **Un'assegnazione non ha un `isStale`: si riverifica.** Il percorso ha la fotografia dei propri
+  `stopIds`; la ripartizione vive sulle tappe e non ha niente da confrontare. Così si vede anche un
+  carico cresciuto **dopo** — misurato: 12.740 di 12.000 kg, senza che nessuno abbia toccato
+  l'assegnazione.
+- **I mezzi si distinguono per lettera e peso del tratto, non per colore.** La casella chiedeva una
+  tinta per mezzo, e [D12](00-decisioni-tecniche.md) riserva il colore agli stati.
+- **Spostare una tappa a mano la blocca**, e il blocco vive nella bozza, non in archivio.
+
+**Tre difetti trovati misurando, e non leggendo:** la funzione obiettivo al chilometro; la miopia
+della costruzione; e i dati dimostrativi che caricavano **3.660 kg su un furgone da 1.400**, al punto
+che una ripartizione corretta sembrava più cara di una impossibile. Un quarto è emerso dalla revisione
+e valeva quanto gli altri: cambiando il mezzo unico dall'intestazione, le tappe già assegnate
+sarebbero rimaste su un mezzo che il viaggio non aveva più.
+
+---
+
+## Storia: che cosa ha chiuso il blocco 5
 
 **21 caselle su 28** dello [Step 08](08-costi-carburante.md) — erano 8 — più una dello
 [Step 02](02-modello-dati.md), quella che il blocco 4 aveva rimandato qui con il motivo scritto. Le
@@ -201,7 +236,20 @@ perché quella premessa era sbagliata: vedi [D32](00-decisioni-tecniche.md).
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe, niente
   `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna passa da
   `src/services/cache.ts`, due sole soglie responsive (`tablet:`, `desktop:`) più `touch:`.
-- **Nuovo da oggi:**
+- **Nuovo da oggi, dal blocco 6:**
+  1. **Chi sceglie fra due mezzi guarda il €/km; chi decide se aprire un giro guarda il costo
+     intero.** `costPerKm` lascia fuori costo fisso e autista, ed è giusto così — ma sono le due voci
+     che si pagano una volta per mezzo impiegato. La ripartizione confronta il costo del giro **con**
+     e **senza** la tappa: `marginalCost` di `src/services/assignmentRun.ts`
+     — [D34](00-decisioni-tecniche.md).
+  2. **Un'assegnazione non si invalida, si riverifica.** `checkAssignment` di
+     `src/services/assignmentCheck.ts` ricalcola i vincoli contro le tappe di adesso, e chi aggiunge
+     un vincolo lo aggiunge in `assignmentConstraints.ts` — il file che la ripartizione e la
+     riverifica condividono per non dire due cose diverse della stessa tappa.
+  3. **`Stop.assignedVehicleId` assente vuol dire due cose diverse**, e la regola sta solo in
+     `effectiveVehicleId`: con **un** mezzo significa quel mezzo, con **più** mezzi «non assegnata».
+     Si spegne con `implicitSingleVehicle: false` dove «nessun mezzo» è una scelta appena fatta.
+- **Restano vive dal blocco 5:**
   1. **Il costo di un viaggio si calcola alla data del viaggio.** `computeCost` riceve `date`,
      `rates` (le tariffe dell'azienda) e `fuelPrices` (il suo storico): il prezzo lo sceglie
      `priceAt` di `src/services/fuelPrices.ts`. Chi aggiunge un chiamante gli passa la data del
@@ -272,30 +320,36 @@ perché quella premessa era sbagliata: vedi [D32](00-decisioni-tecniche.md).
 
 ## Debiti tecnici aperti, in ordine di urgenza
 
-Il primo della lista precedente è chiuso dal blocco 5: **i report non rivalorizzano più il passato al
-prezzo di oggi**, e con esso è sparita la doppia formula del costo al chilometro.
+Il primo della lista precedente è chiuso dal blocco 6: **`assignStopsToVehicles` ha un chiamante**, i
+vincoli sono tre su tre e la funzione obiettivo è in euro interi.
 
-1. **`assignStopsToVehicles` ha zero chiamanti**, il vincolo dei bancali non è implementato e manca
-   il terzo canale di `AssignmentResult` — blocco 6, [D24](00-decisioni-tecniche.md). La funzione
-   obiettivo minimizza metri, non euro: ora **può** essere in euro veri, perché `costPerKm` chiama
-   `computeCost`.
-2. **Il pianificatore su schermo stretto**: a 375 px la mappa è larga 0 px, a 768 px si riduce a 160.
-   È lo Step 16B, blocco 6 bis. Fuori da lì lo sbordo è a zero.
-3. **Chi inserisce la chiave di OpenRouteService non riottiene i percorsi già stimati**, quindi lo
-   storico resta in linea d'aria e con lui ogni costo che ci poggia sopra — Step 06, blocco 6.
-4. **`useVehicleStats` non conta i tempi di servizio**, mentre `vehicleUsage` dei report sì: lo
+1. **Il pianificatore su schermo stretto**: a 375 px la mappa è larga 0 px, a 768 px si riduce a 160.
+   È lo Step 16B, ed è **la prossima cosa da fare**. Fuori da lì lo sbordo è a zero. In verticale c'è
+   un secondo numero da rimediare, misurato oggi: su 720 px di altezza l'elenco delle tappe ne ha
+   113 e il solo riepilogo 384.
+2. **Chi inserisce la chiave di OpenRouteService non riottiene i percorsi già stimati**, quindi lo
+   storico resta in linea d'aria e con lui ogni costo che ci poggia sopra — Step 06.
+3. **La ripartizione non conosce finestre orarie né durata del turno**, e la schermata lo dichiara.
+   È il motivo per cui una ripartizione può concentrare tutto su un mezzo solo: senza un limite di
+   turno, il costo minimo è quasi sempre quello — Step 07, [D34](00-decisioni-tecniche.md).
+4. **L'asse dei costi dipinge 6 px fuori dal proprio grafico**, e la prima etichetta si legge «2k €»
+   invece di «12k €». Misurata il 19 agosto sul cruscotto a 1280 px: il testo dell'etichetta è
+   giusto nel documento — è il margine sinistro del grafico a non bastare quando il numero cresce di
+   una cifra. **Preesistente e fuori dal blocco 6**: è dei report, blocco 8, e vale per ogni grafico
+   che arrivi alle cinque cifre.
+5. **`useVehicleStats` non conta i tempi di servizio**, mentre `vehicleUsage` dei report sì: lo
    stesso mezzo mostra 15.618 € nella propria scheda e 16.031 € nella tabella di confronto.
    **Preesistente al blocco 5** e fuori dal suo perimetro — la riga era già così — ma va deciso: o la
    scheda del mezzo somma le soste, o la differenza si dichiara a schermo. È del blocco 7, con la
    scheda del mezzo.
-5. **Il `set-state-in-effect` dei dialoghi**: sette componenti riempiono lo stato del form dentro un
+6. **Il `set-state-in-effect` dei dialoghi**: sette componenti riempiono lo stato del form dentro un
    effetto all'apertura, e il linter lo segnala su tutti. È uno schema solo e coerente, non sette
    difetti diversi; se un giorno si cambia, si cambia in blocco — la strada è rimontare il dialogo
    con `key` invece di riempirlo.
-6. **`src/app/data.ts` interroga Dexie direttamente** in tredici punti: è la violazione H4 censita da
+7. **`src/app/data.ts` interroga Dexie direttamente** in tredici punti: è la violazione H4 censita da
    [D15](00-decisioni-tecniche.md). I due hook aggiunti dal blocco 5 passano dai repository e non ne
    hanno aggiunte, come i dodici del blocco 4.
-7. **Tre sbordi orizzontali preesistenti**, tutti con lo stesso profilo: `CardHeader` per due,
+8. **Tre sbordi orizzontali preesistenti**, tutti con lo stesso profilo: `CardHeader` per due,
    `AppToaster` per il terzo. Step 16.
 
 ## Decisioni prese
@@ -312,7 +366,8 @@ Step 15 è cancellato.
   3** — e il vincolo si applica solo quando entrambi i lati hanno il dato; il ritiro non si modella,
   da cui il controllo di capacità cumulativo **è corretto**, e ora il codice lo dice; motrice e
   rimorchio sono un mezzo solo. Una tappa con bancali su un mezzo che non li dichiara **si assegna e
-  si segnala**, e `AssignmentResult` prende un terzo canale — quello è blocco 6.
+  si segnala**: il vincolo e il terzo canale di `AssignmentResult` sono **attuati dal blocco 6**, e
+  la segnalazione arriva fino alla schermata.
 - **Le scadenze** (D25): entra nel registro tutto ciò che condiziona la possibilità di far circolare
   il mezzo, **patente e CQC di chi guida comprese**; le scadenze prendono un intestatario di tre
   specie, e nasce una rubrica minima degli autisti — `Vehicle.driverName` diventa `driverId`.
@@ -341,6 +396,21 @@ loro limiti dichiarati. D31 è del blocco 3 e riguarda le due versioni e la cate
 sugli archiviati, e l'odometro in chilometri come eccezione dichiarata a S1. **D33 è del blocco 5**:
 la data di validità del prezzo con il suo ripiego, la separazione di `Settings`, `Powertrain`
 separato da `FuelType`, e i 100 km di riferimento dell'ottimizzatore.
+
+**Il 19 agosto, scrivendo il blocco 6**, in [D34](00-decisioni-tecniche.md) — sono scelte tecniche,
+non domande al committente, e due nascono da una misura che ha smentito la lettura del codice:
+
+- **La funzione obiettivo è il costo intero, non il €/km.** Il €/km lascia fuori costo fisso e
+  autista, cioè le due voci che si pagano una volta per mezzo impiegato: con quelle fuori, aprire un
+  giro nuovo sembrava gratis.
+- **La costruzione greedy da sola non basta**, e la passata di miglioramento fra i giri vale il 20%
+  su un viaggio dimostrativo.
+- **Un'assegnazione non si invalida, si riverifica**: non ha una fotografia con cui confrontarsi come
+  ce l'ha un percorso.
+- **I mezzi si distinguono per lettera e peso del tratto, non per colore** — la casella dello Step 07
+  chiedeva una tinta per mezzo, e D12 riserva il colore agli stati.
+- **Il blocco di una tappa vive nella bozza, non in archivio**: è un'istruzione data a un calcolo,
+  non una proprietà della tappa.
 
 ## Decisioni che aspettano ancora il committente
 
@@ -389,8 +459,8 @@ Da incollare così com'è in una sessione nuova.
 
 ---
 
-Progetto Truck Track. Oggi si fa il blocco 6 della sequenza, e solo quello: la ripartizione delle
-tappe fra i mezzi, dallo Step 07. Lavora fino in fondo senza chiedermi il permesso a ogni passo:
+Progetto Truck Track. Oggi si fa il blocco 6 bis della sequenza, e solo quello: il pianificatore su
+schermo stretto, dallo Step 16B. Lavora fino in fondo senza chiedermi il permesso a ogni passo:
 fermati solo se una decisione cambia davvero il prodotto.
 
 ## Leggi prima
@@ -398,114 +468,111 @@ fermati solo se una decisione cambia davvero il prodotto.
 `CLAUDE.md` alla radice (guardrail H1-H6 e S1-S6, regole grafiche, soglie di revisione multiagente),
 `docs/work-plan/README.md` per la sequenza, e nell'ordine:
 
-- `docs/work-plan/07-ottimizzazione-vrp.md` — sono le caselle. **Il contatore dice 0/24 con 6 a
-  metà**: guardalo prima di fidarti dei segni, come è stato necessario per lo Step 08
-- **D24** in `docs/work-plan/00-decisioni-tecniche.md` — le decisioni del committente sul carico, e
-  ti riguardano quasi tutte. Due in particolare: **il controllo di capacità cumulativo è corretto e
-  non va «aggiustato»**, e una tappa con bancali su un mezzo che non li dichiara **si assegna e si
-  segnala**
-- **D33** — le decisioni del blocco 5. Ti riguardano tre cose: `computeCost` riceve ora `date`,
-  `rates` e `fuelPrices`, quindi la funzione obiettivo può essere in **euro veri**; `costPerKm`
-  dell'ottimizzatore non ha più una formula propria; e il plug-in costa in modo diverso a seconda di
-  quanti chilometri fa, che è il motivo per cui quella funzione ha una distanza di riferimento
-  dichiarata
-- **D05** — l'algoritmo scelto e perché, e che cosa il piano prometteva
-- `docs/work-plan/06-pianificazione-percorso.md`, per sapere che cosa il pianificatore fa già oggi:
-  è l'unica schermata da cui l'assegnazione può partire
+- `docs/work-plan/16-tablet-e-mobile.md` — sono le caselle. 16A è chiuso, 16B no: guarda i segni
+  prima di fidartene, come è stato necessario per gli Step 07 e 08
+- **D18** in `docs/work-plan/00-decisioni-tecniche.md` — le soglie sono **due**, `tablet:` e
+  `desktop:`, più `touch:`, e i nomi predefiniti di Tailwind sono stati **rimossi dal tema**: chi ne
+  scrive uno non ottiene un errore, ottiene una classe che non esiste e non fa niente, in silenzio.
+  È il guardrail H6 ed è bloccante
+- **D19** — `touch:` è puntatore grosso **oppure** larghezza sotto `desktop`, e i bersagli **crescono
+  davvero** invece di allargare l'area con uno pseudo-elemento. L'unica eccezione dichiarata è
+  l'interruttore di `Switch`
+- **D22** — **lo sbordo orizzontale non si misura sul documento.** È la lezione che ti risparmia
+  mezza giornata: `main` scorre per conto proprio, e nascondeva 71 px che sul documento non si
+  vedevano. Si misurano i contenitori che scorrono
+- **D13** — se qualcosa non si muove o non reagisce nel browser automatico, la causa è quasi sempre
+  lì dentro e non nel codice. Sono sei conseguenze, e la sesta serve oggi: il menu a tendina di un
+  `<select>` nativo non si apre, quindi una scelta si verifica impostando il valore e lasciando
+  partire l'evento
+- **D34** — il blocco 6, che è quello che ha dato al pianificatore la forma che adesso va resa
+  stretta: elenco raggruppato per mezzo, lettera del mezzo sui segnaposti, riepilogo con una riga per
+  mezzo
 
 ## Perché questo blocco viene ora
 
-**`assignStopsToVehicles` esiste dal primo giorno e non ha ancora un solo chiamante.** Nessuna
-schermata la invoca, quindi oggi un viaggio con più mezzi si ripartisce a mano — e i vincoli che la
-funzione già rispetta (capacità in kg, in m³, tipologia richiesta) non li vede nessuno. Il blocco 6 è
-il momento in cui quel codice entra in servizio.
+Il pianificatore è **l'ultima schermata del progetto che non si può usare da un telefono**, e non è
+rimasto indietro per caso: la sua forma la decidevano il blocco 3, con il dettaglio della tappa, e il
+blocco 6, con la ripartizione fra i mezzi. Rifarlo prima avrebbe voluto dire rifarlo due volte, che è
+esattamente il criterio con cui la sequenza è ordinata.
 
-E arriva adesso perché **prima di oggi avrebbe ottimizzato su un numero sbagliato.** Fino al blocco 5
-l'ottimizzatore aveva una formula del costo al chilometro tutta sua, diversa da quella con cui i
-report poi rendicontavano: avrebbe assegnato le tappe minimizzando una cosa e mostrandone un'altra.
-Ora la formula è una sola.
+Adesso la forma c'è, ed è ferma: due pannelli, elenco a sinistra e mappa a destra, con l'elenco
+raggruppato per mezzo quando i mezzi sono più di uno.
 
-## Tre cose che il blocco 5 ti lascia, e nessuna domanda aperta
+## I numeri da cui parti, misurati e non stimati
 
-1. **La funzione obiettivo può essere in euro veri.** `computeCost` è puro, collaudato con 21 casi, e
-   riceve la data del viaggio: il costo che l'ottimizzatore confronta è **lo stesso** che il
-   rendiconto mostrerà. `costPerKm` in `src/services/optimizer.ts` è già il ponte fra i due.
-2. **Il vincolo dei bancali non è implementato, e il motivo è dichiarato.** `Stop.demandPallets` e
-   `Vehicle.capacityPallets` esistono dal blocco 3 e si compilano dal form. Il vincolo si applica
-   **solo quando entrambi i lati hanno il dato**; quando ce l'ha solo la tappa, la decisione del
-   committente è «assegnare e segnalare» — e questo richiede un **terzo canale** in
-   `AssignmentResult`, che oggi ha solo `assignments` e `unassigned`. Aggiungere il controllo senza
-   quel canale trasformerebbe la segnalazione in un silenzio, ed è scritto nel codice.
-3. **Il controllo di capacità cumulativo è corretto e non va «aggiustato».** Sembra
-   un'approssimazione e non lo è: il committente ha deciso in D24 che una tappa è sempre una consegna
-   e mai un ritiro, quindi il carico non fa che diminuire, il picco è alla partenza ed è esattamente
-   la somma delle consegne. Il commento in `optimizer.ts` lo dice già; se lo trovi e pensi di
-   correggerlo, rileggi D24.
+1. **A 375 px la mappa è larga 0 px.** Il pannello di sinistra è fisso a `w-[380px]`, e su uno
+   schermo da 375 non resta niente per la mappa: non è che si stringe, sparisce. `main` sborda di
+   **413 px** — misurato sul contenitore che scorre e non sul documento, che è D22.
+2. **A 768 px la mappa si riduce a 160 px**, e `main` sborda di **248 px**. Tecnicamente la mappa
+   c'è, praticamente non ci si legge un percorso.
+3. **In verticale c'è un secondo problema, ed è nuovo:** su una finestra alta 720 px l'elenco delle
+   tappe — l'unica area con cui si lavora — è alto **113 px**, mentre il solo riepilogo del viaggio
+   ne occupa **384**. Il riepilogo è cresciuto con il blocco 6, che gli ha aggiunto una riga per
+   mezzo, e il conto ora si vede.
+4. **Fuori dal pianificatore lo sbordo orizzontale è a zero**, a 375, 768 e 1024 px — finestra della
+   ripartizione compresa. Quello che trovi lì dentro l'hai introdotto tu.
 
 ## Che cosa comprende
 
-L'assegnazione che entra in servizio: una schermata da cui si lancia, il risultato che si vede prima
-di essere accettato, e le tappe non assegnate che dicono **perché** invece di sparire. Il vincolo dei
-bancali con il suo terzo canale. Il dettaglio dei costi **per singolo mezzo** nei viaggi multi-mezzo,
-che è la casella dello Step 08 rimasta aperta apposta per questo blocco — ora che un viaggio ha più
-di un mezzo davvero.
+Il pianificatore che si usa da un telefono: la mappa e l'elenco che smettono di volere lo spazio
+insieme, i controlli che restano raggiungibili, e i **tre sbordi preesistenti** dello Step 16 chiusi.
 
-Chiediti che cosa succede a un'assegnazione **già fatta** quando le tappe cambiano, e scrivi la
-risposta invece di lasciarla al primo lettore: è la stessa domanda che il pianificatore si pone con
-`isStale` sul percorso.
+**I tre sbordi hanno tutti lo stesso profilo, ed è già censito:** `CardHeader` per due, `AppToaster`
+per il terzo. Non sono tre difetti diversi, e conviene guardarli insieme prima di correggerne uno.
+
+**Chiediti dove va il riepilogo quando lo schermo è alto 600 px**, e scrivi la risposta invece di
+lasciarla al primo lettore: è la stessa domanda dell'elenco raggruppato: che cosa si vede sempre, e
+che cosa si va a cercare.
 
 ## Che cosa NON comprende, ed è deliberato
 
-Il pianificatore su schermo stretto (blocco 6 bis). I report di manutenzione, 17B (blocco 8) — che
-però hanno ora un numero definito da riusare, il costo reale al km di D33. Le anagrafiche, la scheda
-del mezzo e la rubrica (blocco 7). Il consuntivo manuale e il confronto preventivo/consuntivo dello
-Step 08, che valgono da soli quanto un blocco.
+La matrice distanze, il Web Worker e i vincoli morbidi della ripartizione — restano nello Step 07 con
+il loro perché, e il Web Worker ha un numero che lo giustifica: 8 ms per 100 tappe su 10 mezzi. Le
+anagrafiche, la scheda del mezzo e la rubrica (blocco 7). I report di manutenzione, 17B (blocco 8). Il
+consuntivo manuale e il confronto preventivo/consuntivo dello Step 08.
 
 ## Quattro cose verificate che ti risparmiano un giro
 
-1. `assignStopsToVehicles` ha **zero chiamanti**: la sua firma è libera, e il blocco 5 l'ha già
-   cambiata per farle ricevere tariffe, prezzi e data.
-2. `optimizeOrder` invece **ha un chiamante** e funziona: è il pulsante «Ottimizza ordine» del
-   pianificatore. Ordina le tappe di **un** mezzo, non le ripartisce fra più mezzi — sono due cose
-   diverse e la seconda non esiste ancora sullo schermo.
-3. **`VehicleRoute.legs` esiste ed è scritto** da `routeRepo.save`: se ti serve la distanza di una
-   singola tratta, il dato c'è già e non costa una chiamata di rete.
-4. Una tabella nuova vuole una `version()` di Dexie **e** un passo nella catena del backup, che è
-   alla **4** mentre Dexie è alla **3**. Un campo non indicizzato non richiede nessuna delle due —
-   D31 e D33.
+1. **Le soglie sono due e i nomi di Tailwind non esistono più.** `sm:`, `md:`, `lg:`, `xl:` e `2xl:`
+   sono stati tolti dal tema: si scrivono, non danno errore, e non generano niente. L'hook
+   `.claude/hooks/guardrails.mjs` li intercetta mentre scrivi.
+2. **Si scrive prima il telefono.** La classe senza prefisso descrive lo schermo stretto, `tablet:` e
+   `desktop:` allargano. Partire dal largo obbliga a due regole per ogni elemento invece di una.
+3. **Un campo o un pulsante non dichiara la propria altezza:** la prende da `CONTROL_CLASS` o da
+   `Button`. Le righe di elenco stanno a `h-9` e non sono controlli — D30.
+4. **`MapView` si ridisegna da sé quando il contenitore cambia misura**: c'è già un `ResizeObserver`
+   che rimette in bolla il canvas. Se la mappa resta bianca dopo un cambio di impaginazione, il
+   problema è il contenitore che non ha una misura, non la mappa.
 
 ## Disciplina
 
-Il blocco tocca una funzione di ottimizzazione, quindi il `critic` è obbligatorio a prescindere dalla
-dimensione. Il `supervisor` sul piano prima di scrivere, se tocchi più di 3 file o cambi lo schema.
+Il `supervisor` sul piano prima di scrivere, se tocchi più di 3 file. Il `critic` a fine
+implementazione, che con più di due file toccati è la soglia normale.
 
-**Misura, non dedurre.** Nel blocco 4 la misura nel browser ha trovato un difetto che la lettura del
-codice non aveva visto; nel blocco 5 ne ha trovati altri due, fra cui un campo che restava scritto in
-archivio dopo aver cambiato motorizzazione. Qui il rischio ha una forma sua: un'assegnazione è una
-**scrittura su molte righe insieme**, e un risultato plausibile a schermo può nascondere tappe messe
-sul mezzo sbagliato. Prima di accettare un'assegnazione, verifica a mano che i carichi assegnati
-stiano davvero dentro le capacità dichiarate.
+**Misura, non dedurre.** In questo progetto la misura nel browser ha trovato qualcosa in ognuno degli
+ultimi quattro blocchi, e nel blocco 6 ha ribaltato una funzione obiettivo che a leggerla sembrava
+giusta. Qui il rischio ha una forma sua: una schermata può sembrare a posto in un ridimensionamento e
+sbordare di 70 px dentro un contenitore che scorre, senza che il documento se ne accorga — è D22, ed
+è successo davvero.
 
 ## Cosa NON rifare
 
-I blocchi 1, 2, 2 bis, 3, 4 e 5 sono chiusi, e lo Step 14 pure. Prettier è già passato: non
+I blocchi 1, 2, 2 bis, 3, 4, 5 e 6 sono chiusi, e lo Step 14 pure. Prettier è già passato: non
 rilanciarlo e non cambiare le impostazioni senza rileggere D17. Esistono e si usano, non si
 riscrivono: il modulo degli errori (`src/app/errors.ts`), la schermata di primo avvio, i moduli fuori
-da Dexie (`src/lib/localValue.ts`, `src/services/apiKey.ts`, `src/services/backupJournal.ts`), le due
-catene di migrazione (`src/db/backupUpgrades.ts`, `src/db/maintenanceMigration.ts`,
-`src/db/pricingMigration.ts`), lo stato delle scadenze (`src/lib/expiry.ts`), il calcolo dei costi
-(`src/services/costs.ts` e `src/services/fuelPrices.ts`) e le conversioni di `src/lib/format.ts` e
-`src/lib/day.ts`.
+da Dexie, le tre catene di migrazione, lo stato delle scadenze, il calcolo dei costi, la ripartizione
+(`src/services/assignment*.ts`) e le conversioni di `src/lib/format.ts`, `src/lib/day.ts` e
+`src/lib/geo.ts`.
 
 ## Fine sessione
 
-Aggiorna i contatori dello Step 07 e dello Step 08 e lo stato globale in `README.md`, aggiorna
-`RIPRENDI-QUI.md` con lo stato reale, e sostituisci questo prompt con quello del **blocco 6 bis** — il
-pianificatore su schermo stretto — senza iniziarlo. Ricorda che il prompt del blocco 6 bis deve dire
-che a 375 px la mappa è larga **0 px** e a 768 px si riduce a 160, che i tre sbordi preesistenti dello
-Step 16 hanno tutti lo stesso profilo — `CardHeader` per due, `AppToaster` per il terzo — e che lo
-sbordo si misura **sui contenitori che scorrono e non sul documento** (D22), perché `main` ne
-nascondeva 71 px.
+Aggiorna i contatori dello Step 16 e lo stato globale in `README.md`, aggiorna `RIPRENDI-QUI.md` con
+lo stato reale, e sostituisci questo prompt con quello del **blocco 7** — anagrafiche e cruscotti,
+dagli Step 03, 04 e 05 — senza iniziarlo. Ricorda che il prompt del blocco 7 deve dire che
+`depotRepo` ha **zero chiamanti in scrittura** (le sedi nascono solo dal seme), che `useVehicleStats`
+e `vehicleUsage` danno due numeri diversi per lo stesso mezzo — 15.618 € contro 16.031 € — perché uno
+conta i tempi di sosta e l'altro no, e che il costo reale al km ricavato dal registro esiste già da
+D33 e va **affiancato** a `costPerKmExtra`, non sostituito.
 
 ---
 
