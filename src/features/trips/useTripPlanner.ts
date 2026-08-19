@@ -235,9 +235,12 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
       }
       const result = optimizeOrder(pathOf(part.stops), Boolean(trip.returnToDepot))
       saved += result.savedM
-      // L'indice 0 è il deposito: si scarta e si rimappano le tappe sul nuovo ordine.
+      // L'indice 0 è il deposito di partenza, e con `returnToDepot` l'ultimo indice è lo stesso
+      // deposito di rientro: né l'uno né l'altro sono una tappa da rimappare.
       orderedIds.push(
-        ...result.order.filter((index) => index > 0).map((index) => part.stops[index - 1].id),
+        ...result.order
+          .filter((index) => index > 0 && index <= part.stops.length)
+          .map((index) => part.stops[index - 1].id),
       )
     }
     orderedIds.push(...groups.unassigned.map((stop) => stop.id))

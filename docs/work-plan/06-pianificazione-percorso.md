@@ -142,6 +142,26 @@ calcolato sul profilo del mezzo scelto.
 > distingue le proprie cause — la casella qui sopra — quindi sarebbe nato vuoto, cioè sarebbe stato
 > l'errore di `Company.color` che [D16](00-decisioni-tecniche.md) ha appena finito di togliere.
 
+> **Correzione alla risposta al committente qui sopra — stessa giornata, 19 agosto 2026.** «Non c'è
+> un difetto nel calcolo» era incompleto: c'era. `calculateRoute` mandava a ORS `instructions:
+> false`, e con quel parametro ORS **non restituisce affatto `segments`** — non solo gli step di
+> navigazione, il campo intero. Il codice leggeva comunque `route.segments.map(...)` per costruire
+> `legs`: ogni chiamata reale, **anche riuscita con HTTP 200**, falliva subito dopo con un
+> `TypeError`, il `catch` generico la etichettava `service_unreachable`, e il percorso ricadeva
+> sempre sulla stima in linea d'aria. Con una chiave valida l'itinerario mostrato **non è mai stato
+> quello stradale**, non per la funzionalità mancante ma per un difetto che la faceva fallire ogni
+> volta dopo il successo della chiamata. Riprodotto su un viaggio reale (rete: 200 da
+> `api.openrouteservice.org`; console: l'eccezione dentro `fetcher` di `routing.ts`) e confermato
+> chiamando l'API ORS direttamente con la stessa chiave, con e senza `instructions`. Corretto
+> passando a `instructions: true`.
+>
+> **Bug gemello trovato nella stessa verifica, in "Ottimizza ordine".** Con «rientro al deposito»
+> attivo, `optimizeOrder` include il punto di rientro nell'ordine restituito, e
+> `useTripPlanner.ts` filtrava solo il deposito di partenza (`index > 0`), non quello di arrivo: un
+> indice fuori dai limiti di `part.stops` faceva fallire il riordino con un `TypeError` su ogni
+> viaggio con quell'opzione attiva. Corretto aggiungendo il limite superiore al filtro (`index <=
+> part.stops.length`).
+
 ## Definizione di completato
 
 Si crea un viaggio con cinque tappe reali, si assegna un camion, e l'applicazione mostra

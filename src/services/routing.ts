@@ -124,7 +124,9 @@ export async function calculateRoute(
       fetcher: async () => {
         const body: Record<string, unknown> = {
           coordinates: rounded,
-          instructions: false,
+          // ORS non include affatto `segments` nella risposta quando questo è `false` — non solo
+          // gli step di navigazione. Serve `true` perché `legs` (sotto) esiste.
+          instructions: true,
           units: 'm',
         }
         const opts: Record<string, unknown> = {}
