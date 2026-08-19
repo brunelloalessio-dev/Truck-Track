@@ -30,7 +30,7 @@ export function MaintenanceRecordRow({
           <span className="text-[13px] text-subtle tnum shrink-0">{dateShort(record.date)}</span>
           <span className="text-[15px] font-medium truncate">{label}</span>
         </div>
-        <div className="flex items-center gap-2 min-w-0 text-[13px] text-subtle">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 text-[13px] text-subtle">
           {subject && <SubjectLabel info={subject} className="text-muted min-w-0" />}
           <span className="truncate">
             {[record.description, record.supplier].filter(Boolean).join(' · ') || '—'}
@@ -39,10 +39,11 @@ export function MaintenanceRecordRow({
       </div>
 
       <div className="flex items-center gap-2 ml-auto shrink-0">
+        {/* I chilometri si vedono a ogni larghezza: sono il dato con cui si giudica se un
+            tagliando è recente, e una voce di registro che non dice a che odometro è stata fatta
+            vale la metà. Erano riservati a `desktop:` senza che nulla lo giustificasse. */}
         {record.odometerKm !== undefined && (
-          <span className="text-[13px] text-muted tnum hidden desktop:block">
-            {num(record.odometerKm)} km
-          </span>
+          <span className="text-[13px] text-muted tnum">{num(record.odometerKm)} km</span>
         )}
 
         {/* L'importo è **facoltativo**, e il posto vuoto lo dice: una CQC rinnovata è una voce del

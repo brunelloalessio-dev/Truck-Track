@@ -65,12 +65,17 @@ export function PlaceRow({ place }: { place: Place }) {
     <div className="group flex items-center gap-3 px-4 py-2.5 border-b border-border last:border-0 hover:bg-surface-2 transition-colors">
       <MapPin size={15} className="text-subtle shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-medium truncate">
-          {place.label}
+        {/* «archiviato» sta **fuori** dal `truncate` e non in coda dentro di esso: essendo
+            l'ultima cosa della riga era la prima che il troncamento mangiava — misurato a 375 px,
+            si leggeva «…Industriale archivi…» e con un'etichetta appena più lunga spariva del
+            tutto. È uno stato, e uno stato non si accorcia: a cedere dev'essere il nome, che ha
+            l'indirizzo sotto come riserva. */}
+        <div className="flex items-baseline gap-2 min-w-0">
+          <p className="text-[15px] font-medium truncate">{place.label}</p>
           {place.archivedAt !== null && (
-            <span className="ml-2 text-[13px] font-normal text-subtle">archiviato</span>
+            <span className="text-[13px] font-normal text-subtle shrink-0">archiviato</span>
           )}
-        </p>
+        </div>
         <p className="text-[13px] text-subtle truncate">{place.address}</p>
       </div>
       <span className="text-[13px] text-muted tnum hidden tablet:block">

@@ -12,8 +12,10 @@ import { backupAge } from '@/services/backupJournal'
  * vecchia — e sparisce da sola appena il backup viene fatto. Un avviso che non sparisce mai
  * smette di essere letto, e sarebbe il modo più rapido di rendere inutile proprio questa riga.
  *
- * Sotto la soglia `tablet` resta la sola icona: a 375 px la barra non ha spazio per la frase, e
- * il nome accessibile lo porta comunque il collegamento.
+ * Sotto la soglia `desktop` resta la sola icona, e la soglia è quella e non `tablet` per una misura:
+ * a 768 px la barra superiore è larga 540 px — la barra laterale se ne prende 228 — e la frase per
+ * intero ne vuole 190. Con il collegamento che non si stringe più, a pagare era il nome dell'azienda,
+ * ridotto a 30 px: «Bru…». Il nome accessibile lo porta comunque il collegamento.
  */
 export function BackupAgeBadge() {
   const companies = useCompanies()
@@ -32,11 +34,14 @@ export function BackupAgeBadge() {
       to="/settings"
       aria-label={label}
       title={label}
-      className="inline-flex items-center touch:min-h-11 touch:min-w-11 touch:justify-center"
+      // `shrink-0` per la stessa ragione di `Button`: `touch:min-w-11` toglie il `min-width: auto`
+      // che teneva il collegamento largo quanto la propria pastiglia, e nella barra superiore a
+      // 768 px la frase finiva dipinta 26 px oltre il bordo, su ogni pagina.
+      className="inline-flex shrink-0 items-center justify-center min-h-6 min-w-6 touch:min-h-11 touch:min-w-11"
     >
       <Badge tone="warn">
         <TriangleAlert size={11} />
-        <span className="hidden tablet:inline">{label}</span>
+        <span className="hidden desktop:inline">{label}</span>
       </Badge>
     </Link>
   )

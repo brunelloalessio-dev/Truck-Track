@@ -48,7 +48,10 @@ export function ApiCacheCard() {
         }
       />
       <CardBody>
-        <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3 mb-4">
+        {/* Stesso motivo delle tessere dei report: a 1024 px questa scheda è larga 331 px e tre
+            colonne fanno 100 px l'una, dove la sola parola «MEMORIZZATE» a 13 px spaziati ne chiede
+            96 e ne dipingeva 20 fuori. Il pavimento è più basso perché il contenuto è più corto. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(140px,100%),1fr))] gap-3 mb-4">
           <div className="rounded-xl border border-border bg-surface-2 p-3">
             <p className="text-[13px] uppercase tracking-wide text-subtle">Chiamate oggi</p>
             <p className="text-[28px] font-semibold tnum mt-1">{callsToday}</p>

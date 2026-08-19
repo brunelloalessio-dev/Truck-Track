@@ -31,7 +31,13 @@ export function ReportsPage() {
     <PageContainer>
       <PageHeader title="Report" subtitle="Andamento degli ultimi otto mesi" />
 
-      <div className="grid gap-3 grid-cols-2 desktop:grid-cols-5 mb-5">
+      {/* Cinque tessere a colonne fisse non stanno in piedi a 1024 px: la pagina ne ha 796 e cinque
+          colonne fanno 140 px l'una, mentre «66.306 km» a 28 px ne chiede 150 con i margini della
+          scheda. Il numero finiva **dipinto fuori dalla propria tessera**, di 9-12 px, misurati.
+          Il conteggio delle colonne lo fa la larghezza disponibile con un pavimento sotto cui non
+          si scende: 2 colonne a 375, 3 a 768, 4 a 1024, 5 da 1150 in su. È la stessa forma già in
+          uso per le griglie di schede, applicata a tessere che hanno un pavimento più basso. */}
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(160px,100%),1fr))] mb-5">
         <Stat
           label="Costo totale"
           value={euro(data.totals.cost, true)}

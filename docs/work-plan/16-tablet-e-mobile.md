@@ -1,14 +1,21 @@
 # Step 16 — Tablet e schermi piccoli
 
-> Stato: **[~] In corso — 8/14, 16A chiuso** · Taglia: **L** · Dipende da: 14 (base dei componenti)
+> Stato: **[x] Completato — 23/24 chiuse, 1 rientrata** · Taglia: **L** · Dipende da: 14 (base dei componenti)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** **16A** guscio e convenzioni →
-> blocco 2, **chiuso il 18 agosto 2026**. **16B** il pianificatore → blocco 6 bis, dopo i blocchi 3
-> e 6, ed è **la prossima cosa da fare**.
+> blocco 2, **chiuso il 18 agosto 2026**. **16B** il pianificatore → blocco 6 bis, **chiuso il 19
+> agosto 2026**, con le decisioni in [D35](00-decisioni-tecniche.md).
 >
-> **Le caselle sono 14**, contate il 19 agosto: il contatore diceva 10 qui e 12 nel `README.md`, e
+> **Le caselle erano 14**, contate il 19 agosto: il contatore diceva 10 qui e 12 nel `README.md`, e
 > nessuno dei due tornava — i tre sbordi preesistenti sono caselle a tutti gli effetti. La
-> quattordicesima l'ha aggiunta il blocco 6 misurando il pannello in verticale.
+> quattordicesima l'ha aggiunta il blocco 6 misurando il pannello in verticale, ed è anche l'unica
+> **rientrata**: la notifica non taglia niente, e la misura che lo diceva era quella di un riquadro
+> vuoto.
+>
+> **Sono 24 perché il giro su tutte le schermate ne ha aggiunte dieci**, chiesto dal committente a
+> pianificatore finito. Nove sono correzioni fatte, una — «trovati guardando, non censiti» — sta
+> accanto ai tre sbordi perché è la stessa famiglia. Il contatore dice quante caselle sono davvero
+> chiuse, non quante ce n'erano all'inizio.
 
 ## Il punto
 
@@ -136,21 +143,26 @@ barra superiore, dove il selettore dell'azienda non scendeva sotto la larghezza 
 **tre preesistenti**, misurati e non ancora chiusi — il terzo è emerso il 19 agosto misurando le
 schermate del blocco 3:
 
-- [ ] **«Svuota cache» dipinge 6 px di testo fuori dal proprio pulsante a 375 px**
-      (`ApiCacheCard.tsx`, azione dell'intestazione). Stessa causa dei 21 px chiusi oggi:
-      l'intestazione di `Card` mette titolo e azione su una riga sola che non va a capo, e un
-      `whitespace-nowrap` che non entra non stringe il pulsante. Il rimedio generale è un
-      `flex-wrap` su `CardHeader`, che è un componente condiviso: **va deciso, non improvvisato**,
-      perché tocca ogni scheda dell'applicazione
-- [ ] **«Linea Adriatica» dipinge 6 px fuori dal proprio riquadro a 768 px**, nell'elenco dei
-      prossimi viaggi del cruscotto
-- [ ] **La notifica dipinge 16 px fuori dallo schermo a 375 px.** Misurata il 19 agosto durante il
-      blocco 3, e **preesistente**: è il contenitore di Sonner, `position: fixed`, che si dà una
-      larghezza propria di 375 px e un margine di 16, quindi su un telefono da 375 il bordo destro
-      della notifica finisce oltre. Non fa scorrere niente — è `fixed` — e taglia il lato destro
-      della pastiglia. `AppToaster.tsx` non dichiara una larghezza: il rimedio è una riga lì, ma
-      tocca **tutte** le notifiche dell'applicazione, quindi va deciso come gli altri due e non
-      improvvisato dentro un blocco che riguarda altro
+- [x] **«Svuota cache» dipinge 6 px di testo fuori dal proprio pulsante a 375 px**
+      (`ApiCacheCard.tsx`, azione dell'intestazione). **La causa non era `CardHeader`**, ed è la
+      stessa dei due sbordi qui sotto: `touch:min-w-11` sostituisce il `min-width: auto` di ogni
+      elemento flessibile, quindi il pulsante può stringersi sotto la propria etichetta. `Button`
+      porta ora `shrink-0`, e l'azione di `CardHeader` sta dentro un contenitore che non si stringe
+      — [D35](00-decisioni-tecniche.md)
+- [x] **«Linea Adriatica» a 768 px**: il rilievo era descritto male e la misura l'ha corretto — non
+      dipingeva fuori, la tagliava il proprio `truncate`, che è lo sbordo _voluto_ di
+      [D22](00-decisioni-tecniche.md). Il difetto vero era che al nome restavano 95 px a 768 e
+      **una quarantina a 375**, perché la colonna dei chilometri entrava a `tablet:`: ora la riga va
+      a capo come quella dell'elenco viaggi e i chilometri entrano da `desktop:`
+- [-] **La notifica dipinge 16 px fuori dallo schermo a 375 px** — **rientrata**, rimisurata il 19
+  agosto: il contenitore di Sonner esce di 16 px, ma la **pastiglia** sta a x=16 larga 343, cioè
+  dentro lo schermo con lo stesso margine da tutti e due i lati; essendo `fixed` non fa scorrere
+  niente, e `elementFromPoint` sui bordi dice che non intercetta clic. Sonner 2 applica già
+  `--mobile-offset-right: 16px`. Era la misura di un riquadro vuoto
+- [x] **Trovati guardando, non censiti** e chiusi nello stesso blocco: il promemoria di backup
+      dipingeva **26 px** fuori nella barra superiore di **ogni** pagina a 768; il grafico dei costi
+      mostrava **«4k €» al posto di 14.000 €**; i due filtri della flotta leggevano entrambi «Tutt»
+      a 74 px l'uno; le frecce di riordino della tappa erano a 20 px con il mouse
 
 Nessuno dei due fa scorrere la pagina, e per questo hanno attraversato il blocco 2 senza essere
 visti: la misura giusta non è il documento, non è `main`, è `scrollWidth > clientWidth` **su ogni
@@ -158,15 +170,72 @@ elemento**.
 
 ## 16B — Il pianificatore · blocco 6 bis, dopo i blocchi 3 e 6
 
-- [ ] **Il riepilogo del viaggio si prende metà del pannello, e in verticale è il vero problema.**
-      Misurato il 19 agosto su una finestra alta 720 px: la colonna di sinistra è alta 608 px, di cui
-      **384 il riepilogo** e **113 l'elenco delle tappe** — cioè l'unica area con cui si lavora ne ha
-      meno di un quinto. È cresciuto con il blocco 6, che gli ha aggiunto una riga per mezzo, e la
-      domanda da rispondere è che cosa si vede sempre e che cosa si va a cercare
-- [ ] Pianificatore ripensato per schermo stretto: o le tappe e la mappa si alternano con una
-      linguetta, o la mappa diventa il fondo e le tappe un foglio che sale dal basso. È una scelta
-      di prodotto, non di CSS, e va fatta quando il pannello di ripartizione fra i mezzi esiste già
-- [ ] Verifica su tablet in verticale e in orizzontale, non solo su telefono
+- [x] **Il riepilogo del viaggio si prende metà del pannello, e in verticale è il vero problema.**
+      Con **tre** mezzi il conto era peggiore di quello scritto: colonna 608 px, **riepilogo 411** ed
+      **elenco 86**. La risposta alla domanda «che cosa si vede sempre» è **il totale**, con le
+      pastiglie che lo qualificano; il dettaglio — tessere, righe per mezzo, voci di costo — si va a
+      cercare. Il costo **per mezzo** non si perde chiudendo: sta già sull'intestazione di ogni
+      gruppo dell'elenco. Dopo: elenco **357 px** a 375, riepilogo **50**
+- [x] Pianificatore ripensato per schermo stretto: **le tappe e la mappa si alternano con due
+      linguette** sotto `desktop`, e la soglia è una somma — 380 dell'elenco, 380 di mappa leggibile,
+      228 di barra laterale. Il foglio trascinabile è stato scartato perché compete con la panoramica
+      della mappa e non si verifica. I due pannelli restano montati: smontare `MapView` distruggerebbe
+      l'istanza di MapLibre a ogni scambio
+- [x] Verifica su tablet in verticale e in orizzontale, non solo su telefono: **768×1024** e
+      **1024×768**, che è il caso in cui la divisione in due colonne incontra uno schermo basso
+
+### Le misure a lavoro finito, rifatte nel browser
+
+| Misura                                       | Prima                           | Dopo                               |
+| -------------------------------------------- | ------------------------------- | ---------------------------------- |
+| Sbordo di `main` sul pianificatore a 375 px  | 413 px                          | **0**                              |
+| Sbordo di `main` sul pianificatore a 768 px  | 248 px                          | **0**                              |
+| Larghezza della mappa a 375 px               | 0 px                            | **375**, a pannello pieno          |
+| Larghezza della mappa a 768 px               | 160 px                          | **768**, a pannello pieno          |
+| Elenco delle tappe a 375×812                 | 156 px                          | **357**                            |
+| Riepilogo su finestra alta 720 px (3 mezzi)  | 411 px                          | **50**                             |
+| Intestazione del pianificatore a 375 px      | una riga da 649 px di contenuto | **tre righe, 165 px, zero sbordo** |
+| Sbordo dipinto su ogni pagina a 375 e 768 px | 4 elementi (119, 26, 17, 6)     | **nessuno**                        |
+
+Il pianificatore è ora l'unica schermata che a 375 px cambia forma invece di stringersi, ed è
+dichiarato: sotto `desktop` i due pannelli non ci stanno insieme e la scelta è quale guardare.
+
+## Il giro su tutte le schermate, chiesto a lavoro finito
+
+Chiuso il pianificatore, il committente ha chiesto di guardare **ogni** schermata su telefono e di
+correggere ciò che si legge peggio. Il criterio era «informazione che si perde», non rifinitura, e i
+rilievi sono passati da uno scettico prima di essere creduti. Il perché di ciascuno sta in
+[D35](00-decisioni-tecniche.md); qui la lista:
+
+- [x] La **targa** — e per una persona il numero di patente — smette di sparire sotto `tablet:` nelle
+      manutenzioni e nelle incombenze; le tre righe che la ospitano vanno a capo invece di tagliare
+- [x] I **chilometri di una voce di registro** si vedono a ogni larghezza, non solo da `desktop:`
+- [x] Il **nome dell'autista** nel titolo della propria scheda va a capo invece di troncarsi
+- [x] **«archiviato»** esce dal `truncate` dell'etichetta di un luogo: uno stato non si accorcia
+- [x] I **quattro filtri delle manutenzioni** passano a una colonna sotto la soglia: a 768 px erano
+      quattro colonne da 117 px con 71 utili, dove «Tutti gli intestatari» ne chiede 130
+- [x] Le **tessere numeriche** di report e cache contano le colonne sulla larghezza disponibile con un
+      pavimento: a colonne fisse, a 1024 px, «66.306 km» finiva dipinto fuori dalla propria scheda
+- [x] Il **grafico dei costi** smette di mostrare «4k €» al posto di 14.000 €. Era già censito fra i
+      debiti come «6 px fuori dal grafico» e rimandato al blocco 8: visto su un telefono si è capito
+      che non era un'etichetta che sborda, era una cifra che sparisce
+- [x] I **filtri della flotta** smettono di leggere entrambi «Tutt»: erano 74 px l'uno
+- [x] Il **minimo con il mouse** — 24 px — arriva dove c'era solo `touch:min-h-11`: sopra i 1024 px
+      quella variante non vale, e sette bersagli stavano fra 19 e 23 px
+
+### Che cosa resta aperto, dichiarato
+
+- **La mappa nasce dentro un `display: none`** quando il pianificatore si apre da telefono. In
+  Chromium è misurato che funziona — contesto WebGL creato, canvas che passa a 750×1060 al primo
+  passaggio, sette segnaposti e sei tratti disegnati. **Su WebKit non è verificato**, e va provato su
+  un iPhone vero.
+- **I segnaposti restano a 26 px** contro i 44 della regola: è la seconda eccezione dichiarata di
+  [D19](00-decisioni-tecniche.md), perché a 44 si coprirebbero fra loro. La tappa si sceglie anche
+  dall'elenco, che è il bersaglio grande.
+- **Il pulsante che chiude una notifica è 20 px**: lo disegna Sonner, compare solo mentre una
+  notifica è a schermo, e la notifica si chiude comunque da sola. Misurato, non corretto.
+
+## Definizione di completato
 
 ## Definizione di completato
 

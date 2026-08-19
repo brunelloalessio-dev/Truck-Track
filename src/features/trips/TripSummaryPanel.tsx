@@ -1,8 +1,9 @@
-import { AlertCircle, Gauge, Leaf, Timer } from 'lucide-react'
+import { AlertCircle, ChevronDown } from 'lucide-react'
 import { Badge } from '@/components/ui'
-import { duration, euro, km, kwh, liters, num } from '@/lib/format'
-import { TripVehicleCostRow } from './TripVehicleCostRow'
-import { vehicleLetter } from './vehicleLetter'
+import { cn } from '@/lib/cn'
+import { euro } from '@/lib/format'
+import { useUi } from '@/store/ui'
+import { TripSummaryDetails } from './TripSummaryDetails'
 import type { TripVehicle } from './useTripPlanner'
 import type { CostBreakdown } from '@/entities/pricing'
 
@@ -13,41 +14,63 @@ export interface TripSummaryPanelProps {
   isStale: boolean
 }
 
+/**
+ * Il riepilogo del viaggio: **una riga sempre visibile che si apre**.
+ *
+ * La domanda a cui questa forma risponde è quella che il blocco 6 bis si è posto misurando in
+ * verticale: *che cosa si vede sempre, e che cosa si va a cercare?* Su una finestra alta 720 px,
+ * con tre mezzi, il riepilogo aperto era alto **411 px** e all'elenco delle tappe ne restavano
+ * **86** — cioè l'unica area con cui si lavora ne aveva un settimo.
+ *
+ * **Si vede sempre il totale**, con le pastiglie che lo qualificano: «Stima» quando almeno un
+ * percorso è ripiegato sulla linea d'aria, «Da ricalcolare» quando il percorso salvato non descrive
+ * più le tappe di adesso. È il numero che si guarda di continuo mentre si sposta una tappa.
+ *
+ * **Si va a cercare il dettaglio**: tessere, righe per mezzo, voci di costo. E il costo per mezzo
+ * non sparisce chiudendo: `StopGroupHeader` lo mostra già su ogni gruppo dell'elenco, che è dove si
+ * guarda mentre si decide.
+ *
+ * Lo stato aperto sta in `useUi` e non qui dentro, perché deve **sopravvivere al passaggio da un
+ * viaggio all'altro**: è una preferenza di impaginazione come `sidebarCollapsed`, e chi la vuole
+ * aperta non deve riaprirla a ogni viaggio che apre. Non sta in Dexie perché non è un dato da
+ * esportare — [D28](../../../docs/work-plan/00-decisioni-tecniche.md).
+ */
 export function TripSummaryPanel({ cost, parts, isStale }: TripSummaryPanelProps) {
+  const open = useUi((state) => state.plannerSummaryOpen)
+  const toggle = useUi((state) => state.togglePlannerSummary)
+
   /*
    * **La pastiglia «Stima» guarda tutti i mezzi.** Basta che un solo percorso sia ripiegato sulla
-   * linea d'aria perché il totale qui sotto non sia più un numero misurato: dirlo solo del primo
+   * linea d'aria perché il totale qui accanto non sia più un numero misurato: dirlo solo del primo
    * mezzo lascerebbe credere che gli altri siano reali.
    */
   const estimated = parts.some((part) => part.route?.provider === 'estimate')
-  /*
-   * **Il nome della voce segue le fonti di energia**, e non è cosmesi: su un plug-in il costo
-   * comprende litri **e** kilowattora, e chiamarlo «carburante» mostrando solo i litri lascerebbe
-   * credere che una parte del conto sia sparita. Le quantità si mostrano entrambe solo quando
-   * esistono entrambe: un mezzo a gasolio non deve leggere «0 kWh».
-   */
-  const hasFuel = cost.fuelLiters > 0
-  const hasEnergy = cost.energyKwh > 0
-  const quantity = [hasFuel && liters(cost.fuelLiters), hasEnergy && kwh(cost.energyKwh)]
-    .filter((part): part is string => typeof part === 'string')
-    .join(' + ')
-
-  const rows: { label: string; value: string }[] = [
-    {
-      label: hasEnergy && hasFuel ? 'Carburante ed energia' : hasEnergy ? 'Energia' : 'Carburante',
-      value: quantity ? `${euro(cost.fuelCost)} · ${quantity}` : euro(cost.fuelCost),
-    },
-    { label: 'Usura e manutenzione', value: euro(cost.kmCost) },
-    { label: 'Pedaggi stimati', value: euro(cost.tollCost) },
-    { label: 'Autista', value: euro(cost.driverCost) },
-    { label: 'Costo fisso', value: euro(cost.fixedCost) },
-  ]
 
   return (
-    <div className="border-t border-border p-3.5 bg-surface-2/40">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-[13px] uppercase tracking-wide text-subtle font-medium">
-          Riepilogo del viaggio
+    /*
+     * `max-h-[45%]` è calcolato sulla **colonna**, non sulla finestra, ed è la differenza fra un
+     * elenco che si stringe e uno che sparisce: con un tetto in `vh` il dettaglio aperto lasciava
+     * alle tappe **13 px** su un telefono da 812 e **zero** su uno da 667 — misurati. La percentuale
+     * si risolve perché la colonna ha un'altezza definita, e tiene la stessa proporzione a ogni
+     * altezza di schermo.
+     */
+    <div className="shrink-0 flex flex-col max-h-[45%] border-t border-border bg-surface-2/40">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className={cn(
+          'w-full shrink-0 flex items-center gap-2 px-3.5 py-2.5 touch:min-h-11 text-left',
+          'transition-colors hover:bg-surface-3/40',
+        )}
+      >
+        <ChevronDown
+          size={15}
+          className={cn('shrink-0 text-subtle transition-transform', open && 'rotate-180')}
+          aria-hidden
+        />
+        <span className="text-[13px] uppercase tracking-wide text-subtle font-medium truncate">
+          Riepilogo
         </span>
         {estimated && (
           <Badge tone="warn">
@@ -55,59 +78,12 @@ export function TripSummaryPanel({ cost, parts, isStale }: TripSummaryPanelProps
           </Badge>
         )}
         {isStale && <Badge tone="primary">Da ricalcolare</Badge>}
-      </div>
+        <span className="ms-auto shrink-0 text-[19px] font-semibold tnum text-primary">
+          {euro(cost.total)}
+        </span>
+      </button>
 
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        <div className="rounded-lg bg-surface border border-border p-2">
-          <span className="flex items-center gap-1 text-[12px] text-subtle">
-            <Gauge size={10} /> Distanza
-          </span>
-          <span className="block text-[17px] font-semibold tnum mt-0.5">
-            {km(cost.distanceM, 0)}
-          </span>
-        </div>
-        <div className="rounded-lg bg-surface border border-border p-2">
-          <span className="flex items-center gap-1 text-[12px] text-subtle">
-            <Timer size={10} /> Durata
-          </span>
-          <span className="block text-[17px] font-semibold tnum mt-0.5">
-            {duration(cost.durationS)}
-          </span>
-        </div>
-        <div className="rounded-lg bg-surface border border-border p-2">
-          <span className="flex items-center gap-1 text-[12px] text-subtle">
-            <Leaf size={10} /> CO₂
-          </span>
-          <span className="block text-[17px] font-semibold tnum mt-0.5">
-            {num(cost.co2Kg, 0)} kg
-          </span>
-        </div>
-      </div>
-
-      {/*
-        **Il dettaglio per mezzo compare solo quando i mezzi sono più di uno**, ed è la casella
-        aperta dello Step 08. Con un mezzo solo ripeterebbe il totale riga per riga.
-      */}
-      {parts.length > 1 && (
-        <div className="space-y-1.5 mb-3 pb-3 border-b border-border">
-          {parts.map((part, index) => (
-            <TripVehicleCostRow key={part.vehicle.id} letter={vehicleLetter(index)} part={part} />
-          ))}
-        </div>
-      )}
-
-      <dl className="space-y-1.5">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between text-[14px]">
-            <dt className="text-muted">{row.label}</dt>
-            <dd className="tnum text-fg">{row.value}</dd>
-          </div>
-        ))}
-        <div className="flex items-baseline justify-between pt-2 mt-2 border-t border-border">
-          <dt className="text-[15px] font-medium">Totale</dt>
-          <dd className="text-[19px] font-semibold tnum text-primary">{euro(cost.total)}</dd>
-        </div>
-      </dl>
+      {open && <TripSummaryDetails cost={cost} parts={parts} />}
     </div>
   )
 }

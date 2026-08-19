@@ -16,7 +16,16 @@ import type { MonthlyPoint } from './analytics'
 /** L'ordine conta: è lo stesso dell'impilamento e della legenda, dal grigio più scuro al più chiaro. */
 const SERIES = ['carburante', 'pedaggi', 'autista', 'altro'] as const
 
-/** Asse verticale compatto: "12k €" invece di "12.000 €", che non entrerebbe nello spazio. */
+/**
+ * Asse verticale compatto: "12k €" invece di "12.000 €", che non entrerebbe nello spazio.
+ *
+ * **Compatto non basta, se poi la cifra più significativa viene tagliata.** Il grafico aveva
+ * `margin.left: -14` per recuperare spazio e una `YAxis` larga 48: lo spazio vero per l'etichetta
+ * era quindi 34 px, e «14k €» ne vuole una quarantina. Il risultato non era un'etichetta stretta,
+ * era **un numero sbagliato**: 14.000 € si leggeva «4k €» e 11.000 € «1k €», a ogni larghezza —
+ * si è visto guardando il cruscotto a 375 px, dove il grafico è la cosa più grande a schermo.
+ * Il margine negativo è sparito e l'asse è a 52: l'etichetta più lunga ci sta per intero.
+ */
 function compactEuro(value: number): string {
   if (Math.abs(value) >= 1000) return `${num(value / 1000, 0)}k €`
   return `${num(value)} €`
@@ -31,7 +40,7 @@ export function CostTrendChart({ data }: { data: MonthlyPoint[] }) {
         entries={SERIES.map((key) => ({ label: SERIES_LABELS[key], color: CHART.series[key] }))}
       />
       <ResponsiveContainer width="100%" height={260}>
-        <AreaChart data={data} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
           <defs>
             {SERIES.map((key) => (
               <linearGradient key={key} id={`grad-${key}`} x1="0" y1="0" x2="0" y2="1">
@@ -52,7 +61,7 @@ export function CostTrendChart({ data }: { data: MonthlyPoint[] }) {
             tick={CHART.axis}
             tickLine={false}
             axisLine={false}
-            width={48}
+            width={52}
             tickFormatter={compactEuro}
           />
           <Tooltip

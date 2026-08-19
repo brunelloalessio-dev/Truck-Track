@@ -67,7 +67,12 @@ export function VehicleDetailHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* Le tre azioni vanno a capo fra loro, non solo rispetto al titolo: a 375 px chiedono 350 px
+          dentro una colonna da 333 e, da quando `Button` non si stringe più sotto la propria
+          etichetta, quei 17 px finivano dipinti fuori dalla pagina invece che dentro un pulsante
+          schiacciato. È lo stesso rimedio dell'intestazione del pianificatore: una struttura sola
+          che va a capo. */}
+      <div className="flex flex-wrap items-center gap-2">
         <Button onClick={onDuplicate}>
           <Copy size={15} /> Duplica
         </Button>

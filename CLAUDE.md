@@ -211,19 +211,54 @@ La strada normale è **crescere davvero** (`touch:min-h-11`), non allargare l'ar
 pseudo-elemento: due aree allargate adiacenti si sovrappongono, nella sovrapposizione vince
 l'ultima disegnata, e il bersaglio accanto torna sotto misura senza che nulla lo segnali.
 
-L'unica eccezione ammessa è **il controllo il cui disegno è il suo significato**, e oggi ne esiste
-una sola: l'interruttore di `Switch`. Ingrandirlo non lo rende più grande, lo rende un altro
-interruttore. Lì l'area si allarga con lo pseudo-elemento, e la riga che lo contiene cresce a 44 px
-perché l'etichetta — che è il bersaglio più comodo dei due — sia alta quanto la riga. Chi ne
-aggiunge una seconda la registra qui e nell'ADR, come già si fa con le eccezioni sul colore.
+Le eccezioni ammesse sono **due**, e sono la stessa idea vista da due lati:
 
-I 24 px per lato delle _Regole grafiche_ restano il minimo con il mouse.
+- **Il controllo il cui disegno è il suo significato**: l'interruttore di `Switch`. Ingrandirlo non
+  lo rende più grande, lo rende un altro interruttore. Lì l'area si allarga con lo pseudo-elemento,
+  e la riga che lo contiene cresce a 44 px perché l'etichetta — che è il bersaglio più comodo dei
+  due — sia alta quanto la riga.
+- **Il segnaposto sulla mappa**, che resta a 26 px. A 375 px due segnaposti già si toccano: portarli
+  a 44 li farebbe coprire l'uno con l'altro, che è lo stesso difetto per cui la scorciatoia dello
+  pseudo-elemento è vietata, applicato al disegno invece che all'area. Vale perché **la mappa non è
+  mai l'unico modo di arrivare a una tappa**: nell'elenco la riga è a tutta larghezza. I controlli di
+  zoom invece crescono davvero — [D35](docs/work-plan/00-decisioni-tecniche.md).
+
+Chi ne aggiunge una terza la registra qui e nell'ADR, come già si fa con le eccezioni sul colore.
+
+**Un controllo con un `min-width` esplicito non si stringe da solo: vuole `shrink-0`.** È il rovescio
+di `touch:min-w-11`, e va saputo perché non somiglia a un difetto: quel `min-width` **sostituisce** il
+`min-width: auto` che ogni elemento flessibile ha di suo, cioè proprio la regola che gli impedisce di
+scendere sotto la larghezza del proprio contenuto. Dentro una riga piena il pulsante si stringe fino
+a 44 px e la sua etichetta, che è `whitespace-nowrap`, viene **dipinta sopra i vicini** — 119, 26 e 6
+px misurati in tre punti diversi, con una causa sola. `Button` porta `shrink-0` di suo; chi scrive un
+controllo che non passa da `Button` ci pensi. Dove il gruppo non ci sta, **va a capo**.
+
+**Una regola che deve valere su un elemento disegnato da una libreria** — i controlli di MapLibre —
+si scrive in `src/index.css` dentro `@variant touch { … }`: applica la condizione della variante a
+una regola che utility non è, e la soglia resta dichiarata in un posto solo.
+
+I 24 px per lato delle _Regole grafiche_ restano il minimo con il mouse, e si verificano **sopra i
+1024 px**: sotto quella larghezza `touch:` vale sempre e nasconde il caso — due frecce a 20 px hanno
+attraversato così tutto lo Step 16.
 
 **Un controllo che compare al passaggio del mouse non esiste su un dito.** Se sta dietro a
 `opacity-0` e a `group-hover`, sotto `touch:` deve essere sempre visibile.
 
 **Nessuno sbordo orizzontale a 375, 768 e 1024 px.** Una tabella larga scorre dentro il proprio
 contenitore (`overflow-x-auto`), non trascina con sé la pagina.
+
+**Quando due pannelli non ci stanno insieme, si sceglie quale guardare.** È il caso del
+pianificatore, ed è l'unica schermata che sotto `desktop` cambia forma invece di stringersi: la
+soglia è una somma — 380 px di elenco, 380 di mappa leggibile, 228 di barra laterale — e sotto quella
+cifra la mappa non si restringe, sparisce. Due linguette alternano i pannelli, che restano **montati**
+e si nascondono: smontarli distruggerebbe l'istanza di MapLibre a ogni scambio. Il perché per esteso
+sta in [D35](docs/work-plan/00-decisioni-tecniche.md).
+
+**Un contenitore a cui una libreria aggiunge classi non può ricevere una `className` che varia.**
+React riscrive l'attributo `class` quando la prop cambia, e cancella ciò che la libreria ci aveva
+messo: nascondere la mappa faceva sparire `maplibregl-map` e **il canvas usciva dal proprio riquadro**,
+disegnandosi sopra l'intestazione. Le classi di chi impagina stanno su un elemento esterno, quello
+della libreria porta una stringa che non cambia mai.
 
 ### Movimento
 
@@ -243,6 +278,10 @@ rumore che si paga tutti i giorni.
 - **Un grafico nuovo dichiara la propria durata**: `chartAnimation()` di
   `src/features/reports/chartTheme.ts`. Il valore predefinito di Recharts è 1500 ms, sei volte il
   massimo ammesso qui, e non si vede fino a quando non lo si misura.
+- **Un margine sinistro negativo con una `YAxis` a larghezza fissa taglia la cifra più
+  significativa**, e lo fa in silenzio: `margin.left: -14` con `width={48}` lascia 34 px, e «14k €» ne
+  vuole quaranta — 14.000 € si leggeva «4k €». Si verifica con l'etichetta **più lunga** che quel
+  grafico può produrre, non con quella che c'è oggi.
 - **Su un componente Radix che compare e scompare, l'animazione va agganciata allo stato aperto**
   (`data-[state=open]:animate-in`), mai applicata sempre. Radix aspetta la fine dell'animazione
   prima di smontare l'elemento: un'animazione con `fill-mode: both` che resta attiva anche da

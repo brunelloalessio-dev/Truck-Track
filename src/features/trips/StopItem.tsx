@@ -88,7 +88,12 @@ export function StopItem({
         )}
       </div>
 
-      {/* I controlli compaiono al passaggio del mouse, ma restano nell'ordine di tabulazione:
+      {/* Le due frecce sono a 24 px e non più a 20: con un dito arrivavano comunque a 44 grazie a
+          `touch:`, ma con il mouse restavano sotto il minimo delle _Regole grafiche_. Si vedeva solo
+          misurando oltre i 1024 px, dove `touch:` non vale — cioè proprio dove nessuno aveva
+          guardato, perché la verifica dello Step 16 si fa a 375 e a 768.
+
+          I controlli compaiono al passaggio del mouse, ma restano nell'ordine di tabulazione:
           senza `focus-within` si finirebbe dentro bottoni invisibili. Sotto `touch:` sono sempre
           visibili, perché il passaggio del mouse su un dito non avviene mai — e senza di loro il
           riordino delle tappe da telefono semplicemente non esisterebbe. */}
@@ -100,7 +105,7 @@ export function StopItem({
             onMove(-1)
           }}
           disabled={isFirst}
-          className="h-5 w-5 touch:min-h-11 touch:min-w-11 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
+          className="h-6 w-6 touch:min-h-11 touch:min-w-11 grid place-items-center rounded-lg text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
           aria-label="Sposta su"
         >
           <ArrowUp size={12} />
@@ -112,7 +117,7 @@ export function StopItem({
             onMove(1)
           }}
           disabled={isLast}
-          className="h-5 w-5 touch:min-h-11 touch:min-w-11 grid place-items-center rounded text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
+          className="h-6 w-6 touch:min-h-11 touch:min-w-11 grid place-items-center rounded-lg text-subtle hover:text-fg hover:bg-surface-3 disabled:opacity-30 disabled:pointer-events-none"
           aria-label="Sposta giù"
         >
           <ArrowDown size={12} />

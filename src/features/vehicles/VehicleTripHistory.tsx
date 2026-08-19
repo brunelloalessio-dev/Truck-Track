@@ -38,7 +38,7 @@ export function VehicleTripHistory({ history }: { history: VehicleStats['history
               <td className="px-4 py-2.5">
                 <Link
                   to={`/trips/${row.tripId}`}
-                  className="flex items-center touch:min-h-11 text-fg hover:text-primary transition-colors"
+                  className="flex items-center min-h-6 touch:min-h-11 text-fg hover:text-primary transition-colors"
                 >
                   {row.name}
                 </Link>

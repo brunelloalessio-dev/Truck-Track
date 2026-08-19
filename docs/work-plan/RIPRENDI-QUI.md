@@ -3,8 +3,8 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 6 chiuso** (ripartizione fra i mezzi) · **un ADR
-nuovo, [D34](00-decisioni-tecniche.md)**
+**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 6 bis chiuso** (il pianificatore su schermo
+stretto, e con lui tutto lo Step 16) · **un ADR nuovo, [D35](00-decisioni-tecniche.md)**
 
 ---
 
@@ -13,54 +13,87 @@ nuovo, [D34](00-decisioni-tecniche.md)**
 Demo funzionante e verificata nel browser, su `https://github.com/brunelloalessio-dev/Truck-Track`,
 ramo `main`. Aziende, flotta, cruscotto del mezzo, pianificazione percorsi su mappa con ricerca
 indirizzi, ottimizzazione dell'ordine delle tappe, calcolo costi, report su otto mesi di dati
-dimostrativi, backup JSON. Si usa anche su telefono e su tablet, salvo il pianificatore, che è
-deliberatamente rimasto indietro e ha il suo motivo.
+dimostrativi, backup JSON. **Da oggi si usa su telefono e su tablet senza eccezioni**: il
+pianificatore era l'ultima schermata che non si poteva, ed era rimasto indietro apposta.
 
-**Da oggi un viaggio si ripartisce da solo fra più mezzi.** `assignStopsToVehicles` esisteva dal
-primo giorno del progetto e non aveva **un solo chiamante**: adesso si lancia dal pianificatore, il
-risultato si vede prima di essere accettato, e le tappe che nessun mezzo può portare restano a
-schermo con il motivo scritto invece di sparire. I vincoli sono tre su tre — peso, volume e bancali —
-più la tipologia richiesta dalla tappa; quando i bancali li dichiara solo la tappa, l'assegnazione si
-fa **e si segnala**, che è la decisione del committente in [D24](00-decisioni-tecniche.md).
+**Sotto `desktop` il pianificatore mostra un pannello per volta**, elenco oppure mappa, con due
+linguette. La soglia è una somma e non un gusto: 380 px di elenco, 380 di mappa leggibile e 228 di
+barra laterale fanno 1.008. Sotto quella cifra la mappa non si stringeva, spariva — **0 px a 375** e
+160 a 768 — e `main` sbordava di 413 px.
 
-**Il pianificatore ha smesso di conoscere un mezzo solo.** `Trip.vehicleIds` era un elenco dal primo
-giorno e se ne leggeva il primo elemento: adesso ogni mezzo del viaggio ha le sue tappe, il suo
-itinerario e il suo costo, sulla mappa si distingue per lettera — «A1», «B2» — e nel riepilogo ha la
-propria riga. Quella riga è anche la casella per singolo mezzo che lo Step 08 aspettava da questo
-blocco.
+**Il riepilogo del viaggio è una riga che si apre.** In verticale era il problema vero e cresceva da
+solo, una riga per mezzo: su una finestra alta 720 px con tre mezzi occupava **411 px** e all'elenco
+delle tappe ne restavano **86**. Ora si vede sempre il totale con le pastiglie che lo qualificano, e
+il dettaglio si va a cercare — il costo per mezzo non si perde comunque, perché sta già
+sull'intestazione di ogni gruppo dell'elenco.
 
-**La cosa che va saputa prima di tutto: la funzione obiettivo è il costo intero, non il €/km.** È il
-difetto che solo la misura nel browser ha trovato: con il €/km — che per costruzione lascia fuori
-costo fisso e autista — aprire un mezzo in più sembrava gratis, e sei tappe su tre mezzi costavano
-1.691 € contro i 989 € dell'assegnazione a un mezzo solo. Con il costo intero, e con una passata di
-miglioramento che sposta una tappa da un giro all'altro finché il totale scende, lo stesso viaggio è
-passato da 2.364,80 € a **1.749,16 €**.
+**La cosa che vale oltre questo blocco: `touch:min-w-11` sostituisce il `min-width: auto`.** È la
+regola che impedisce a un elemento flessibile di scendere sotto il proprio contenuto, e il bersaglio
+toccabile di [D19](00-decisioni-tecniche.md) gliela toglieva: dentro una riga piena il pulsante si
+stringeva a 44 px e la sua etichetta veniva **dipinta sopra i vicini**. Era la causa **unica** dei
+tre sbordi censiti — 119 px nel pianificatore, 26 sul promemoria di backup in ogni pagina, 6 su
+«Svuota cache». Adesso `Button` porta `shrink-0`.
+
+**A lavoro finito il committente ha chiesto un giro su tutte le schermate a 375 px**, e ne sono
+uscite altre nove correzioni, tutte di informazione che si perdeva: la targa che spariva sotto
+`tablet:`, il grafico dei costi che mostrava «4k €» al posto di 14.000, due filtri che leggevano
+entrambi «Tutt», le tessere numeriche che a 1024 px dipingevano il numero fuori dalla propria scheda.
+
+Che cosa avevano chiuso i blocchi precedenti sta più in basso, sotto «Storia».
 
 L'avanzamento puntuale è in [README.md](README.md), la sequenza di lavoro pure.
 
-| Comando                | Esito, il 19 agosto 2026                                                                                                                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`        | verde                                                                                                                                                                                                      |
-| `npx vitest run`       | **268 test verdi su 17 file** — erano 233 su 14                                                                                                                                                            |
-| `npm run lint`         | esce con 0 — 16 avvisi, errori nessuno: invariati                                                                                                                                                          |
-| `npm run format:check` | verde                                                                                                                                                                                                      |
-| Verifica nel browser   | ripartizione da 2.364,80 € a 1.749,16 €, con i carichi di ogni piano **ricontrollati a mano** contro le capacità; 100 tappe su 10 mezzi in **8 ms**; sbordo zero della finestra nuova a 375, 768 e 1024 px |
+| Comando                | Esito, il 19 agosto 2026                                                                                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`        | verde                                                                                                                                                                                                                                                 |
+| `npx vitest run`       | **268 test verdi su 17 file**, invariati: il blocco 6 bis non tocca nessuna funzione di dominio                                                                                                                                                       |
+| `npm run lint`         | **16 avvisi e un errore**, e l'errore è **preesistente**: `src/services/assignment.ts:148`, `no-useless-spread`, entrato con il blocco 6 e non toccato qui                                                                                            |
+| `npm run format:check` | verde                                                                                                                                                                                                                                                 |
+| Verifica nel browser   | undici schermate a 375×812, 375×667, 768×1024, 1024×768 e 1280×900: **sbordo zero** su `main`, sul documento e su ogni elemento, e **nessun bersaglio** sotto i 44 px sotto `touch:` né sotto i 24 con il mouse, fuori dalle due eccezioni dichiarate |
 
 ## La prossima cosa da fare
 
-**Blocco 6 bis — [Step 16B](16-tablet-e-mobile.md), il pianificatore su schermo stretto.** Il prompt
-pronto da incollare è in fondo a questo documento.
+**Blocco 6 ter — riordino del piano e strumenti di progetto.** Il prompt pronto da incollare è in
+fondo a questo documento.
 
-È l'ultima schermata che non si può usare da un telefono, ed era rimasta indietro apposta: la sua
-forma la decidevano il blocco 3, con il dettaglio della tappa, e il blocco 6, con l'elenco raggruppato
-per mezzo. Adesso l'hanno decisa.
+Non è lavoro sul prodotto, ed è il motivo per cui viene adesso. Sono **sette blocchi chiusi in due
+giorni** e il piano è cresciuto per aggiunte: contatori corretti tre volte, caselle nate durante il
+lavoro, trentacinque ADR che si rimandano a vicenda, un documento di ripartenza da seicento righe che
+porta la storia di ogni blocco. Nessuno l'ha mai riletto per intero. Il blocco 7 è lavoro ampio e
+merita di partire da un piano riordinato.
 
-**I numeri da cui parte sono misurati, non stimati:** a 375 px la mappa è larga **0 px** e a 768 px si
-riduce a **160**, perché il pannello di sinistra è fisso a 380. E in verticale, su una finestra alta
-720 px, l'elenco delle tappe — l'unica area con cui si lavora — ne ha **113**, mentre il solo
-riepilogo ne occupa 384.
+**La seconda metà è il metodo**, chiesta dal committente: mettere nel repository — versionato, non
+nella memoria dell'agente — ciò che rende ripetibile questo modo di lavorare. Oggi il metodo esiste
+ma è tutto scritto a parole: le misure nel browser si riscrivono a mano ogni volta, `supervisor` e
+`critic` sono descritti in una tabella di soglie, l'hook copre quattro guardrail su sei.
 
-## Che cosa ha chiuso il blocco 6
+## Che cosa ha chiuso il blocco 6 bis
+
+- **Il pianificatore su schermo stretto.** Sotto `desktop` un pannello per volta, con due linguette:
+  i due pannelli restano **montati** e si nasconde quello che non si guarda, perché smontare
+  `MapView` distruggerebbe l'istanza di MapLibre a ogni scambio. Niente schede di Radix: sopra
+  `desktop` i pannelli sono visibili insieme, e `forceMount` marcherebbe come nascosto quello non
+  attivo.
+- **Il riepilogo diventa una riga che si apre**, con lo stato in `useUi` perché deve sopravvivere al
+  passaggio da un viaggio all'altro. Elenco delle tappe da 156 a **357 px** a 375; riepilogo da 411
+  a **50**.
+- **L'intestazione del pianificatore va a capo** invece di stare su una riga sola: tre righe a 375,
+  due a 768, una da circa 1.150 in su. Ogni controllo dichiara la larghezza che vorrebbe e il
+  pavimento sotto cui non scende, e a decidere quante righe servono è la larghezza vera.
+- **I tre sbordi censiti dello Step 16**, con due voci del censimento **corrette dalla misura**:
+  «Linea Adriatica» non dipingeva fuori — la tagliava il proprio `truncate` — e la notifica non
+  taglia niente, quindi quella casella è **rientrata**.
+- **Nove correzioni sul giro di tutte le schermate**, chiesto dal committente a lavoro finito. La
+  targa che smette di sparire, i chilometri di una voce di registro, il nome dell'autista, lo stato
+  «archiviato», i filtri illeggibili di flotta e manutenzioni, le tessere numeriche, il grafico dei
+  costi che mostrava «4k €» al posto di 14.000, e il minimo di 24 px con il mouse dove c'era solo
+  `touch:`.
+- **Due difetti nati nel blocco stesso**, entrambi trovati misurando: una `className` che varia su un
+  contenitore di MapLibre cancella `maplibregl-map` e **il canvas esce dal proprio riquadro**; e le
+  linguette che nascondono la mappa la fanno nascere dentro un `display: none` — in Chromium
+  funziona, su WebKit **non è verificato**.
+
+## Storia: che cosa ha chiuso il blocco 6
 
 **15 caselle su 25** dello [Step 07](07-ottimizzazione-vrp.md) — erano zero — più quella del dettaglio
 per mezzo dello [Step 08](08-costi-carburante.md), lasciata aperta apposta per questo blocco. Le
@@ -208,9 +241,9 @@ Quattro caselle dello [Step 06](06-pianificazione-percorso.md), una dello
    stato corretto il messaggio, non il comportamento — tenere il mezzo è la cosa giusta per una
    consegna che si ripete.
 2. **Un terzo sbordo orizzontale preesistente**, censito nello [Step 16](16-tablet-e-mobile.md): a
-   375 px la notifica di Sonner dipinge 16 px fuori dallo schermo, perché si dà una larghezza propria
-   di 375 px più 16 di margine. Non è del blocco 3 e non è stato toccato: il rimedio è una riga in
-   `AppToaster.tsx` ma tocca **tutte** le notifiche, quindi va deciso come gli altri due.
+   375 px la notifica di Sonner dipinge 16 px fuori dallo schermo. _Il blocco 6 bis l'ha rimisurato e
+   la casella è **rientrata**: il contenitore esce di 16 px ma la pastiglia sta dentro, con lo stesso
+   margine da tutti e due i lati, e non intercetta clic — [D35](00-decisioni-tecniche.md)._
 
 ## La domanda del committente sul percorso che segue le strade
 
@@ -236,7 +269,22 @@ perché quella premessa era sbagliata: vedi [D32](00-decisioni-tecniche.md).
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe, niente
   `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna passa da
   `src/services/cache.ts`, due sole soglie responsive (`tablet:`, `desktop:`) più `touch:`.
-- **Nuovo da oggi, dal blocco 6:**
+- **Nuovo da oggi, dal blocco 6 bis:**
+  1. **Un controllo con un `min-width` esplicito non si stringe da solo: vuole `shrink-0`.**
+     `touch:min-w-11` **sostituisce** il `min-width: auto` che tiene un elemento flessibile largo
+     quanto il proprio contenuto, quindi dentro una riga piena il pulsante si schiaccia a 44 px e la
+     sua etichetta viene dipinta sopra i vicini. `Button` porta ora `shrink-0`; chi scrive un
+     controllo che non passa da `Button` ci pensi, e dove il gruppo non ci sta **si va a capo** —
+     [D35](00-decisioni-tecniche.md).
+  2. **Sotto `desktop` il pianificatore mostra un pannello per volta**, e i due pannelli restano
+     **montati**: si nasconde quello che non si guarda. Smontare `MapView` distruggerebbe l'istanza
+     di MapLibre a ogni scambio.
+  3. **Un contenitore a cui una libreria aggiunge classi non può ricevere una `className` che
+     varia**: React riscrive l'attributo `class` e cancella ciò che la libreria ci aveva messo. È
+     costato il canvas della mappa disegnato sopra l'intestazione, misurato.
+  4. **Una regola che deve valere su un elemento disegnato da una libreria** si scrive in
+     `src/index.css` dentro `@variant touch { … }`, così la soglia resta dichiarata in un posto solo.
+- **Restano vive dal blocco 6:**
   1. **Chi sceglie fra due mezzi guarda il €/km; chi decide se aprire un giro guarda il costo
      intero.** `costPerKm` lascia fuori costo fisso e autista, ed è giusto così — ma sono le due voci
      che si pagano una volta per mezzo impiegato. La ripartizione confronta il costo del giro **con**
@@ -323,34 +371,28 @@ perché quella premessa era sbagliata: vedi [D32](00-decisioni-tecniche.md).
 Il primo della lista precedente è chiuso dal blocco 6: **`assignStopsToVehicles` ha un chiamante**, i
 vincoli sono tre su tre e la funzione obiettivo è in euro interi.
 
-1. **Il pianificatore su schermo stretto**: a 375 px la mappa è larga 0 px, a 768 px si riduce a 160.
-   È lo Step 16B, ed è **la prossima cosa da fare**. Fuori da lì lo sbordo è a zero. In verticale c'è
-   un secondo numero da rimediare, misurato oggi: su 720 px di altezza l'elenco delle tappe ne ha
-   113 e il solo riepilogo 384.
-2. **Chi inserisce la chiave di OpenRouteService non riottiene i percorsi già stimati**, quindi lo
+1. **Chi inserisce la chiave di OpenRouteService non riottiene i percorsi già stimati**, quindi lo
    storico resta in linea d'aria e con lui ogni costo che ci poggia sopra — Step 06.
-3. **La ripartizione non conosce finestre orarie né durata del turno**, e la schermata lo dichiara.
+2. **La ripartizione non conosce finestre orarie né durata del turno**, e la schermata lo dichiara.
    È il motivo per cui una ripartizione può concentrare tutto su un mezzo solo: senza un limite di
    turno, il costo minimo è quasi sempre quello — Step 07, [D34](00-decisioni-tecniche.md).
-4. **L'asse dei costi dipinge 6 px fuori dal proprio grafico**, e la prima etichetta si legge «2k €»
-   invece di «12k €». Misurata il 19 agosto sul cruscotto a 1280 px: il testo dell'etichetta è
-   giusto nel documento — è il margine sinistro del grafico a non bastare quando il numero cresce di
-   una cifra. **Preesistente e fuori dal blocco 6**: è dei report, blocco 8, e vale per ogni grafico
-   che arrivi alle cinque cifre.
-5. **`useVehicleStats` non conta i tempi di servizio**, mentre `vehicleUsage` dei report sì: lo
+3. **`useVehicleStats` non conta i tempi di servizio**, mentre `vehicleUsage` dei report sì: lo
    stesso mezzo mostra 15.618 € nella propria scheda e 16.031 € nella tabella di confronto.
    **Preesistente al blocco 5** e fuori dal suo perimetro — la riga era già così — ma va deciso: o la
    scheda del mezzo somma le soste, o la differenza si dichiara a schermo. È del blocco 7, con la
    scheda del mezzo.
-6. **Il `set-state-in-effect` dei dialoghi**: sette componenti riempiono lo stato del form dentro un
+4. **Il `set-state-in-effect` dei dialoghi**: sette componenti riempiono lo stato del form dentro un
    effetto all'apertura, e il linter lo segnala su tutti. È uno schema solo e coerente, non sette
    difetti diversi; se un giorno si cambia, si cambia in blocco — la strada è rimontare il dialogo
    con `key` invece di riempirlo.
-7. **`src/app/data.ts` interroga Dexie direttamente** in tredici punti: è la violazione H4 censita da
+5. **`src/app/data.ts` interroga Dexie direttamente** in tredici punti: è la violazione H4 censita da
    [D15](00-decisioni-tecniche.md). I due hook aggiunti dal blocco 5 passano dai repository e non ne
    hanno aggiunte, come i dodici del blocco 4.
-8. **Tre sbordi orizzontali preesistenti**, tutti con lo stesso profilo: `CardHeader` per due,
-   `AppToaster` per il terzo. Step 16.
+6. **Un errore di lint, uno solo**: `src/services/assignment.ts:148`, `no-useless-spread`, entrato
+   con il blocco 6. È una riga, e `npm run lint` non torna verde finché c'è.
+7. **La mappa nasce dentro un `display: none`** da quando il pianificatore alterna i pannelli. In
+   Chromium è misurato che funziona; **su WebKit non è verificato**, e va provato su un iPhone vero —
+   [D35](00-decisioni-tecniche.md).
 
 ## Decisioni prese
 
@@ -434,8 +476,10 @@ non domande al committente, e due nascono da una misura che ha smentito la lettu
 - **Step 06:** se il riordino delle tappe a trascinamento serva davvero. La domanda è più tiepida di
   ieri: il riordino a frecce funziona, è accessibile da tastiera, e ora che la tappa ha una scheda
   propria il trascinamento è meno centrale di quanto sembrasse.
-- **Step 16:** i **tre** sbordi preesistenti hanno tutti lo stesso profilo — un rimedio semplice su un
-  componente condiviso. `CardHeader` per due, `AppToaster` per il terzo. Vanno decisi insieme.
+- ~~**Step 16:** i tre sbordi preesistenti.~~ **Chiusa dal blocco 6 bis**, e la risposta è stata più
+  semplice di come la domanda era posta: il profilo comune non era `CardHeader`, era `touch:min-w-11`
+  che toglie il `min-width: auto` a ogni pulsante. Due li ha chiusi `shrink-0` su `Button`, il terzo
+  è rientrato perché non era un difetto — [D35](00-decisioni-tecniche.md).
 
 ## C'è un documento di proposte non ancora valutate
 
@@ -459,120 +503,129 @@ Da incollare così com'è in una sessione nuova.
 
 ---
 
-Progetto Truck Track. Oggi si fa il blocco 6 bis della sequenza, e solo quello: il pianificatore su
-schermo stretto, dallo Step 16B. Lavora fino in fondo senza chiedermi il permesso a ogni passo:
-fermati solo se una decisione cambia davvero il prodotto.
+Progetto Truck Track. Oggi si fa il **blocco 6 ter**, e solo quello: **riordinare il piano di lavoro
+e mettere nel repository gli strumenti che rendono ripetibile il metodo**. Non è lavoro sul prodotto,
+e non si scrive nemmeno una riga di `src/` se non per correggere qualcosa che il riordino dimostra
+essere sbagliato. Lavora fino in fondo senza chiedermi il permesso a ogni passo: fermati solo se una
+decisione cambia davvero il piano.
 
-## Leggi prima
+## Leggi prima, e leggi tutto
 
-`CLAUDE.md` alla radice (guardrail H1-H6 e S1-S6, regole grafiche, soglie di revisione multiagente),
-`docs/work-plan/README.md` per la sequenza, e nell'ordine:
+Questo blocco ha un vincolo che gli altri non avevano: **va letto tutto prima di toccare qualcosa.**
+È esattamente ciò che nei sette blocchi precedenti non è mai successo.
 
-- `docs/work-plan/16-tablet-e-mobile.md` — sono le caselle. 16A è chiuso, 16B no: guarda i segni
-  prima di fidartene, come è stato necessario per gli Step 07 e 08
-- **D18** in `docs/work-plan/00-decisioni-tecniche.md` — le soglie sono **due**, `tablet:` e
-  `desktop:`, più `touch:`, e i nomi predefiniti di Tailwind sono stati **rimossi dal tema**: chi ne
-  scrive uno non ottiene un errore, ottiene una classe che non esiste e non fa niente, in silenzio.
-  È il guardrail H6 ed è bloccante
-- **D19** — `touch:` è puntatore grosso **oppure** larghezza sotto `desktop`, e i bersagli **crescono
-  davvero** invece di allargare l'area con uno pseudo-elemento. L'unica eccezione dichiarata è
-  l'interruttore di `Switch`
-- **D22** — **lo sbordo orizzontale non si misura sul documento.** È la lezione che ti risparmia
-  mezza giornata: `main` scorre per conto proprio, e nascondeva 71 px che sul documento non si
-  vedevano. Si misurano i contenitori che scorrono
-- **D13** — se qualcosa non si muove o non reagisce nel browser automatico, la causa è quasi sempre
-  lì dentro e non nel codice. Sono sei conseguenze, e la sesta serve oggi: il menu a tendina di un
-  `<select>` nativo non si apre, quindi una scelta si verifica impostando il valore e lasciando
-  partire l'evento
-- **D34** — il blocco 6, che è quello che ha dato al pianificatore la forma che adesso va resa
-  stretta: elenco raggruppato per mezzo, lettera del mezzo sui segnaposti, riepilogo con una riga per
-  mezzo
+`CLAUDE.md` alla radice, `docs/regole-codice.md`, e poi **ogni** file di `docs/work-plan/` — sono
+ventidue, README compreso, più i trentacinque ADR di `00-decisioni-tecniche.md` e le seicento righe
+di `RIPRENDI-QUI.md`. Guarda anche `.claude/`: gli agenti `supervisor` e `critic`, l'hook
+`guardrails.mjs`, e che cosa c'è già di configurato.
 
 ## Perché questo blocco viene ora
 
-Il pianificatore è **l'ultima schermata del progetto che non si può usare da un telefono**, e non è
-rimasto indietro per caso: la sua forma la decidevano il blocco 3, con il dettaglio della tappa, e il
-blocco 6, con la ripartizione fra i mezzi. Rifarlo prima avrebbe voluto dire rifarlo due volte, che è
-esattamente il criterio con cui la sequenza è ordinata.
+**Sette blocchi chiusi in due giorni.** Il piano è cresciuto per aggiunte: contatori corretti tre
+volte, caselle nate durante il lavoro e mai riordinate, ADR che si rimandano a vicenda, un documento
+di ripartenza che porta la storia di ogni blocco e non finisce mai. Nessuno l'ha mai riletto per
+intero, e il blocco 7 — anagrafiche e cruscotti — è lavoro ampio: merita di partire da un piano
+pulito, non da uno stratificato.
 
-Adesso la forma c'è, ed è ferma: due pannelli, elenco a sinistra e mappa a destra, con l'elenco
-raggruppato per mezzo quando i mezzi sono più di uno.
+E c'è la seconda metà, che è la ragione vera: **il metodo di questo progetto funziona e non è scritto
+da nessuna parte in forma eseguibile.** Ogni sessione riscrive a mano lo stesso frammento per
+misurare lo sbordo nel browser, ricostruisce lo stesso elenco di controlli prima di chiudere, rilegge
+la stessa tabella di soglie per decidere quando invocare il `critic`. Funziona perché il documento è
+buono, non perché lo strumento esista.
 
-## I numeri da cui parti, misurati e non stimati
+## Che cosa comprende — prima metà: il piano
 
-1. **A 375 px la mappa è larga 0 px.** Il pannello di sinistra è fisso a `w-[380px]`, e su uno
-   schermo da 375 non resta niente per la mappa: non è che si stringe, sparisce. `main` sborda di
-   **413 px** — misurato sul contenitore che scorre e non sul documento, che è D22.
-2. **A 768 px la mappa si riduce a 160 px**, e `main` sborda di **248 px**. Tecnicamente la mappa
-   c'è, praticamente non ci si legge un percorso.
-3. **In verticale c'è un secondo problema, ed è nuovo:** su una finestra alta 720 px l'elenco delle
-   tappe — l'unica area con cui si lavora — è alto **113 px**, mentre il solo riepilogo del viaggio
-   ne occupa **384**. Il riepilogo è cresciuto con il blocco 6, che gli ha aggiunto una riga per
-   mezzo, e il conto ora si vede.
-4. **Fuori dal pianificatore lo sbordo orizzontale è a zero**, a 375, 768 e 1024 px — finestra della
-   ripartizione compresa. Quello che trovi lì dentro l'hai introdotto tu.
+1. **Rileggi ogni casella contro il codice**, come fu fatto il 18 agosto e registrato in
+   [D14](docs/work-plan/00-decisioni-tecniche.md). I contatori dicono «quante caselle sono davvero
+   chiuse»: verifica che sia ancora vero dopo sette blocchi, e correggi i segni che non tornano.
+   **Ogni verdetto che ribalta un segno va controverificato** — è il metodo di D14, ed è quello che
+   ha impedito ai contatori di mentire.
+2. **Riordina la sequenza dei blocchi rimanenti** — 7, 8, 9, 10, 11, 12 — con il criterio che il
+   piano usa da sempre e con nessun altro: **togliere lavoro doppio**. Non «raggruppare per affinità»,
+   non «prima le cose facili». Ogni spostamento risponde alla domanda _che cosa verrebbe fatto due
+   volte se lasciassimo l'ordine di prima?_, e va scritto in D14 con la sua prova.
+3. **Togli il doppio dai documenti.** Ci sono misure citate in tre posti che oggi divergono, storie
+   di blocchi raccontate due volte, ADR che ripetono ciò che sta in `CLAUDE.md`. Decidi **dove vive
+   ciascuna cosa** e lascia un rimando negli altri posti, invece di due copie che si allontanano.
+4. **`RIPRENDI-QUI.md` è cresciuto oltre la sua funzione**: è il punto di ripartenza di una sessione,
+   e porta la storia di sette blocchi. Decidi che cosa serve davvero a chi riparte e dove va il
+   resto — un `docs/work-plan/storia.md`, o dentro i file degli step. La regola da rispettare è
+   quella di `CLAUDE.md`: **niente memoria dell'agente, tutto in file Markdown versionati**.
+5. **Registra in un ADR nuovo** che cosa hai riordinato e perché, con lo stesso taglio degli altri: la
+   scelta e il motivo, non solo la scelta.
 
-## Che cosa comprende
+## Che cosa comprende — seconda metà: gli strumenti, dentro il repository
 
-Il pianificatore che si usa da un telefono: la mappa e l'elenco che smettono di volere lo spazio
-insieme, i controlli che restano raggiungibili, e i **tre sbordi preesistenti** dello Step 16 chiusi.
+**Il vincolo è assoluto e viene dal committente: niente deve vivere nella memoria dell'agente né in
+questo account.** Tutto sta in file dentro il repository, versionati in git, utili a chiunque —
+persona o agente — apra questo progetto domani. È la stessa regola che `CLAUDE.md` già impone alla
+documentazione, applicata agli strumenti.
 
-**I tre sbordi hanno tutti lo stesso profilo, ed è già censito:** `CardHeader` per due, `AppToaster`
-per il terzo. Non sono tre difetti diversi, e conviene guardarli insieme prima di correggerne uno.
+Valuta — e implementa ciò che ha un ritorno vero, non tutto ciò che è possibile:
 
-**Chiediti dove va il riepilogo quando lo schermo è alto 600 px**, e scrivi la risposta invece di
-lasciarla al primo lettore: è la stessa domanda dell'elenco raggruppato: che cosa si vede sempre, e
-che cosa si va a cercare.
+- **Skill di progetto in `.claude/skills/`.** Le candidate escono dal lavoro fatto, non
+  dall'immaginazione: il giro di misura nel browser che ogni blocco riscrive da capo (sbordo secondo
+  D22 su ogni contenitore che scorre, sbordo dipinto su ogni elemento, bersagli sotto misura alle
+  cinque larghezze); la chiusura di un blocco, che è sempre la stessa sequenza — contatori, stato
+  globale, ADR, `RIPRENDI-QUI.md`, prompt del blocco dopo; l'apertura di un blocco, che è sempre lo
+  stesso ordine di letture. **Una skill che duplica ciò che il modello già fa bene è peso morto**:
+  scrivila solo se toglie un lavoro che si è dovuto rifare a mano più di una volta, e dillo nel file.
+- **L'hook `guardrails.mjs` copre H1, H4, H5 e H6.** H2 e H3 sono lasciati al `critic` perché come
+  espressioni regolari darebbero falsi positivi — ma **H3 è un conteggio di righe**, non una regola
+  ambigua. Verifica se sia davvero il caso di lasciarlo fuori, e se lo è, scrivi perché.
+- **Un frammento di misura versionato** invece che riscritto ogni volta. Deve stare dove lo si trova:
+  `scripts/`, oppure dentro la skill che lo usa.
+- **`supervisor` e `critic` funzionano** — in questo blocco il supervisor ha corretto tre cose del
+  piano e il critic ne ha trovate due nel codice. Guarda se le loro istruzioni hanno imparato
+  qualcosa in sette blocchi che vale la pena scriverci dentro.
+
+**Misura anche qui.** «Questo strumento serve» è un'affermazione verificabile: conta quante volte
+negli ultimi sette blocchi si è rifatta a mano la cosa che vuoi automatizzare. Se la risposta è una,
+non serve.
 
 ## Che cosa NON comprende, ed è deliberato
 
-La matrice distanze, il Web Worker e i vincoli morbidi della ripartizione — restano nello Step 07 con
-il loro perché, e il Web Worker ha un numero che lo giustifica: 8 ms per 100 tappe su 10 mezzi. Le
-anagrafiche, la scheda del mezzo e la rubrica (blocco 7). I report di manutenzione, 17B (blocco 8). Il
-consuntivo manuale e il confronto preventivo/consuntivo dello Step 08.
+Nessuna funzionalità nuova. Nessuna schermata. Il blocco 7 — anagrafiche e cruscotti — **non si
+inizia**, e i suoi tre numeri sono già misurati e scritti nel `README.md`: `depotRepo` ha zero
+chiamanti in scrittura, `useVehicleStats` e `vehicleUsage` danno 15.618 € contro 16.031 € per lo
+stesso mezzo, e il costo reale al km ricavato dal registro va **affiancato** a `costPerKmExtra`.
+Niente memoria dell'agente, per nessun motivo.
 
 ## Quattro cose verificate che ti risparmiano un giro
 
-1. **Le soglie sono due e i nomi di Tailwind non esistono più.** `sm:`, `md:`, `lg:`, `xl:` e `2xl:`
-   sono stati tolti dal tema: si scrivono, non danno errore, e non generano niente. L'hook
-   `.claude/hooks/guardrails.mjs` li intercetta mentre scrivi.
-2. **Si scrive prima il telefono.** La classe senza prefisso descrive lo schermo stretto, `tablet:` e
-   `desktop:` allargano. Partire dal largo obbliga a due regole per ogni elemento invece di una.
-3. **Un campo o un pulsante non dichiara la propria altezza:** la prende da `CONTROL_CLASS` o da
-   `Button`. Le righe di elenco stanno a `h-9` e non sono controlli — D30.
-4. **`MapView` si ridisegna da sé quando il contenitore cambia misura**: c'è già un `ResizeObserver`
-   che rimette in bolla il canvas. Se la mappa resta bianca dopo un cambio di impaginazione, il
-   problema è il contenitore che non ha una misura, non la mappa.
+1. **I contatori sono già stati rifatti una volta**, il 18 agosto, e il metodo è in D14: verifica
+   ogni casella contro il codice e controverifica ogni verdetto che ribalta un segno. Non ripartire
+   da zero, riparti da lì.
+2. **`npm run lint` esce con un errore preesistente**: `src/services/assignment.ts:148`,
+   `no-useless-spread`, entrato con il blocco 6. È l'unico, ed è una riga.
+3. **Prettier passa su tutto**, documenti compresi, e le impostazioni non si cambiano senza rileggere
+   D17. Dopo aver toccato un file Markdown, `npx prettier --write` su quel file.
+4. **La numerazione dei blocchi non si rinumera**, e il motivo è scritto nel `README.md`: «6 ter»
+   segue la convenzione di «2 bis» e «6 bis». Rinumerare costerebbe la riscrittura di ogni
+   riferimento «blocco N» sparso in ventidue step e trentacinque ADR, e ogni riferimento non
+   aggiornato diventerebbe un rimando sbagliato in silenzio.
 
 ## Disciplina
 
-Il `supervisor` sul piano prima di scrivere, se tocchi più di 3 file. Il `critic` a fine
-implementazione, che con più di due file toccati è la soglia normale.
+Il `supervisor` sul piano prima di scrivere, se tocchi più di 3 file — e qui li toccherai quasi tutti,
+quindi va invocato. Il `critic` a fine lavoro su ciò che hai scritto in `.claude/` e in `scripts/`.
 
-**Misura, non dedurre.** In questo progetto la misura nel browser ha trovato qualcosa in ognuno degli
-ultimi quattro blocchi, e nel blocco 6 ha ribaltato una funzione obiettivo che a leggerla sembrava
-giusta. Qui il rischio ha una forma sua: una schermata può sembrare a posto in un ridimensionamento e
-sbordare di 70 px dentro un contenitore che scorre, senza che il documento se ne accorga — è D22, ed
-è successo davvero.
+**Misura, non dedurre**, vale anche su un blocco che non tocca il prodotto: «questa casella è chiusa»
+si verifica contro il codice, «questo strumento serve» si verifica contando le volte che è servito.
 
 ## Cosa NON rifare
 
-I blocchi 1, 2, 2 bis, 3, 4, 5 e 6 sono chiusi, e lo Step 14 pure. Prettier è già passato: non
-rilanciarlo e non cambiare le impostazioni senza rileggere D17. Esistono e si usano, non si
-riscrivono: il modulo degli errori (`src/app/errors.ts`), la schermata di primo avvio, i moduli fuori
-da Dexie, le tre catene di migrazione, lo stato delle scadenze, il calcolo dei costi, la ripartizione
-(`src/services/assignment*.ts`) e le conversioni di `src/lib/format.ts`, `src/lib/day.ts` e
-`src/lib/geo.ts`.
+I blocchi 1, 2, 2 bis, 3, 4, 5, 6 e 6 bis sono chiusi, e con loro gli Step 14 e 16 per intero.
+Esistono e si usano, non si riscrivono: il modulo degli errori, la schermata di primo avvio, i moduli
+fuori da Dexie, le tre catene di migrazione, lo stato delle scadenze, il calcolo dei costi, la
+ripartizione e le conversioni di `src/lib/`.
 
 ## Fine sessione
 
-Aggiorna i contatori dello Step 16 e lo stato globale in `README.md`, aggiorna `RIPRENDI-QUI.md` con
-lo stato reale, e sostituisci questo prompt con quello del **blocco 7** — anagrafiche e cruscotti,
-dagli Step 03, 04 e 05 — senza iniziarlo. Ricorda che il prompt del blocco 7 deve dire che
-`depotRepo` ha **zero chiamanti in scrittura** (le sedi nascono solo dal seme), che `useVehicleStats`
-e `vehicleUsage` danno due numeri diversi per lo stesso mezzo — 15.618 € contro 16.031 € — perché uno
-conta i tempi di sosta e l'altro no, e che il costo reale al km ricavato dal registro esiste già da
-D33 e va **affiancato** a `costPerKmExtra`, non sostituito.
+Aggiorna lo stato globale in `README.md` e `RIPRENDI-QUI.md` con lo stato reale, e sostituisci questo
+prompt con quello del **blocco 7** — anagrafiche e cruscotti, dagli Step 03, 04 e 05 — senza
+iniziarlo, salvo che il riordino non dimostri che a venire prima debba essere un altro blocco: in quel
+caso scrivi il prompt di quello, e nell'ADR il motivo dello spostamento.
 
 ---
 

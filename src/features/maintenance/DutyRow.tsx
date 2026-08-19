@@ -30,7 +30,7 @@ export function DutyRow({ schedule, odometers, subjects, otherCompany, onComplet
     <div className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2 hover:bg-surface-2 transition-colors">
       <div className="min-w-0 basis-full tablet:basis-auto tablet:flex-1">
         <span className="block text-[15px] truncate">{label}</span>
-        <div className="flex items-center gap-2 min-w-0 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 text-[13px]">
           {/* **Da lì si agisce, e si arriva all'intestatario**: un avviso che non porta a un gesto
               è solo un avviso in più. */}
           <SubjectLabel info={subject} className="text-muted min-w-0" />

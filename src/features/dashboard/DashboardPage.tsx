@@ -44,7 +44,7 @@ export function DashboardPage() {
             action={
               <Link
                 to="/reports"
-                className="inline-flex items-center touch:min-h-11 text-[14px] text-primary hover:underline"
+                className="inline-flex items-center min-h-6 touch:min-h-11 text-[14px] text-primary hover:underline"
               >
                 Vedi i report
               </Link>
@@ -73,7 +73,7 @@ export function DashboardPage() {
                 to="/maintenance"
                 // `touch:min-w-11` oltre all'altezza: misurato a 375 px, «Vedi tutte» è largo
                 // 43 px — uno sotto il minimo, e un pixel sotto misura è sotto misura.
-                className="inline-flex items-center justify-center touch:min-h-11 touch:min-w-11 text-[14px] text-primary hover:underline"
+                className="inline-flex items-center justify-center min-h-6 min-w-6 touch:min-h-11 touch:min-w-11 text-[14px] text-primary hover:underline"
               >
                 Vedi tutte
               </Link>

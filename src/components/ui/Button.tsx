@@ -38,6 +38,14 @@ export function Button({ className, variant = 'secondary', size = 'md', ...props
         'transition-colors duration-150 select-none',
         // Bersaglio toccabile: il disegno resta quello, cambia solo la misura minima.
         'touch:min-h-11 touch:min-w-11',
+        // `shrink-0` non è una rifinitura, ed è il rovescio della riga qui sopra:
+        // `touch:min-w-11` **sostituisce** il `min-width: auto` che un elemento flessibile ha di
+        // suo, cioè proprio la regola che gli impedisce di scendere sotto la larghezza del
+        // proprio contenuto. Dentro una riga piena il pulsante si stringeva fino a 44 px e la sua
+        // etichetta — che è `whitespace-nowrap` — finiva dipinta sopra i vicini. Misurato: 119 px
+        // sul pulsante dei mezzi del pianificatore, 6 su «Svuota cache», 26 sul promemoria di
+        // backup. Un pulsante che si stringe non guadagna niente: perde solo il proprio bordo.
+        'shrink-0',
         'disabled:opacity-45 disabled:pointer-events-none',
         VARIANTS[variant],
         SIZES[size],

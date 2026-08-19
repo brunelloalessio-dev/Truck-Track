@@ -74,9 +74,16 @@ export function MaintenanceFilters({
         )}
       </div>
 
-      {/* Quattro menu brevi: a schermo stretto vanno a capo da soli invece di stringersi fino a
-          diventare illeggibili. */}
-      <div className="grid grid-cols-2 tablet:grid-cols-4 gap-2">
+      {/* Quattro menu, e **le loro etichette non sono brevi**: il commento di prima diceva che a
+          schermo stretto sarebbero andati a capo da soli, ma questa è una griglia e le griglie non
+          vanno a capo — le colonne restano quelle. Misurato a 768 px: quattro colonne da 117 px con
+          71 px utili per il testo, dove «Tutti gli intestatari» ne chiede 130 e «Tutte le aperte»
+          105. Non si leggeva più a che cosa fosse impostato il filtro.
+
+          La scala giusta è quella dei campi di un form scritta in `CLAUDE.md`: una colonna sotto la
+          soglia, e l'eccezione dei `grid-cols-2` vale solo per etichette brevi — «se l'etichetta non
+          entra su una riga, l'eccezione non vale». Le quattro colonne tornano da `desktop:`. */}
+      <div className="grid grid-cols-1 tablet:grid-cols-2 desktop:grid-cols-4 gap-2">
         <Select
           value={filters.subjectKind}
           onChange={(event) =>

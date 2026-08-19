@@ -50,6 +50,8 @@ interface MapViewProps {
   onMapClick?: (lng: number, lat: number) => void
   className?: string
   fitKey?: string
+  /** Serve a chi la mostra e la nasconde, per puntarci un `aria-controls`. */
+  id?: string
 }
 
 const ITALY_CENTER: LngLat = [12.4, 43.0]
@@ -63,6 +65,7 @@ export function MapView({
   onMapClick,
   className,
   fitKey,
+  id,
 }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -247,6 +250,12 @@ export function MapView({
     ]
     const bounds = boundsOf(points)
     if (!bounds) return
+    // Rimettere in bolla il canvas prima di inquadrare non duplica l'`ResizeObserver` qui sopra: lo
+    // rende **indipendente dall'ordine**. Da quando il pianificatore su schermo stretto alterna i
+    // due pannelli, il contenitore passa da nessuna misura alla sua nel momento stesso in cui
+    // cambia la chiave di inquadratura, e non è garantito quale delle due notifiche arrivi prima.
+    // `resize()` su una mappa già in misura non fa niente.
+    instance.resize()
     instance.fitBounds(bounds as LngLatBoundsLike, {
       padding: { top: 70, bottom: 70, left: 70, right: 70 },
       maxZoom: 13,
@@ -255,5 +264,22 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
 
-  return <div ref={container} className={className} />
+  /*
+   * **Il contenitore della mappa non porta la `className` di chi lo usa, e non è un dettaglio.**
+   *
+   * MapLibre aggiunge di suo la classe `maplibregl-map` a questo elemento — è quella che gli dà
+   * `position: relative` e trattiene il canvas. React riscrive l'attributo `class` ogni volta che
+   * la prop cambia valore: finché era una costante non succedeva mai, ma dal momento in cui il
+   * pianificatore mostra e nasconde la mappa quella stringa cambia, la classe di MapLibre viene
+   * cancellata e **il canvas esce dal proprio riquadro** e si disegna in cima alla pagina, sopra
+   * l'intestazione. Misurato: canvas a 0,0 largo 375 con il contenitore a y=282.
+   *
+   * Con due elementi il problema non si pone più per nessun chiamante: fuori le classi di chi
+   * impagina, dentro una stringa che non cambia mai.
+   */
+  return (
+    <div id={id} className={className}>
+      <div ref={container} className="h-full w-full" />
+    </div>
+  )
 }

@@ -52,7 +52,7 @@ export function MaintenanceScheduleRow({
         <span className="block text-[15px] font-medium truncate">
           {maintenanceTypeLabel(schedule.typeId)}
         </span>
-        <div className="flex items-center gap-2 min-w-0 text-[13px] text-subtle">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 text-[13px] text-subtle">
           {/* L'intestatario è **sempre visibile**, ed è la casella dello Step 17: un elenco che
               mescola mezzi, persone e azienda è illeggibile se ogni riga non dice di chi è. */}
           {subject && <SubjectLabel info={subject} className="text-muted min-w-0" />}

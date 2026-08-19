@@ -145,7 +145,12 @@ function improveBetweenRuns(
     let improved = false
 
     for (const from of runs.values()) {
-      for (const stop of [...from.stops]) {
+      // Si scorre l'elenco direttamente, e la copia difensiva che stava qui non serviva: quando una
+      // tappa se ne va, `from.stops` viene **riassegnato** a un elenco nuovo e non tagliato sul
+      // posto, quindi l'iteratore continua a camminare sull'elenco di partenza. Chi un giorno
+      // sostituisse quella riassegnazione con uno `splice` deve rimettere la copia, o si salterebbe
+      // una tappa a ogni spostamento riuscito.
+      for (const stop of from.stops) {
         if (pinned[stop.id]) continue
         const without = from.stops.filter((item) => item.id !== stop.id)
         const saving = from.cost - costOfStops(from.vehicle, without, ctx)

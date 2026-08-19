@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { EmptyState, useConfirm } from '@/components/ui'
 import { MapView, type MapMarker, type MapRouteLine } from '@/components/MapView'
+import { cn } from '@/lib/cn'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useOrsApiKey, usePlaces, useSettings } from '@/app/data'
 import { apiKeyForRequests } from '@/services/apiKey'
@@ -13,6 +14,7 @@ import { AssignmentDialog } from '@/features/assignment/AssignmentDialog'
 import { StopGroupList } from './StopGroupList'
 import { StopSearchBox } from './StopSearchBox'
 import { TripPlannerHeader } from './TripPlannerHeader'
+import { PANE_IDS, TripPlannerPaneSwitch, type PlannerPane } from './TripPlannerPaneSwitch'
 import { TripPlannerToolbar } from './TripPlannerToolbar'
 import { TripSummaryPanel } from './TripSummaryPanel'
 import { useTripPlanner } from './useTripPlanner'
@@ -30,6 +32,11 @@ export function TripPlannerPage() {
   const places = usePlaces(planner.trip?.companyId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [assigning, setAssigning] = useState(false)
+  /*
+   * Quale pannello si guarda quando ce ne sta uno solo, cioè sotto `desktop`. Sopra quella soglia
+   * questo valore non cambia niente: i due pannelli sono affiancati e le linguette non ci sono.
+   */
+  const [pane, setPane] = useState<PlannerPane>('stops')
   const confirm = useConfirm()
 
   const { trip, stops, depot, vehicles, parts, cost } = planner
@@ -208,8 +215,16 @@ export function TripPlannerPage() {
         onDelete={() => void remove()}
       />
 
+      <TripPlannerPaneSwitch pane={pane} stopCount={stops.length} onChange={setPane} />
+
       <div className="flex-1 flex min-h-0">
-        <div className="w-[380px] shrink-0 border-r border-border bg-surface flex flex-col min-h-0">
+        <div
+          id={PANE_IDS.stops}
+          className={cn(
+            'w-full desktop:w-[380px] shrink-0 desktop:border-r border-border bg-surface flex-col min-h-0',
+            pane === 'stops' ? 'flex' : 'hidden desktop:flex',
+          )}
+        >
           <div className="p-3">
             <StopSearchBox
               apiKey={apiKeyForRequests(apiKey)}
@@ -249,15 +264,21 @@ export function TripPlannerPage() {
           <TripSummaryPanel cost={cost} parts={parts} isStale={planner.isStale} />
         </div>
 
+        {/* La mappa non si smonta passando all'elenco: si nasconde. Ricrearla costerebbe
+            l'istanza di MapLibre e l'inquadratura, e `MapView` ha già un `ResizeObserver` che la
+            rimette in bolla quando il contenitore torna ad avere una misura. */}
         <MapView
-          className="flex-1 min-w-0"
+          id={PANE_IDS.map}
+          className={cn('flex-1 min-w-0', pane === 'map' ? 'block' : 'hidden desktop:block')}
           theme={settings.theme}
           markers={markers}
           routes={routeLines}
           selectedId={selectedId}
           onSelect={setSelectedId}
           onMapClick={(lng, lat) => void addFromMap(lng, lat).catch(reportFailure(ADD_STOP_FAILED))}
-          fitKey={`${trip.id}-${stops.length}-${routeLines.map((line) => line.id).join('-')}`}
+          // Il pannello attivo entra nella chiave: tornando sulla mappa da schermo stretto il
+          // contenitore ha appena cambiato misura, e l'inquadratura va rifatta su quella nuova.
+          fitKey={`${trip.id}-${pane}-${stops.length}-${routeLines.map((line) => line.id).join('-')}`}
         />
       </div>
 

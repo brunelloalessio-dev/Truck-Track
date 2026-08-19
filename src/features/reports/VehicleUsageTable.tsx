@@ -36,7 +36,7 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
               <td className="py-2.5">
                 <Link
                   to={`/fleet/${row.vehicle.id}`}
-                  className="flex items-center gap-2 touch:min-h-11 hover:text-primary transition-colors"
+                  className="flex items-center gap-2 min-h-6 touch:min-h-11 hover:text-primary transition-colors"
                 >
                   <VehicleTypeIcon typeId={row.vehicle.typeId} size={17} className="text-subtle" />
                   <span className="truncate">{row.vehicle.name}</span>

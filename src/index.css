@@ -328,6 +328,24 @@
   }
 }
 
+/*
+ * MapLibre disegna i propri controlli da sé, quindi le sue misure non passano dalle utility: i
+ * pulsanti di zoom stanno a 29 px, e da quando il pianificatore si usa da un telefono quei 29 px
+ * sono un bersaglio da mancare. `@variant touch` applica la stessa condizione della variante —
+ * quella dichiarata una volta sola in cima a questo file — a una regola che utility non è.
+ *
+ * **I segnaposti restano a 26 px, ed è un'eccezione dichiarata** ([D35](../docs/work-plan/00-decisioni-tecniche.md)):
+ * portarli a 44 li farebbe sovrapporre fra loro — a schermo stretto già si toccano — e un segnaposto
+ * che ne copre un altro è peggio di un segnaposto piccolo. La tappa si sceglie anche dall'elenco,
+ * che è il bersaglio grande, e la mappa non è mai l'unico modo per arrivarci.
+ */
+@variant touch {
+  .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* MapLibre: adattamento dei controlli al tema dell'applicazione */
 .maplibregl-ctrl-group {
   background: var(--surface) !important;

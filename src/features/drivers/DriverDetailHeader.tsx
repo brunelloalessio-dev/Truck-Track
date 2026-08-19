@@ -21,7 +21,7 @@ export function DriverDetailHeader({
     <div className="mb-5">
       <Link
         to="/drivers"
-        className="inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-fg transition-colors touch:min-h-11"
+        className="inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-fg transition-colors min-h-6 touch:min-h-11"
       >
         <ArrowLeft size={14} /> Autisti
       </Link>
@@ -33,7 +33,14 @@ export function DriverDetailHeader({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-[24px] font-semibold tracking-tight leading-tight truncate">
+              {/* Niente `truncate` sul nome: è il titolo della pagina, l'unica cosa che dice di chi
+                  è la scheda, e non c'è nessun altro posto dove leggerlo per intero. Misurato a
+                  375 px con un nome da 33 caratteri: il riquadro disponibile è 273 px e il nome ne
+                  chiedeva 352, cioè cinque o sei lettere sparivano. Andando a capo il titolo cresce
+                  di una riga e `main` non sborda — verificato anche con una parola sola da 22
+                  caratteri, che è il caso che il troncamento in teoria copriva. `PageHeader` fa già
+                  così. */}
+              <h1 className="text-[24px] font-semibold tracking-tight leading-tight">
                 {driver.name}
               </h1>
               {driver.archivedAt !== null && (

@@ -1775,6 +1775,178 @@ leggibile è quello sbagliato.
 
 ---
 
+## D35 — Il blocco 6 bis: due pannelli non ci stanno insieme, e un bersaglio toccabile può nascondere un difetto
+
+Le scelte dello [Step 16B](16-tablet-e-mobile.md), cioè del pianificatore su schermo stretto. Come
+per D34, nascono da misure fatte nel browser: qui la misura ha corretto **due voci del censimento**
+e ne ha trovate altre che nessuno aveva scritto.
+
+### Sotto `desktop` si vede un pannello per volta, e la soglia non è `tablet`
+
+**Scelta:** sotto i 1024 px il pianificatore mostra **l'elenco oppure la mappa**, con due linguette;
+da 1024 in su restano affiancati come sempre.
+
+**Perché la soglia è quella e non `tablet`.** È una somma, non un gusto: l'elenco vuole i suoi 380 px,
+una mappa su cui si legga un percorso ne vuole almeno altrettanti, la barra laterale se ne prende 228. Fanno 1.008. Sotto quella cifra qualcosa deve cedere, e ciò che cedeva era la mappa: **larga
+0 px a 375** — non stretta, assente — e **160 px a 768**, cioè presente e inutile. `main` sbordava di
+**413 px** a 375 e di **248** a 768.
+
+**Perché due linguette e non un foglio che sale dal basso.** Il foglio trascinabile compete con la
+panoramica della mappa — lo stesso dito, sullo stesso pixel, con due significati — e va scritto a
+mano perché nessuna libreria è in casa. Le linguette costano venti righe, si verificano, e su un
+telefono dicono la verità: quelle due cose non si guardano insieme.
+
+**Perché non le schede di Radix.** Sopra `desktop` i due pannelli si vedono **insieme**, e
+`Tabs.Content` con `forceMount` continuerebbe a marcare come nascosto quello non attivo: direbbe a
+un lettore di schermo il contrario di quello che c'è. Due pulsanti con `aria-pressed` dicono la cosa
+giusta in tutti e due i casi. **I pannelli non si smontano**, si nascondono: ricreare `MapView`
+costerebbe l'istanza di MapLibre e l'inquadratura a ogni scambio.
+
+### Il riepilogo: si vede sempre il totale, si va a cercare il dettaglio
+
+**Scelta:** il riepilogo del viaggio è una **riga sola** — totale, «Stima», «Da ricalcolare» — che si
+apre su richiesta. Lo stato aperto vive in `useUi`, chiuso di default.
+
+**Perché.** Il problema era verticale e cresceva da solo: ogni mezzo aggiunge una riga al riepilogo.
+Misurato su una finestra alta 720 px con **tre** mezzi: colonna 608 px, di cui **riepilogo 411** ed
+**elenco delle tappe 86**. L'unica area con cui si lavora ne aveva un settimo. La domanda era «che
+cosa si vede sempre e che cosa si va a cercare», e la risposta è che il totale si guarda di continuo
+mentre si sposta una tappa, mentre le cinque voci di costo si leggono quando si decide.
+
+**Che cosa non si perde**, ed è la ragione per cui la scelta non costa niente: il costo **per mezzo**
+è già sull'intestazione di ogni gruppo dell'elenco, dove si guarda mentre si decide. Dietro la riga
+resta il dettaglio che nell'elenco non c'è: chilometri per mezzo e ripartizione per voce.
+
+**Dopo:** a 375 px l'elenco passa da 156 a **357 px**; a 720 px di altezza il riepilogo passa da 411
+a **50**.
+
+### `touch:min-w-11` toglie il `min-width: auto`, ed è la causa unica di tre sbordi
+
+**Il difetto più istruttivo del blocco, e non era nel pianificatore.** [D19](#d19--il-bersaglio-toccabile-si-decide-dal-puntatore-non-solo-dalla-larghezza)
+mette `touch:min-w-11` su ogni `Button` per garantire 44 px. Quel `min-width` esplicito **sostituisce**
+il `min-width: auto` che ogni elemento flessibile ha di suo, cioè proprio la regola che gli impedisce
+di scendere sotto la larghezza del proprio contenuto. Dentro una riga piena il pulsante si stringe
+fino a 44 px e la sua etichetta — `whitespace-nowrap` — viene **dipinta sopra i vicini**.
+
+Misurato: **119 px** sul pulsante dei mezzi del pianificatore, **26** sul promemoria di backup nella
+barra superiore (su **ogni** pagina, e non era censito), **6** su «Svuota cache». Tre righe diverse
+del censimento, una causa sola. Prima di 16A gli stessi pulsanti facevano sbordare il contenitore
+invece di dipingere fuori: il bersaglio toccabile non ha creato il problema, gli ha cambiato forma —
+e la forma nuova non fa scorrere niente, quindi non la vede nessuna delle misure di
+[D22](#d22--lo-sbordo-orizzontale-non-si-misura-sul-documento).
+
+**Rimedio: `shrink-0` su `Button`.** Un pulsante che si stringe non guadagna niente, perde solo il
+proprio bordo. Dove il gruppo di pulsanti non ci sta, va a capo — è la regola di
+[D20](#d20--lelenco-dei-viaggi-ha-una-struttura-sola-non-due-impaginazioni-alternate), e ora la
+seguono l'intestazione del pianificatore e quella della scheda del mezzo.
+
+### Due voci del censimento erano descritte male, e rimisurarle conta
+
+**«Linea Adriatica» non dipingeva fuori dal proprio riquadro.** `truncate` porta `overflow: hidden`,
+quindi taglia con i puntini: è lo sbordo **voluto** che D22 dice di distinguere. Il difetto vero
+c'era, ed era un altro: a 768 px la riga era larga 456 px e i suoi figli ne occupavano esattamente
+456, perché la colonna dei chilometri entrava proprio a `tablet:`. A 375 px al nome restavano una
+quarantina di pixel e si leggeva «Line…». Ora la riga **va a capo** come quella dell'elenco viaggi, e
+i chilometri entrano da `desktop:`.
+
+**La notifica non taglia niente.** Rimisurata a 375: il contenitore di Sonner è largo 375 px a x=16 —
+quindi 16 oltre il bordo — ma **la pastiglia** sta a x=16 larga 343, cioè dentro, con lo stesso
+margine da tutti e due i lati; `position: fixed`, quindi non fa scorrere niente; e `elementFromPoint`
+sui bordi dice che non intercetta clic. Sonner 2 applica già `--mobile-offset-right: 16px`. Era la
+misura di un riquadro vuoto, non un difetto: la casella **rientra**, con il numero scritto.
+
+### Quello che nessuno aveva censito, trovato guardando
+
+- **Il grafico dei costi mostrava un numero sbagliato**, ed era **già censito**: il blocco 6 lo aveva
+  visto a 1280 px come «6 px fuori dal grafico» e rimandato al blocco 8, insieme agli altri report.
+  Guardandolo su un telefono si è capito che non era un'etichetta che sborda, era una cifra in meno,
+  e a quel punto rimandarla non aveva più senso. `margin.left: -14` più una `YAxis` larga 48
+  lasciano all'etichetta 34 px, e «14k €» ne vuole quaranta: 14.000 € si leggeva **«4k €»** e 11.000
+  **«1k €»**, a ogni larghezza. Non è un'etichetta stretta, è una cifra in meno. Margine a 0 e asse a 52. **La trappola da ricordare:** un margine sinistro negativo con una `YAxis` a larghezza fissa
+  taglia in silenzio la cifra più significativa, e si vede solo con l'etichetta più lunga di tutte.
+- **I due filtri della flotta leggevano entrambi «Tutt».** `flex-1` vale `flex-basis: 0`, quindi nel
+  conto che decide dove andare a capo i due menu valevano **zero** e l'interruttore restava sulla
+  loro riga: 74 px l'uno, misurati. Con un pavimento `min-w-[150px]` la riga si spezza dove il
+  commento diceva già che si sarebbe spezzata.
+- **Le due frecce di riordino della tappa erano a 20 px con il mouse**, sotto i 24 delle _Regole
+  grafiche_. Invisibile alla verifica dello Step 16, che si fa a 375 e 768: lì `touch:` le porta a 44.
+
+### I segnaposti restano a 26 px: seconda eccezione dichiarata alla regola dei 44
+
+**Scelta:** i controlli di zoom di MapLibre crescono a 44 px sotto `touch:` — sono impilati in
+verticale, crescono davvero e non si sovrappongono. **I segnaposti no.**
+
+**Perché.** A schermo stretto due segnaposti già si toccano — «⌂», «A1» e «B1» si sovrappongono su
+una mappa dell'Italia a 375 px. Portarli a 44 li farebbe coprire l'uno con l'altro, e un segnaposto
+nascosto è peggio di un segnaposto piccolo: è la stessa ragione per cui D19 vieta di allargare l'area
+con uno pseudo-elemento, applicata al disegno invece che all'area. **La mitigazione è che la mappa
+non è mai l'unico modo di arrivare a una tappa:** l'elenco la porta a tutta larghezza, ed è lì il
+bersaglio grande. È la seconda eccezione dichiarata dopo l'interruttore di `Switch`.
+
+La regola è scritta in `src/index.css` con `@variant touch`, che applica la condizione della variante
+a una regola che utility non è: la soglia resta dichiarata in un posto solo.
+
+### Il giro su tutte le schermate a 375 px, e le sei cose che si leggevano peggio
+
+Chiuso il pianificatore, il committente ha chiesto di **guardare ogni schermata su telefono** e di
+correggere ciò che si legge peggio. La caccia è stata fatta con cinque agenti in parallelo, uno per
+gruppo di schermate, e ogni rilievo è passato da uno scettico prima di essere creduto. Il criterio
+era uno solo — **informazione che si perde**, non spaziature da rifinire — ed è quello che ha tenuto
+corta la lista.
+
+- **La targa spariva sotto `tablet:`**, in ogni riga di manutenzione e nelle incombenze del cruscotto.
+  Era la scelta sbagliata proprio dove costa di più: su un telefono, davanti al mezzo, quello che si
+  confronta è «FT 209 XZ», non «Camion 3 assi». E non era mancanza di spazio — la riga è larga 283 px
+  e con la targa ne usa 280. Ora si vede sempre, e le tre righe che la ospitano **vanno a capo**
+  invece di tagliare il vicino. Vale anche per le persone: `detail` è il numero di patente, quindi il
+  commento del componente dice «il secondo identificativo» e non «la targa».
+- **I chilometri di una voce di registro** erano riservati a `desktop:`. Sono il dato con cui si
+  giudica se un tagliando è recente: una voce che non dice a quale odometro è stata fatta vale la
+  metà. Verificato registrandone una vera, perché il registro dei dati dimostrativi era vuoto — ed è
+  esattamente il caso che sarebbe passato inosservato fino alla prima voce dell'utente.
+- **Il nome dell'autista era in `truncate`** nel titolo della propria scheda: un nome da 33 caratteri
+  ne perdeva cinque, e non c'era nessun altro posto dove leggerlo. Un titolo va a capo.
+- **«archiviato» stava dentro il `truncate` dell'etichetta di un luogo**, in coda: era la prima cosa
+  che il troncamento mangiava. Uno stato non si accorcia; a cedere dev'essere il nome, che ha
+  l'indirizzo sotto come riserva.
+- **I quattro filtri delle manutenzioni erano una griglia a colonne fisse**, e il commento accanto
+  diceva che «a schermo stretto vanno a capo da soli»: le griglie non vanno a capo. A 768 px erano
+  quattro colonne da 117 px con 71 utili, dove «Tutti gli intestatari» ne chiede 130 — non si leggeva
+  più a che cosa fosse impostato il filtro.
+- **Le tessere numeriche a colonne fisse si rompono quando il contenitore è più stretto del numero che
+  contengono.** Cinque tessere di report a 1024 px fanno 140 px l'una e «66.306 km» a 28 px ne chiede
+  150: il numero finiva dipinto fuori dalla propria scheda. Il rimedio è il conteggio automatico con
+  un pavimento — `repeat(auto-fit,minmax(min(160px,100%),1fr))` — che dà 2 colonne a 375, 3 a 768, 4
+  a 1024 e 5 sopra, e **non può** produrre una colonna troppo stretta per il proprio contenuto. È la
+  forma già in uso per le griglie di schede, con un pavimento più basso.
+
+### Un difetto nato dal blocco stesso, e vale come avvertimento
+
+Nascondere la mappa cambia la `className` di `MapView`. React riscrive l'attributo `class` quando la
+prop cambia, e MapLibre aveva aggiunto lì la propria classe `maplibregl-map` — quella che dà
+`position: relative` e trattiene il canvas. Alla prima commutazione la classe spariva e **il canvas
+usciva dal proprio riquadro**, disegnandosi in cima alla pagina sopra l'intestazione: misurato a 0,0
+con il contenitore a y=282. Il rimedio è di due elementi — fuori le classi di chi impagina, dentro
+una stringa che non cambia mai — e la regola generale è che **un contenitore a cui una libreria
+aggiunge classi non può ricevere una `className` che varia**.
+
+Nello stesso posto è entrato un `instance.resize()` prima di `fitBounds`: il contenitore passa da
+nessuna misura alla sua nell'istante in cui cambia la chiave di inquadratura, e non è garantito
+quale delle due notifiche arrivi prima. Su una mappa già in misura non fa niente.
+
+**Il limite dichiarato, sollevato dal `critic` e verificato a metà.** Da telefono il pianificatore
+apre sull'elenco, quindi **la mappa nasce dentro un antenato `display: none`**. In Chromium funziona,
+ed è misurato: alla creazione il canvas ha il proprio contesto WebGL e la misura predefinita di
+800×600, e al primo passaggio sulla mappa diventa 750×1060 — cioè 375×530 al rapporto di questo
+schermo — con sette segnaposti e sei tratti disegnati. **Su WebKit non è verificato**, ed è un motore
+che storicamente ha avuto problemi a creare un contesto WebGL in quello stato: va provato su un
+iPhone vero, che è anche l'unico posto dove il puntatore è davvero grosso. Se un giorno risultasse
+rotto, le strade sono due e non equivalenti — ritardare la creazione al primo passaggio sulla mappa,
+oppure ricreare lo stile alla prima transizione a visibile — e la scelta va fatta da chi ha il
+dispositivo per misurarla.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                 |
@@ -1833,3 +2005,13 @@ leggibile è quello sbagliato.
 | 2026-08-19 | D34, D24     | **Attuato il terzo canale**: una tappa con bancali su un mezzo che non li dichiara si assegna e si segnala, dalla funzione fino alla schermata                                           |
 | 2026-08-19 | D34, D12     | I mezzi sulla mappa si distinguono per **lettera e peso del tratto**, non per colore: la casella dello Step 07 chiedeva una tinta per mezzo                                              |
 | 2026-08-19 | D34          | **Difetto misurato e corretto**: i carichi dei dati dimostrativi non stavano nel mezzo che li portava — 3.660 kg su un furgone da 1.400                                                  |
+| 2026-08-19 | D35          | Blocco 6 bis: sotto `desktop` il pianificatore mostra **un pannello per volta**; la soglia è una somma — 380 + 380 + 228 = 1.008                                                         |
+| 2026-08-19 | D35          | Il riepilogo del viaggio è una riga che si apre: a 720 px di altezza occupava **411 px** e all'elenco delle tappe ne restavano **86**                                                    |
+| 2026-08-19 | D35, D19     | **Difetto misurato e corretto, causa unica di tre sbordi**: `touch:min-w-11` sostituisce il `min-width: auto`, e il pulsante si stringe sotto la propria etichetta — 119, 26 e 6 px      |
+| 2026-08-19 | D35, D22     | **Corrette due voci del censimento**: «Linea Adriatica» è un `truncate` che taglia, e la notifica non esce dallo schermo — casella rientrata con la misura scritta                       |
+| 2026-08-19 | D35          | **Difetto trovato guardando**: il grafico dei costi mostrava «4k €» al posto di 14.000 €, per un margine sinistro negativo con asse a larghezza fissa                                    |
+| 2026-08-19 | D35, D19     | Seconda eccezione dichiarata ai 44 px: i **segnaposti** restano a 26, perché a 44 si coprirebbero fra loro; i controlli di zoom crescono davvero                                         |
+| 2026-08-19 | D35          | **Difetto nato nel blocco**: una `className` che varia su un contenitore di MapLibre cancella `maplibregl-map`, e il canvas esce dal proprio riquadro                                    |
+| 2026-08-19 | D35          | Giro su tutte le schermate a 375 px: **la targa smette di sparire** sotto `tablet:`, e con lei i km di una voce di registro, il nome dell'autista e lo stato «archiviato»                |
+| 2026-08-19 | D35          | Le **tessere numeriche** passano al conteggio automatico con un pavimento: a colonne fisse il numero usciva dalla propria scheda — «66.306 km» in 140 px a 1024                          |
+| 2026-08-19 | D35          | **Limite dichiarato**: la mappa nasce dentro un `display: none` e in Chromium è misurato che funziona; su WebKit va provato su un dispositivo vero                                       |

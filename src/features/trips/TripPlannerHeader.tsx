@@ -27,6 +27,19 @@ const SAVE_FAILED = 'Non è stato possibile salvare la modifica al viaggio.'
  * pixel non si vedono. Ma la barra è alta 56 px e li contiene comunque, quindi la compattazione non
  * comprava niente e costava l'unica cosa che la scala deve dare: una misura sola. Chi dovesse
  * rimetterla, sappia che la sta rimettendo per scelta.
+ *
+ * **La barra va a capo, e non ha due impaginazioni.** Sei controlli su una riga sola volevano 649 px
+ * su uno schermo da 375 — misurati — ed erano il pezzo più grosso dei 413 px con cui il pianificatore
+ * sbordava. La strada presa è quella di [D20](../../../docs/work-plan/00-decisioni-tecniche.md) per
+ * l'elenco dei viaggi: **una struttura sola che va a capo**, non una versione stretta mostrata al
+ * posto di una larga. Ogni controllo dichiara la larghezza che vorrebbe (`basis-*`, quella di prima)
+ * e il pavimento sotto cui non scende (`min-w-[...]`), e a decidere quante righe servono è la
+ * larghezza vera: tre a 375 px, due a 768, una da circa 1150 in su. L'altezza non è più scritta:
+ * la fa il contenuto, altrimenti la seconda riga verrebbe tagliata.
+ *
+ * Il tetto (`max-w-[...]`) esiste per un caso solo, ed è stato trovato misurando: quando un
+ * controllo resta **da solo** sulla propria riga, `grow` glie la fa occupare tutta — a 1024 px il
+ * pulsante dei mezzi era largo 688. Non è la larghezza che vuole, è lo spazio che avanza.
  */
 
 export function TripPlannerHeader({
@@ -41,8 +54,8 @@ export function TripPlannerHeader({
   const shared = trip.vehicleIds.length > 1
 
   return (
-    <div className="h-14 shrink-0 border-b border-border bg-surface flex items-center gap-3 px-3">
-      <Link to="/trips">
+    <div className="shrink-0 border-b border-border bg-surface flex flex-wrap items-center gap-2 p-2 desktop:gap-3 desktop:px-3">
+      <Link to="/trips" className="shrink-0">
         <Button variant="ghost" size="icon-sm" aria-label="Torna ai viaggi">
           <ArrowLeft size={16} />
         </Button>
@@ -55,7 +68,7 @@ export function TripPlannerHeader({
             .update(trip.id, { name: event.target.value })
             .catch(reportFailure(SAVE_FAILED))
         }
-        className="w-64 bg-transparent border-transparent hover:border-border font-medium"
+        className="grow basis-64 min-w-[150px] max-w-[420px] bg-transparent border-transparent hover:border-border font-medium"
         aria-label="Nome del viaggio"
       />
 
@@ -80,7 +93,7 @@ export function TripPlannerHeader({
             .update(trip.id, { date: parsed.toISOString() })
             .catch(reportFailure(SAVE_FAILED))
         }}
-        className="w-40"
+        className="grow basis-40 min-w-[150px] max-w-[220px]"
         aria-label="Data del viaggio"
       />
 
@@ -91,7 +104,7 @@ export function TripPlannerHeader({
             .update(trip.id, { status: event.target.value as TripStatus })
             .catch(reportFailure(SAVE_FAILED))
         }
-        className="w-36"
+        className="grow basis-36 min-w-[120px] max-w-[200px]"
         aria-label="Stato del viaggio"
       >
         {Object.entries(TRIP_STATUS_LABELS).map(([value, label]) => (
@@ -118,7 +131,10 @@ export function TripPlannerHeader({
         cambiano dove si cambiano le tappe che portano.
       */}
       {shared ? (
-        <Button onClick={onOpenAssignment} className="w-56 justify-start">
+        <Button
+          onClick={onOpenAssignment}
+          className="grow basis-56 min-w-[180px] max-w-[280px] justify-start"
+        >
           <Split size={15} />
           {trip.vehicleIds.length} mezzi sul viaggio
         </Button>
@@ -127,7 +143,7 @@ export function TripPlannerHeader({
           <Select
             value={selectedVehicleId ?? ''}
             onChange={(event) => onVehicleChange(event.target.value)}
-            className="w-56"
+            className="grow basis-56 min-w-[180px] max-w-[280px]"
             aria-label="Mezzo assegnato"
           >
             <option value="">Nessun mezzo assegnato</option>
@@ -153,17 +169,22 @@ export function TripPlannerHeader({
         </>
       )}
 
-      <div className="flex-1" />
+      {/* Lo spaziatore elastico è diventato un margine automatico sul gruppo delle azioni: un
+          `flex-1` vuoto, dentro un contenitore che va a capo, si prenderebbe una riga tutta sua.
+          Così invece le due azioni restano a destra della riga su cui si trovano, qualunque essa
+          sia.
 
-      {/* La duplicazione sta qui, accanto all'eliminazione, come nell'intestazione del mezzo: sono
-          le due azioni che riguardano il viaggio intero e non una sua parte. */}
-      <Button size="icon-sm" onClick={onDuplicate} aria-label="Duplica viaggio" title="Duplica">
-        <Copy size={15} />
-      </Button>
+          La duplicazione sta accanto all'eliminazione, come nell'intestazione del mezzo: sono le
+          due azioni che riguardano il viaggio intero e non una sua parte. */}
+      <div className="ms-auto flex shrink-0 items-center gap-2">
+        <Button size="icon-sm" onClick={onDuplicate} aria-label="Duplica viaggio" title="Duplica">
+          <Copy size={15} />
+        </Button>
 
-      <Button variant="danger" size="icon-sm" onClick={onDelete} aria-label="Elimina viaggio">
-        <Trash2 size={15} />
-      </Button>
+        <Button variant="danger" size="icon-sm" onClick={onDelete} aria-label="Elimina viaggio">
+          <Trash2 size={15} />
+        </Button>
+      </div>
     </div>
   )
 }
