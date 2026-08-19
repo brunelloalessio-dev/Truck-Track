@@ -53,6 +53,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D35](#d35--il-blocco-6-bis-due-pannelli-non-ci-stanno-insieme-e-un-bersaglio-toccabile-può-nascondere-un-difetto)  | Il blocco 6 bis: due pannelli non ci stanno insieme, e un bersaglio toccabile può nascondere un difetto   | 6 bis  |
 | [D36](#d36--il-blocco-6-ter-un-piano-che-si-conta-da-solo-e-le-regole-con-una-implementazione-sola)                 | Il blocco 6 ter: un piano che si conta da solo, e le regole con una implementazione sola                  | 6 ter  |
 | [D37](#d37--il-blocco-7-un-selettore-di-posizione-solo-un-logo-che-non-gonfia-il-backup-e-un-ripiego-che-sa-perché) | Il blocco 7: un selettore di posizione solo, un logo che non gonfia il backup, e un ripiego che sa perché | 7      |
+| [D38](#d38--il-blocco-8-la-spesa-senza-mezzo-resta-separata-e-una-cache-per-identità-non-per-contenuto)             | Il blocco 8: la spesa senza mezzo resta separata, e una cache per identità non per contenuto              | 8      |
 
 ---
 
@@ -2490,6 +2491,81 @@ fan-out che avesse indovinato quella firma in anticipo per la Fase 4 l'avrebbe i
 
 ---
 
+## D38 — Il blocco 8: la spesa senza mezzo resta separata, e una cache per identità non per contenuto
+
+Tre scelte del blocco 8, prese prima di scrivere il codice che le presuppone.
+
+### La spesa di manutenzione senza mezzo non si ripartisce
+
+**Scelta:** le voci del registro intestate a una persona o all'azienda (`subjectKind !== 'vehicle'`)
+restano **fuori** dal costo per mezzo e dal €/km di manutenzione. Il report le mostra come un totale
+separato — «spesa non attribuibile a un mezzo» — accanto alla ripartizione per mezzo, mai sommate
+dentro di essa.
+
+**Perché.** Le due alternative erano entrambe scartate dallo stesso principio che regge
+[D33](#d33--il-blocco-5-un-prezzo-ha-una-data-unazienda-ha-i-suoi-costi-e-ibrido-non-è-un-carburante):
+non si inventa un numero che nessun documento sostiene. Ripartire la spesa di una patente o
+dell'albo autotrasporto su un mezzo a caso produrrebbe un €/km più alto per un motivo che quel mezzo
+non ha causato, e la ripartizione «per quota» richiederebbe una regola — a testa? a chilometro? — che
+il committente non ha dato e che diventerebbe un secondo modello da manutenere. Tenerla separata
+costa una riga in più nel report, non un numero inventato.
+
+**La conseguenza dichiarata:** la somma delle colonne «per mezzo» non torna con il totale generale
+delle spese di manutenzione dell'azienda. È voluto, e il report lo scrive accanto al numero — la
+stessa disciplina di `VehicleCostComparison` e `VehicleConsumptionComparison`, che mostrano lo scarto
+invece di correggerlo da soli.
+
+### Il filtro mezzi dei report include il viaggio, non ne spacca il costo
+
+**Scelta:** il filtro «mezzi selezionati» include un viaggio se **almeno uno** dei mezzi scelti vi ha
+partecipato. Il costo del viaggio resta quello intero, anche quando il viaggio ne ha coinvolti altri
+non selezionati.
+
+**Perché.** Spaccare il costo di un viaggio a più mezzi per attribuirne una quota a ciascuno
+richiederebbe una regola di ripartizione — la stessa domanda posta e chiusa da
+[D34](#d34--il-blocco-6-assegnare-costa-quanto-costa-davvero-e-una-ripartizione-non-scade-si-riverifica)
+per l'ottimizzatore, ma qui applicata a un rendiconto già chiuso, dove inventarla varrebbe lo stesso
+prezzo del carburante di oggi su un viaggio di marzo: un numero preciso e falso. Il pannello
+«confronto tra mezzi» resta comunque preciso per mezzo, perché lì il costo **è già** per riga di
+percorso e non serve spaccare niente.
+
+**Il filtro «company» non esiste ancora come selettore**, per lo stesso motivo scritto nello
+[Step 09](../09-report-grafici.md): senza il contrassegno di specie di [D23](#d23--un-titolare-solo-e-le-scadenze-del-mezzo-diventano-scadenze-vere)
+— che nasce nel blocco 9 — non c'è un secondo titolare da poter scegliere. Il report resta sulla sola
+azienda attiva, come ogni altra lettura del progetto.
+
+### La cache dei risultati aggregati è per identità dei riferimenti, non per contenuto
+
+**Scelta:** `src/services/reportCache.ts` memorizza il risultato di `summarizeTrip` per
+`(tripId, riferimento di routes, riferimento di vehicles, riferimento di stops, riferimento di
+pricing)`, dove il riferimento è l'identità dell'array così come arriva da `useLiveQuery` — non un
+hash del suo contenuto.
+
+**Perché non un hash.** `Stop` non porta `updatedAt` — nessuna riga del progetto lo garantisce su
+tutte le tabelle coinvolte — quindi un hash corretto dovrebbe serializzare ogni campo di ogni tappa a
+ogni chiamata: un lavoro dello stesso ordine di grandezza di quello che dovrebbe risparmiare, per un
+volume di dati (poche centinaia di viaggi) dove il calcolo diretto costa già sub-millisecondi.
+L'identità del riferimento è invece **gratis** e **mai stantia**: `useLiveQuery` produce un nuovo
+array solo quando i dati che quella query legge sono davvero cambiati, quindi due render con lo
+stesso riferimento hanno per costruzione lo stesso contenuto.
+
+**Il beneficio vero non è il cambio di filtro, ed è stato corretto dopo la revisione del `critic`.**
+La prima versione di questo paragrafo diceva che il beneficio stava nel cambiare filtro più volte
+nella stessa sessione — falso: `useReportData` filtra `summaries` già calcolati con un `.filter()` a
+valle, che non tocca mai `summarizeTrip` una seconda volta, con o senza cache. Il beneficio reale è
+l'**aggiunta di un viaggio**: `useTripSummaries` ricalcola l'intero elenco quando `trips` cambia
+riferimento, e senza questa cache un nuovo viaggio ricalcolerebbe da zero anche i riepiloghi di tutti
+quelli già visti. La casella `[~]` a metà dello Step 09 restava tale perché mancava un consumatore
+che stressasse il caso — non perché mancasse un secondo filtro.
+
+**Il limite dichiarato:** la cache non è condivisa fra due montaggi diversi del componente — dal
+Cruscotto ai Report, per esempio — perché ogni `useLiveQuery` apre una propria sottoscrizione e
+produce un nuovo riferimento anche a parità di contenuto. Estenderla a quel caso vorrebbe dire
+tornare all'hash di contenuto scartato sopra, per un guadagno che sui volumi di dati di oggi non si
+misurerebbe.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                  |
@@ -2582,3 +2658,5 @@ fan-out che avesse indovinato quella firma in anticipo per la Fase 4 l'avrebbe i
 | 2026-08-19 | D37          | **Sesta trappola nel frammento di misura**: un `<tspan>` di un grafico Recharts non ha uno sbordo vero, e `scripts/measure-screen.js` ora esclude `instanceof SVGElement`                 |
 | 2026-08-19 | D37, D36     | Il fan-out si divide anche senza controverifica di sequenza quando due fasi non condividono un file: Fase 2 e Fase 3 sono partite insieme, senza aspettare                                |
 | 2026-08-19 | D37, D15     | **Chiusa l'ultima eccezione H4**: `src/app/data.ts` passa ora dai repository in tutti i punti, due metodi `listByCompany` aggiunti dove mancavano                                         |
+| 2026-08-19 | D38          | Blocco 8, deciso prima del codice: la spesa di manutenzione senza mezzo resta separata e non si ripartisce; il filtro mezzi include il viaggio invece di spaccarne il costo               |
+| 2026-08-19 | D38          | La cache dei report memorizza per identità del riferimento di `useLiveQuery`, non per hash di contenuto: `Stop` non porta `updatedAt`, e un hash costerebbe quanto il calcolo diretto     |

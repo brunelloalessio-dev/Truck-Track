@@ -1,5 +1,6 @@
 import { computeCost, emptyCost, sumCosts } from '@/services/costs'
 import { sumServiceMinutes } from '@/services/vehicleCosts'
+import { consumptionAnomaly, type ConsumptionAnomaly } from '@/services/consumptionAnomaly'
 import type { CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
 import type { Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 
@@ -79,13 +80,58 @@ export interface MonthlyPoint {
   viaggi: number
 }
 
-export function monthlySeries(summaries: TripSummary[], months = 8): MonthlyPoint[] {
-  const buckets = new Map<string, MonthlyPoint>()
-  const now = new Date()
+export interface MonthRange {
+  /** Primo mese incluso, `YYYY-MM`. */
+  from: string
+  /** Ultimo mese incluso, `YYYY-MM`. */
+  to: string
+}
 
-  for (let i = months - 1; i >= 0; i--) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+/**
+ * Gli ultimi `months` mesi fino a `todayIso` incluso, come intervallo esplicito.
+ *
+ * **Pura**: prende «oggi» da chi chiama invece di leggere `new Date()` al proprio interno, così è
+ * verificabile senza dover fissare l'orologio di sistema. È il valore predefinito di
+ * `useReportData` quando l'utente non ha ancora scelto un intervallo — lo stesso comportamento di
+ * prima di [D38](../../docs/work-plan/00-decisioni-tecniche.md), solo reso esplicito.
+ */
+export function defaultMonthRange(months: number, todayIso: string): MonthRange {
+  const [year, month] = todayIso.slice(0, 7).split('-').map(Number)
+  const to = `${year}-${String(month).padStart(2, '0')}`
+  const start = new Date(year, month - 1 - (months - 1), 1)
+  const from = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}`
+  return { from, to }
+}
+
+/** L'ultimo giorno del mese `YYYY-MM`, come `YYYY-MM-DD`. */
+export function lastDayOfMonth(ym: string): string {
+  const [year, month] = ym.split('-').map(Number)
+  const last = new Date(year, month, 0).getDate()
+  return `${ym}-${String(last).padStart(2, '0')}`
+}
+
+/** Ogni mese `YYYY-MM` da `range.from` a `range.to`, incluso. */
+function monthKeysInRange(range: MonthRange): string[] {
+  const [fromYear, fromMonth] = range.from.split('-').map(Number)
+  const [toYear, toMonth] = range.to.split('-').map(Number)
+  const keys: string[] = []
+  let year = fromYear
+  let month = fromMonth
+  while (year < toYear || (year === toYear && month <= toMonth)) {
+    keys.push(`${year}-${String(month).padStart(2, '0')}`)
+    month += 1
+    if (month > 12) {
+      month = 1
+      year += 1
+    }
+  }
+  return keys
+}
+
+export function monthlySeries(summaries: TripSummary[], range: MonthRange): MonthlyPoint[] {
+  const buckets = new Map<string, MonthlyPoint>()
+
+  for (const key of monthKeysInRange(range)) {
     buckets.set(key, {
       month: key,
       costo: 0,
@@ -129,6 +175,15 @@ export interface VehicleUsage {
   cost: number
   costPerKm: number
   hours: number
+  /** Litri bruciati in totale sui viaggi contati qui: alimenta `consumption`. Zero su un elettrico. */
+  fuelLiters: number
+  /**
+   * Il confronto fra il consumo dichiarato sul mezzo e quello che i viaggi raccontano — la stessa
+   * funzione già usata dalla scheda del mezzo, non una seconda copia. Su un elettrico
+   * `consumptionAnomaly` risponde `actualKmPerL: null` da sé, perché `fuelLiters` resta a zero: non
+   * serve un ramo separato per quel caso.
+   */
+  consumption: ConsumptionAnomaly
 }
 
 export function vehicleUsage(
@@ -141,10 +196,19 @@ export function vehicleUsage(
   // La data serve a valorizzare, e la porta il viaggio: un percorso non ne ha una propria, e
   // `computedAt` direbbe quando è stato calcolato l'itinerario, non quando si è viaggiato.
   const dateByTripId = new Map(summaries.map((s) => [s.trip.id, s.trip.date]))
-  const rows = new Map<string, VehicleUsage>()
+  const rows = new Map<string, Omit<VehicleUsage, 'consumption'> & { consumption: null }>()
 
   for (const vehicle of vehicles) {
-    rows.set(vehicle.id, { vehicle, trips: 0, km: 0, cost: 0, costPerKm: 0, hours: 0 })
+    rows.set(vehicle.id, {
+      vehicle,
+      trips: 0,
+      km: 0,
+      cost: 0,
+      costPerKm: 0,
+      hours: 0,
+      fuelLiters: 0,
+      consumption: null,
+    })
   }
 
   for (const route of routes) {
@@ -166,11 +230,56 @@ export function vehicleUsage(
     row.km += route.distanceM / 1000
     row.cost += cost.total
     row.hours += route.durationS / 3600
+    row.fuelLiters += cost.fuelLiters
   }
 
   return [...rows.values()]
-    .map((row) => ({ ...row, costPerKm: row.km > 0 ? row.cost / row.km : 0 }))
+    .map((row) => ({
+      ...row,
+      costPerKm: row.km > 0 ? row.cost / row.km : 0,
+      consumption: consumptionAnomaly(row.vehicle.consumptionKmPerL, row.fuelLiters, row.km),
+    }))
     .sort((a, b) => b.km - a.km)
+}
+
+export interface VehicleKmSeriesPoint {
+  month: string
+  [vehicleId: string]: number | string
+}
+
+/**
+ * Chilometri mensili per mezzo, per il grafico «andamento mensile dei chilometri per mezzo».
+ *
+ * **Prende `vehicleIds` già decisi da chi chiama**, e non sceglie da sé quali mezzi mostrare: quante
+ * serie stanno nel grafico è una politica di interfaccia (il massimo di quattro delle
+ * _Regole grafiche_, o il sottoinsieme che l'utente ha scelto nel filtro), non un fatto del dominio.
+ */
+export function vehicleMonthlySeries(
+  summaries: TripSummary[],
+  routes: VehicleRoute[],
+  vehicleIds: readonly string[],
+  range: MonthRange,
+): VehicleKmSeriesPoint[] {
+  const dateByTripId = new Map(summaries.map((s) => [s.trip.id, s.trip.date]))
+  const buckets = new Map<string, Record<string, number>>()
+
+  for (const month of monthKeysInRange(range)) {
+    buckets.set(month, Object.fromEntries(vehicleIds.map((id) => [id, 0])))
+  }
+
+  for (const route of routes) {
+    if (!vehicleIds.includes(route.vehicleId)) continue
+    const date = dateByTripId.get(route.tripId)
+    if (date === undefined) continue
+    const bucket = buckets.get(date.slice(0, 7))
+    if (!bucket) continue
+    bucket[route.vehicleId] += route.distanceM / 1000
+  }
+
+  return [...buckets.entries()].map(([month, values]) => ({
+    month,
+    ...Object.fromEntries(vehicleIds.map((id) => [id, round(values[id])])),
+  }))
 }
 
 export interface StopFrequency {

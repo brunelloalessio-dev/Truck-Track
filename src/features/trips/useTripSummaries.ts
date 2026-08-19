@@ -9,6 +9,7 @@ import {
   useVehicles,
 } from '@/app/data'
 import { summarizeTrip, type PricingContext, type TripSummary } from '@/features/reports/analytics'
+import { memoize, refTag } from '@/services/reportCache'
 
 export interface TripSummariesResult {
   summaries: TripSummary[]
@@ -33,10 +34,21 @@ export function useTripSummaries(): TripSummariesResult {
   // render — che su otto mesi di viaggi si vede.
   const pricing = useMemo<PricingContext>(() => ({ rates, fuelPrices }), [rates, fuelPrices])
 
-  const summaries = useMemo(
-    () => trips.map((trip) => summarizeTrip(trip, routes, vehicles, stops, pricing)),
-    [trips, routes, vehicles, stops, pricing],
-  )
+  // Il riepilogo di ogni viaggio passa dalla cache dei report — [D38](../../../docs/work-plan/00-decisioni-tecniche.md):
+  // finché `routes`, `vehicles`, `stops` e `pricing` restano lo stesso riferimento (nessuna
+  // scrittura li ha toccati), un viaggio già riepilogato non si ricalcola. Il beneficio si vede
+  // quando i filtri dei report cambiano la finestra di viaggi mostrata sugli stessi dati sotto.
+  const summaries = useMemo(() => {
+    const routesTag = refTag(routes)
+    const vehiclesTag = refTag(vehicles)
+    const stopsTag = refTag(stops)
+    const pricingTag = refTag(pricing)
+    return trips.map((trip) =>
+      memoize(['tripSummary', trip.id, routesTag, vehiclesTag, stopsTag, pricingTag], () =>
+        summarizeTrip(trip, routes, vehicles, stops, pricing),
+      ),
+    )
+  }, [trips, routes, vehicles, stops, pricing])
 
   return { summaries, companyId, pricing }
 }

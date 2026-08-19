@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { EmptyState } from '@/components/ui'
+import { Badge, EmptyState } from '@/components/ui'
 import { VehicleTypeIcon } from '@/components/VehicleTypeIcon'
 import { euro, num } from '@/lib/format'
 import type { VehicleUsage } from './analytics'
@@ -17,10 +17,10 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
   }
 
   return (
-    /* Cinque colonne di numeri non scendono sotto una certa misura restando leggibili: sotto la
+    /* Sei colonne di numeri non scendono sotto una certa misura restando leggibili: sotto la
        soglia scorre la tabella, non la pagina. */
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[420px] text-[15px]">
+      <table className="w-full min-w-[560px] text-[15px]">
         <thead>
           <tr className="text-left text-[13px] uppercase tracking-wide text-subtle border-b border-border">
             <th className="font-medium py-2">Mezzo</th>
@@ -28,6 +28,7 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
             <th className="font-medium py-2 text-right">Distanza</th>
             <th className="font-medium py-2 text-right">Costo</th>
             <th className="font-medium py-2 text-right">€/km</th>
+            <th className="font-medium py-2 text-right">Consumo reale</th>
           </tr>
         </thead>
         <tbody>
@@ -46,6 +47,16 @@ export function VehicleUsageTable({ rows }: { rows: VehicleUsage[] }) {
               <td className="py-2.5 text-right tnum">{num(row.km, 0)} km</td>
               <td className="py-2.5 text-right tnum">{euro(row.cost, true)}</td>
               <td className="py-2.5 text-right tnum font-medium">{num(row.costPerKm, 2)}</td>
+              <td className="py-2.5 text-right tnum">
+                {row.consumption.actualKmPerL === null ? (
+                  <span className="text-subtle">—</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 justify-end">
+                    {num(row.consumption.actualKmPerL, 1)} km/l
+                    {row.consumption.anomalous && <Badge tone="warn">Scostamento</Badge>}
+                  </span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

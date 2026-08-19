@@ -9,6 +9,7 @@ import {
 } from 'maplibre-gl'
 import { boundsOf, type LngLat } from '@/lib/geo'
 import { MAP_PALETTE } from './mapPalette'
+import { drawHeatmapLayer, drawRouteLayers } from './mapLayers'
 
 const STYLES = {
   dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -59,6 +60,13 @@ interface MapViewProps {
   draggableMarkerId?: string
   /** Al rilascio del trascinamento, con la posizione letta dal marker stesso e non da un evento. */
   onMarkerDragEnd?: (id: string, lng: number, lat: number) => void
+  /**
+   * Punti per la mappa di calore, quando presente — estensione additiva come `draggableMarkerId`
+   * (D37): nessun chiamante esistente cambia comportamento. Pensata per «dove si concentrano le
+   * consegne», non per sostituire i segnaposto: le due cose possono coesistere, ma nei report la
+   * mappa di calore basta da sola.
+   */
+  heatmapPoints?: LngLat[]
 }
 
 const ITALY_CENTER: LngLat = [12.4, 43.0]
@@ -75,6 +83,7 @@ export function MapView({
   id,
   draggableMarkerId,
   onMarkerDragEnd,
+  heatmapPoints,
 }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -85,6 +94,7 @@ export function MapView({
   /** Tema già applicato allo stile della mappa, per non riscaricarlo quando non è cambiato. */
   const appliedTheme = useRef(theme)
   const drawRoutes = useRef<() => void>(() => {})
+  const drawHeatmap = useRef<() => void>(() => {})
 
   // Inizializzazione: una sola volta per l'intero ciclo di vita del componente.
   useEffect(() => {
@@ -112,6 +122,7 @@ export function MapView({
     instance.on('style.load', () => {
       styleReady.current = true
       drawRoutes.current()
+      drawHeatmap.current()
     })
     map.current = instance
     // Solo in sviluppo: dà accesso all'istanza dalla console del browser per diagnosi.
@@ -150,65 +161,21 @@ export function MapView({
   useEffect(() => {
     const instance = map.current
     if (!instance) return
-
-    const palette = MAP_PALETTE[theme]
-
-    const draw = () => {
-      const style = instance.getStyle()
-      for (const layer of style?.layers ?? []) {
-        if (layer.id.startsWith('tt-route-') && instance.getLayer(layer.id)) {
-          instance.removeLayer(layer.id)
-        }
-      }
-      for (const source of Object.keys(style?.sources ?? {})) {
-        if (source.startsWith('tt-route-') && instance.getSource(source)) {
-          instance.removeSource(source)
-        }
-      }
-
-      for (const route of routes) {
-        if (route.coordinates.length < 2) continue
-        const sourceId = `tt-route-${route.id}`
-        instance.addSource(sourceId, {
-          type: 'geojson',
-          data: {
-            type: 'Feature',
-            properties: {},
-            geometry: { type: 'LineString', coordinates: route.coordinates },
-          },
-        })
-        // Il bordo va disegnato per primo: è sotto, ed è ciò che stacca il percorso dalle tile.
-        instance.addLayer({
-          id: `${sourceId}-casing`,
-          type: 'line',
-          source: sourceId,
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: {
-            'line-color': palette.casing,
-            'line-width': route.muted ? 5 : 7.5,
-            'line-opacity': route.muted ? 0.5 : 0.95,
-          },
-        })
-        instance.addLayer({
-          id: `${sourceId}-line`,
-          type: 'line',
-          source: sourceId,
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: {
-            'line-color': palette.line,
-            'line-width': route.muted ? 2.2 : 3.4,
-            'line-opacity': route.muted ? 0.45 : 1,
-            ...(route.dashed ? { 'line-dasharray': [1.6, 1.4] } : {}),
-          },
-        })
-      }
-    }
-
+    const draw = () => drawRouteLayers(instance, routes, MAP_PALETTE[theme])
     // Il riferimento serve a `style.load`: dopo un cambio tema lo stile riparte vuoto e i
     // percorsi vanno ridisegnati con i dati aggiornati, non con quelli catturati prima.
     drawRoutes.current = draw
     if (styleReady.current) draw()
   }, [routes, theme])
+
+  // Mappa di calore: vedi `drawHeatmapLayer` per la scelta della rampa monocromatica.
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+    const draw = () => drawHeatmapLayer(instance, heatmapPoints, MAP_PALETTE[theme].line)
+    drawHeatmap.current = draw
+    if (styleReady.current) draw()
+  }, [heatmapPoints, theme])
 
   // Segnaposti
   useEffect(() => {
@@ -267,6 +234,7 @@ export function MapView({
     const points: LngLat[] = [
       ...markers.map((m) => [m.lng, m.lat] as LngLat),
       ...routes.flatMap((r) => r.coordinates),
+      ...(heatmapPoints ?? []),
     ]
     const bounds = boundsOf(points)
     if (!bounds) return

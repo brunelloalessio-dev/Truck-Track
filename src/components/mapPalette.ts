@@ -34,3 +34,16 @@ export const MAP_PALETTE: Record<'light' | 'dark', MapPalette> = {
     markerBorder: '#0b0b0d',
   },
 }
+
+/**
+ * `#rrggbb` con un'opacità, per i layer MapLibre che non leggono `color-mix()` del foglio di
+ * stile — disegnano su canvas, non su CSS. Usata dalla mappa di calore: un'unica tinta (`line`
+ * della stessa palette) a intensità crescente, non la rampa arcobaleno predefinita del layer
+ * `heatmap`, che violerebbe l'interfaccia monocromatica — [D12](../../docs/work-plan/00-decisioni-tecniche.md).
+ */
+export function withAlpha(hex: string, alpha: number): string {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}

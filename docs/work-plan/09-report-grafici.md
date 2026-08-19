@@ -1,6 +1,8 @@
 # Step 09 — Report e grafici
 
-> Stato: **[~] In corso — 7/18 fatti, 3 a metà, 2 rientrate** · Taglia: **L** · Dipende da: Step 08 (prezzo storicizzato)
+> Stato: **[x] Completato — 16/18, 2 rientrate** · Taglia: **L** · Dipende da: Step 08 (prezzo storicizzato)
+>
+> **Chiuso dal blocco 8, il 19 agosto 2026.**
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 8.
 >
@@ -21,14 +23,14 @@ ottimizzare.
 ### Infrastruttura
 
 - [x] Livello di aggregazione che interroga il database e produce le serie temporali
-- [ ] Filtri globali del cruscotto: intervallo di date, company, mezzi selezionati.
-      **Attenzione al filtro per company, ed è l'unico punto del progetto in cui serve:** oggi ogni
-      lettura dei report parte dall'azienda attiva e una sola, quindi il garage personale dello
-      [Step 15](15-area-personale.md) non può finire dentro una somma aziendale **per costruzione**.
-      Questo filtro è il primo posto in cui più titolari entrerebbero nello stesso totale, e
-      [D23](00-decisioni-tecniche.md) dice che il garage non ci va. Se il contrassegno di specie non
-      esiste ancora, il filtro resta sull'azienda attiva e non diventa multi-titolare
-- [~] Cache dei risultati aggregati, invalidata quando cambiano i viaggi
+- [x] Filtri globali del cruscotto: intervallo di date, company, mezzi selezionati.
+      **Il filtro per company resta sulla sola azienda attiva** — [D38](00-decisioni-tecniche.md):
+      senza il contrassegno di specie di [D23](00-decisioni-tecniche.md), che nasce nel blocco 9,
+      non c'è un secondo titolare da poter scegliere, esattamente come questa casella prevedeva. I
+      mezzi selezionati includono il viaggio intero (D38), non ne spaccano il costo
+- [x] Cache dei risultati aggregati, invalidata quando cambiano i viaggi — `src/services/reportCache.ts`,
+      per identità di riferimento e non per hash di contenuto (D38); il beneficio vero è l'aggiunta
+      di un viaggio, non il cambio di filtro — corretto dopo la revisione del `critic`
 - [x] Configurazione condivisa dei grafici: palette coerente, formattazione, tema chiaro e scuro
 
 ### Cruscotto analitico
@@ -36,18 +38,27 @@ ottimizzare.
 - [x] Riquadri di sintesi del periodo: costo totale, km totali, viaggi, consegne, costo medio per consegna
 - [x] Variazione rispetto al periodo precedente, con indicazione della direzione
 - [x] Andamento mensile dei costi, suddiviso per voce
-- [~] Andamento mensile dei chilometri per mezzo
-- [~] Confronto tra mezzi: costo al km, consumo reale, utilizzo
+- [x] Andamento mensile dei chilometri per mezzo — `VehicleKmTrendChart`, fino a quattro serie: i
+      mezzi selezionati se sono al massimo quattro, altrimenti i quattro con più chilometri
+- [x] Confronto tra mezzi: costo al km, consumo reale, utilizzo — `VehicleUsageTable` guadagna la
+      colonna «Consumo reale», riusando `consumptionAnomaly` già scritta dal blocco 7
 - [x] Classifica delle tappe più visitate, con frequenza e costo associato
 - [x] Distribuzione dei viaggi per giorno della settimana
-- [ ] Mappa di calore geografica delle consegne
+- [x] Mappa di calore geografica delle consegne — `DeliveryHeatmap`, layer `heatmap` nativo di
+      MapLibre esteso in `MapView`/`mapLayers.ts`, rampa monocromatica (D12)
 
 ### Suggerimenti di ottimizzazione
 
-- [ ] Individuazione di tappe visitate più volte nella stessa settimana in viaggi diversi
-- [ ] Segnalazione di mezzi con basso fattore di riempimento
-- [ ] Segnalazione di percorsi ripetuti che potrebbero essere accorpati
-- [ ] Confronto tra consumo dichiarato e consumo effettivo, per individuare anomalie
+- [x] Individuazione di tappe visitate più volte nella stessa settimana in viaggi diversi
+- [x] Segnalazione di mezzi con basso fattore di riempimento — solo quando sia `capacityPallets` sia
+      `demandPallets` sono noti (D24); un mezzo senza il dato si esclude, non entra come zero
+- [x] Segnalazione di percorsi ripetuti che potrebbero essere accorpati
+- [x] Confronto tra consumo dichiarato e consumo effettivo, per individuare anomalie — riusa
+      `consumptionAnomaly` del blocco 7 su tutta la flotta invece di riscriverla. **Limite
+      dichiarato, verificato e non nuovo:** su un mezzo a combustione il "reale" coincide sempre col
+      dichiarato per come `computeCost` calcola i litri (distanza/consumo dichiarato) — lo
+      scostamento può emergere solo su un plug-in hybrid. È la stessa nota dei rilievi del 18
+      agosto qui sotto, non un difetto di questo blocco
 
 ### Esportazione
 
@@ -64,20 +75,23 @@ Con almeno tre mesi di viaggi registrati, il cruscotto mostra andamenti coerenti
 sono reattivi, e almeno un suggerimento di ottimizzazione risulta effettivamente sensato
 alla verifica manuale.
 
-## Rilievi della verifica del 18 agosto 2026
+## Rilievi della verifica del 18 agosto 2026 — chiusi dal blocco 8
 
-**Quattro caselle su cinque della sezione "Suggerimenti" non sono implementabili, non solo non
-implementate.** Mancano i dati a monte: per il confronto fra consumo dichiarato ed effettivo serve
-un'entità di rifornimento che non esiste; per il fattore di riempimento serve un carico per tappa,
-che oggi è sempre zero perché non è modificabile dall'interfaccia (vedi
-[Step 06](06-pianificazione-percorso.md)). Vanno lasciate ferme finché quei dati non esistono.
+**Quattro caselle su cinque della sezione "Suggerimenti" non erano implementabili, non solo non
+implementate.** Vero il 18 agosto: mancavano i dati a monte. Il blocco 6/7 ha aggiunto
+`Stop.demandPallets`/`Vehicle.capacityPallets` (D24) e la scheda del mezzo ha già
+`consumptionAnomaly`; il blocco 8 li riusa invece di aspettare un'entità di rifornimento che
+resta comunque assente — per questo il confronto consumo dichiarato/effettivo ha il limite
+dichiarato scritto sopra, e non è più "non implementabile" ma "implementato con un limite noto".
 
-**Il periodo è fisso a otto mesi** e il sottotitolo lo scrive a mano. La DoD chiede filtri reattivi:
-non è verificabile finché non esiste alcun filtro.
+**Il periodo era fisso a otto mesi.** Risolto: `ReportFilters`/`useReportFilters` scrivono
+l'intervallo nell'indirizzo, `defaultMonthRange` resta il valore predefinito solo quando l'utente
+non ha scelto nulla.
 
-**`useReportData` è usato anche fuori dai report** — la home costruisce i suoi KPI sullo stesso hook,
-e ogni pagina ricalcola tutto per conto proprio a ogni montaggio. Questo rende la casella della cache
-più rilevante di quanto sembri.
+**`useReportData` è usato anche fuori dai report** — vero e rimasto tale: la home costruisce i suoi
+KPI sullo stesso hook. La cache di `reportCache.ts` non copre quel caso (limite dichiarato in D38:
+ogni montaggio apre una propria sottoscrizione `useLiveQuery`, con un riferimento diverso anche a
+parità di contenuto); copre invece l'aggiunta di un viaggio all'interno dello stesso montaggio.
 
 **Campo calcolato e mai mostrato:** `VehicleUsage.hours` viene calcolato e non arriva in tabella; la
 stessa quantità è ricalcolata in `useVehicleStats.ts`, dove invece si vede. C'è duplicazione di

@@ -15,6 +15,55 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocco 8 — Report · 19 agosto 2026
+
+Step 09 (16/18, 2 rientrate) più la sezione 17B dello Step 17 (5/5). Tre parti indipendenti — filtri
+e infrastruttura, suggerimenti di ottimizzazione, report di manutenzione — sviluppate in parallelo
+perché non condividevano un file, composte in `ReportsPage.tsx` a fine lavoro. Le scelte non ovvie
+stanno in [D38](00-decisioni-tecniche.md); qui il senso.
+
+- **I filtri esistono, e su URL.** Intervallo di date e mezzi selezionati, stesso pattern già in uso
+  in `useMaintenanceFilters`. Nessun filtro per azienda: senza il contrassegno di specie di
+  [D23](00-decisioni-tecniche.md), che nasce nel blocco 9, non c'è un secondo titolare da scegliere —
+  esattamente come la casella prevedeva. Un viaggio con più mezzi entra per intero se coinvolge
+  almeno uno di quelli scelti: il filtro non spacca il costo di un viaggio condiviso.
+- **La cache dei risultati aggregati esiste**, `src/services/reportCache.ts`, e memorizza per
+  identità di riferimento — non per hash di contenuto, che su un dato senza `updatedAt` come `Stop`
+  costerebbe quanto il calcolo diretto. Il beneficio reale, corretto dopo la revisione del `critic`,
+  non è il cambio di filtro (che agisce a valle su dati già calcolati) ma l'aggiunta di un viaggio: un
+  nuovo viaggio non ricalcola i riepiloghi di quelli già visti.
+- **Il confronto tra mezzi guadagna il consumo reale**, riusando `consumptionAnomaly` del blocco 7
+  invece di riscriverla — stesso principio per il €/km di manutenzione, che riusa `actualCostPerKm`.
+- **La mappa di calore esiste**, layer `heatmap` nativo di MapLibre esteso in `MapView`/`mapLayers.ts`
+  in modo additivo, come `draggableMarkerId` (D37): nessun chiamante esistente cambia comportamento.
+  Rampa monocromatica, mai l'arcobaleno predefinito della libreria (D12).
+- **Quattro suggerimenti di ottimizzazione, non cinque su cinque non implementabili come il 18
+  agosto.** Il blocco 6/7 aveva già aggiunto `Stop.demandPallets`/`Vehicle.capacityPallets` (D24) e
+  `consumptionAnomaly`: bastava riusarli. Il limite sul confronto consumo dichiarato/effettivo resta
+  — su un mezzo a combustione il "reale" coincide sempre col dichiarato, perché `computeCost` calcola
+  i litri proprio a partire dal consumo dichiarato — e va letto come tale, non come un difetto nuovo.
+- **17B chiuso**: spesa di manutenzione per mezzo/tipo/mese, la spesa senza mezzo (persone e azienda)
+  tenuta separata per decisione presa prima del codice, €/km di manutenzione per mezzo, confronto
+  previsto/speso con gli esclusi contati invece di trattati come zero.
+
+**Un bug reale trovato dal `critic`, non dalla lettura.** In `useReportData.ts` il periodo mostrato
+dai grafici mensili (`range`) e i confini usati per filtrare i viaggi (`summaries`) venivano calcolati
+con due logiche diverse: `range` cadeva sul valore predefinito di otto mesi ogni volta che non
+**entrambi** i campi data erano compilati, mentre il filtro applicava ciascun campo per conto
+proprio. Con un solo campo impostato — il caso più comune — i KPI mostravano un periodo e il grafico
+un altro, sulla stessa schermata. Corretto derivando entrambi dalla stessa fonte: `range` si calcola
+per primo, e i confini del filtro si derivano da lui quando l'utente non ha specificato un giorno
+esatto.
+
+**Due rilievi minori dello stesso giro, corretti prima di consegnare:** la mappa di calore
+riguadrava l'inquadratura solo sul **conteggio** dei punti (`fitKey`), non sulla loro identità — due
+filtri con lo stesso numero di tappe ma in un'altra zona non avrebbero fatto ripartire
+l'inquadratura; e i suggerimenti di ottimizzazione leggevano tutta la storia dell'azienda invece del
+sottoinsieme già filtrato dalle altre schede della stessa pagina. Entrambi corretti, non dichiarati
+eccezione.
+
+---
+
 ## Blocco 7 — Anagrafiche e cruscotti · 19 agosto 2026
 
 Il blocco più grande del piano — 48 caselle su cinque step — chiuso per intero nell'ordine interno

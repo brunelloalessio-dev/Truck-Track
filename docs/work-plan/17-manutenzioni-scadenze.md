@@ -1,9 +1,8 @@
 # Step 17 — Manutenzioni, scadenze e incombenze
 
-> Stato: **[~] A metà — 25/30** · Taglia: **L** · Dipende da: 03 (flotta)
+> Stato: **[x] Completato — 30/30** · Taglia: **L** · Dipende da: 03 (flotta)
 >
-> **17A è chiuso** — il blocco 4, il 19 agosto 2026. Il residuo è tutto 17B, i report della
-> manutenzione, che appartengono al blocco 8.
+> **17A è chiuso** — il blocco 4, il 19 agosto 2026. **17B è chiuso** — il blocco 8, il 19 agosto 2026.
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md), [D21](00-decisioni-tecniche.md)):**
 > **17A** registro, scadenze e incombenze → blocco 4, dopo il dettaglio tappa.
@@ -203,19 +202,26 @@ combinato. È qui che si vede, ed è qui che va detto.
 - [x] Quando non c'è niente in scadenza il riquadro lo dice, invece di sparire: sparendo, sembrerebbe
       rotto
 
-## 17B — I report della manutenzione · blocco 8
+## 17B — I report della manutenzione · blocco 8 · chiuso il 19 agosto 2026
 
-- [ ] Sezione manutenzione nei report: spesa per mezzo, per tipo e per mese
-- [ ] **Che fine fa la spesa che non appartiene a nessun mezzo.** Con le persone e l'azienda dentro la
-      stessa tabella esiste un residuo che al mezzo non si attribuisce, e la scelta cambia i numeri: se
-      lo si ripartisce, il costo al chilometro del singolo mezzo cresce di una quota arbitraria; se lo
-      si tiene separato, i totali non tornano con la somma delle colonne. Va deciso e scritto, non
-      lasciato all'implementazione
-- [ ] Costo di manutenzione al chilometro, per mezzo — il numero che dice quale mezzo sta diventando
-      caro prima che lo dica il commercialista
-- [ ] Confronto fra il previsto delle scadenze e lo speso davvero
-- [ ] Le serie usano i prezzi e le date **registrate**, non quelle di oggi: è lo stesso difetto che il
-      blocco 5 corregge sul carburante, e va evitato qui alla nascita invece che corretto dopo
+- [x] Sezione manutenzione nei report: spesa per mezzo, per tipo e per mese —
+      `src/services/maintenanceReports.ts` + `MaintenanceReportSection.tsx` e i suoi quattro
+      sotto-pannelli
+- [x] **Che fine fa la spesa che non appartiene a nessun mezzo — deciso in
+      [D38](00-decisioni-tecniche.md) prima del codice: resta separata, non si ripartisce.**
+      Ripartirla su un mezzo a caso produrrebbe un €/km più alto per un motivo che quel mezzo non ha
+      causato — lo stesso principio di [D33](00-decisioni-tecniche.md) sul prezzo del carburante.
+      `unattributedMaintenanceSpend` la tiene fuori da ogni totale per mezzo, e il report la mostra
+      come nota separata
+- [x] Costo di manutenzione al chilometro, per mezzo — `maintenanceCostPerKmByVehicle` riusa
+      `actualCostPerKm`, già scritta dal blocco 6/7 per la scheda del mezzo, non la riscrive
+- [x] Confronto fra il previsto delle scadenze e lo speso davvero — `scheduleVsActual`, per tipo di
+      voce. **Limite dichiarato:** `expectedAmount` si legge oggi dallo schedule, che per le
+      ricorrenti si sposta in avanti senza che il valore atteso venga necessariamente aggiornato
+      alla chiusura; un record il cui schedule non ha più un `expectedAmount` finisce in `skipped`,
+      mai contato come zero
+- [x] Le serie usano i prezzi e le date **registrate**, non quelle di oggi — `maintenanceSpendByMonth`
+      raggruppa su `record.date`, mai su `todayIso()`/`new Date()`
 
 ## Decisioni prese, e quella che resta
 
