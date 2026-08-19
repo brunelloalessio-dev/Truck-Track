@@ -119,6 +119,31 @@ considerata nascosta nessuna notifica di ridimensionamento viene consegnata — 
 [D13](00-decisioni-tecniche.md). Il _predicato_ è stato verificato (a 900 px il pulsante che apre
 il pannello ha `offsetParent` nullo); resta non misurata la sola consegna dell'evento.
 
+## Rilievi del 19 agosto 2026, trovati misurando durante il blocco 2 bis
+
+Lo sbordo si misurava sui contenitori che scorrono, come impone [D22](00-decisioni-tecniche.md), e
+quel metodo non vede una terza cosa: **un elemento con `overflow: visible` il cui contenuto è più
+largo del proprio riquadro**. Non fa scorrere niente e non appare in nessuna delle due righe della
+tabella qui sopra — dipinge il testo fuori dal bordo del pulsante, e si vede solo guardando.
+
+Due sono stati trovati e chiusi il 19 agosto, ed erano nati quel giorno: 21 px del pulsante di
+esportazione, che stava nell'intestazione della scheda dove a 375 px non c'è spazio, e 4 px della
+barra superiore, dove il selettore dell'azienda non scendeva sotto la larghezza del nome. Ne restano
+**due preesistenti**, misurati e non ancora chiusi:
+
+- [ ] **«Svuota cache» dipinge 6 px di testo fuori dal proprio pulsante a 375 px**
+      (`ApiCacheCard.tsx`, azione dell'intestazione). Stessa causa dei 21 px chiusi oggi:
+      l'intestazione di `Card` mette titolo e azione su una riga sola che non va a capo, e un
+      `whitespace-nowrap` che non entra non stringe il pulsante. Il rimedio generale è un
+      `flex-wrap` su `CardHeader`, che è un componente condiviso: **va deciso, non improvvisato**,
+      perché tocca ogni scheda dell'applicazione
+- [ ] **«Linea Adriatica» dipinge 6 px fuori dal proprio riquadro a 768 px**, nell'elenco dei
+      prossimi viaggi del cruscotto
+
+Nessuno dei due fa scorrere la pagina, e per questo hanno attraversato il blocco 2 senza essere
+visti: la misura giusta non è il documento, non è `main`, è `scrollWidth > clientWidth` **su ogni
+elemento**.
+
 ## 16B — Il pianificatore · blocco 6 bis, dopo i blocchi 3 e 6
 
 - [ ] Pianificatore ripensato per schermo stretto: o le tappe e la mappa si alternano con una

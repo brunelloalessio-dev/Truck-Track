@@ -36,26 +36,48 @@ riformattare il computer significa perdere tutto.
 qui sopra contiene solo le perdite che l'utente provoca. Ne mancavano due, peggiori perché non
 richiedono che nessuno faccia niente.
 
-1. **Il browser può sfrattare l'archivio da solo.** `navigator.storage.persist()` non compare da
-   nessuna parte in `src/`, quindi l'origine è dichiarata «best effort» ed è candidata allo sfratto
-   sotto pressione di spazio o per inattività.
-2. **E l'applicazione copre la perdita invece di segnalarla.** `ensureSeeded()` semina i dati
-   dimostrativi quando `companies.count()` vale zero: un archivio sfrattato e un primo avvio sono
-   **indistinguibili**. Chi riapre dopo due settimane trova due aziende inventate al posto delle
-   proprie, e nessun avviso. È la parte peggiore del rischio, perché toglie l'allarme senza togliere
-   il danno.
+1. **Il browser può sfrattare l'archivio da solo.** L'origine è candidata allo sfratto sotto
+   pressione di spazio o per inattività, e la richiesta di conservazione non è una garanzia.
+2. **E l'applicazione copriva la perdita invece di segnalarla.** `ensureSeeded()` seminava i dati
+   dimostrativi quando `companies.count()` valeva zero: un archivio sfrattato e un primo avvio erano
+   **indistinguibili**. Chi riapriva dopo due settimane trovava due aziende inventate al posto delle
+   proprie, e nessun avviso. Era la parte peggiore del rischio, perché toglieva l'allarme senza
+   togliere il danno.
 
-**Mitigazione, ora una casella e non una buona intenzione.** Il «promemoria periodico di backup»
-citato qui dal primo giorno non è mai esistito in nessuno step. Ora è il **blocco 2 bis** dello
-[Step 02](02-modello-dati.md): richiesta di conservazione dell'archivio, primo avvio come scelta
-esplicita, data dell'ultimo backup con avviso, spazio occupato, e un avvio che fallisce senza pagina
-bianca.
+**Mitigazione: fatta il 19 agosto 2026, blocco 2 bis dello [Step 02](02-modello-dati.md).** Il
+«promemoria periodico di backup» citato qui dal primo giorno non era mai esistito in nessuno step.
+Ora esistono cinque cose, tutte verificate a schermo:
 
-**Che cosa la mitigazione non copre**, e va detto perché non si creda il rischio chiuso: disco rotto,
-computer rubato, o l'utente che svuota i dati del sito deliberatamente. Per quelli serve una copia
-altrove. Non si chiude allo Step 11 come diceva questa riga — il backup su cartella lì previsto vale
-per chi installa, e [D27](00-decisioni-tecniche.md) registra che il browser resta un canale che il
-committente vuole tenere.
+- la conservazione dell'archivio si chiede a `navigator.storage.persist()`, dentro un gesto
+  dell'utente, e **l'esito si legge nelle impostazioni** in tutti e tre i casi possibili;
+- il primo avvio è una **scelta esplicita**, e la sua traccia vive dentro l'archivio: uno sfratto la
+  porta via con i dati, quindi la schermata ricompare ed è quello che rende la perdita visibile —
+  con l'avviso di importare il backup invece di ricominciare;
+- la **data dell'ultimo backup** con avviso oltre i 14 giorni, in una riga delle impostazioni e in
+  una pastiglia nella barra superiore;
+- lo **spazio occupato e concesso**, dichiarato come ordine di grandezza;
+- un avvio che fallisce **non lascia più la pagina bianca**, eventi Dexie `blocked` e
+  `versionchange` compresi, e le scritture che fallivano in silenzio hanno un messaggio.
+
+**Che cosa la mitigazione non copre**, e va detto perché non si creda il rischio chiuso:
+
+- **Lo sfratto resta possibile.** `persist()` è una richiesta: **misurato il 19 agosto, Chromium ha
+  risposto no**, in silenzio, con 341 kB occupati su 4,9 GB concessi. La difesa che funziona su
+  tutte le piattaforme resta il backup esplicito — ed è il motivo per cui la sua data è diventata
+  una cosa che si vede.
+- **Disco rotto, computer rubato, dati del sito svuotati a mano.** Per quelli serve una copia
+  altrove, e la domanda che la sblocca è in [D27](00-decisioni-tecniche.md). Non si chiude allo
+  Step 11 come diceva questa riga: il backup su cartella lì previsto vale per chi installa, e il
+  browser resta un canale che il committente vuole tenere.
+- **Su iPhone e iPad la finestra è di sette giorni** d'uso di Safari senza interazione col sito:
+  l'installazione alla schermata Home è la condizione per tenere i dati, e va fatta **prima** di
+  inserirne di veri, perché la Home app ha un archivio separato. È in [D27](00-decisioni-tecniche.md);
+  la casella che la renderebbe possibile — manifest e icone — è ancora aperta nello
+  [Step 01](01-fondamenta.md).
+
+**Priorità: resta alta.** Non perché la mitigazione non abbia funzionato, ma perché ciò che resta
+scoperto — nessuna copia fuori da questo browser — è esattamente la parte che il blocco 2 bis
+non poteva chiudere da sola.
 
 ---
 

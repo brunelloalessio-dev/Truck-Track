@@ -1,8 +1,8 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 6/25 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 12/25 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1, 3 e 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026; residuo distribuito nei blocchi 3, 4 e 7.
 
 ## Obiettivo
 
@@ -49,40 +49,50 @@ permetterà di passare da IndexedDB a un server senza toccare l'interfaccia.
 
 ### Tenuta dei dati · blocco 2 bis
 
+> **Chiusa il 19 agosto 2026.** Sei caselle su sei. Il motivo per esteso, e perché **non** serviva
+> anticipare Electron, sta in [D27](00-decisioni-tecniche.md); le scelte prese qui, con i loro
+> limiti dichiarati, in [D28](00-decisioni-tecniche.md).
+
 Questa sezione è il **blocco 2 bis**, e viene prima del dettaglio tappa. Non porta funzionalità: porta
 la fiducia necessaria per mettere dati veri nell'applicazione, e senza quella i blocchi successivi si
 collaudano per sempre sui dati del seed. È lo stesso argomento del blocco 2, applicato all'archivio
-invece che all'impaginazione. Il motivo per esteso, e perché **non** serve anticipare Electron, sta in
-[D27](00-decisioni-tecniche.md).
+invece che all'impaginazione.
 
 Il rischio a monte è [R03](rischi-e-note.md), a priorità alta, la cui mitigazione dichiarata — un
-«promemoria periodico di backup» — non è mai esistita come casella.
+«promemoria periodico di backup» — non è mai esistita come casella. Ora esiste, ed è una riga nelle
+impostazioni più una pastiglia nella barra superiore.
 
-- [ ] **Chiedere al browser di conservare l'archivio** con `navigator.storage.persist()`, e mostrarne
-      l'esito reale con `persisted()`. Oggi non compare da nessuna parte in `src/`, quindi l'archivio
-      è dichiarato «best effort» e il browser può sfrattarlo da solo, senza che l'utente sbagli nulla
-- [ ] **Il seed non deve più mascherare una perdita.** `ensureSeeded()` semina i dati dimostrativi
-      quando `companies.count()` vale zero: un archivio sfrattato e un primo avvio sono quindi
-      **indistinguibili**, e chi riapre dopo due settimane trova due aziende inventate al posto delle
-      proprie. Il primo avvio diventa una scelta esplicita — parti vuoto, carica i dati dimostrativi,
-      importa un backup — che è anche l'unica forma a prova di sfratto: qualunque sentinella scritta
-      altrove verrebbe sfrattata insieme all'archivio
-- [ ] **Data dell'ultimo backup riuscito**, con avviso non modale quando invecchia oltre una soglia.
-      L'avviso usa `--warn`, che è uno stato, quindi rispetta S4
-- [ ] **Spazio occupato e spazio disponibile** con `navigator.storage.estimate()`, accanto agli altri
-      numeri di infrastruttura già presenti nelle impostazioni
-- [ ] **Un avvio che fallisce non lascia la pagina bianca.** `bootstrap()` attende tre operazioni sul
-      database prima di montare React e non ha `try/catch`: se l'apertura fallisce o resta bloccata —
-      navigazione privata, quota esaurita, una seconda scheda che tiene aperta la versione precedente
-      durante un aggiornamento di schema — non viene renderizzato nulla. L'`errorElement` dello
-      [Step 01](01-fondamenta.md) **non** copre questo caso, perché il router non arriva a montarsi.
-      Vanno gestiti anche gli eventi Dexie `blocked` e `versionchange`
-- [ ] **La chiave del servizio di routing esce da `Settings`, e quindi dal backup.** `settings` è in
-      `BACKUP_TABLES`, quindi il file JSON che l'utente scarica e passa a un collega contiene
-      `orsApiKey` in chiaro. Va in un modulo dedicato, fuori dalle tabelle Dexie, così è escluso dal
-      backup **per costruzione** e non per una lista da ricordare. In esportazione e importazione si
-      avvisa che la chiave non è nel file e va reinserita: è la scelta giusta e va detta, non lasciata
-      scoprire
+- [x] **Chiedere al browser di conservare l'archivio** con `navigator.storage.persist()`, e mostrarne
+      l'esito reale con `persisted()`. La richiesta parte da dentro un gesto dell'utente — su Firefox
+      apre un pannello — e non viene attesa, perché quel pannello si risolve solo quando l'utente
+      risponde. L'esito sta nella scheda «Archivio locale» delle impostazioni, in tutti e tre i casi
+      possibili. **Misurato:** Chromium ha risposto **no** al primo tentativo, in silenzio, con
+      341 kB occupati su 4,9 GB concessi — `false` è davvero il caso normale da progettare
+- [x] **Il seed non maschera più una perdita.** `ensureSeeded()` è stata rimossa: il primo avvio è una
+      schermata con tre strade — parti da zero, importa un backup, carica i dati dimostrativi — e il
+      titolo dice il fatto, «l'archivio di questo browser è vuoto», non «benvenuto». «Vuoto» vuol dire
+      nessuna azienda **e** nessuna riga `settings`: la traccia della scelta sta dentro l'archivio,
+      perché una sentinella scritta fuori sopravviverebbe allo sfratto e lo nasconderebbe
+- [x] **Data dell'ultimo backup riuscito**, con avviso non modale oltre i 14 giorni: una riga nella
+      scheda «Dati e backup» e una pastiglia `--warn` nella barra superiore, che porta alle
+      impostazioni e sparisce da sola appena il backup c'è. All'importazione si registra la data
+      scritta **dentro il file**, non «adesso». Che l'utente abbia poi salvato davvero il file non è
+      osservabile da nessuna API, e l'interfaccia non promette di saperlo
+- [x] **Spazio occupato e spazio concesso** con `navigator.storage.estimate()`, nella stessa scheda,
+      dichiarati come ordine di grandezza e non come misura. Nessuna soglia di comportamento poggia
+      su quei numeri: la difesa vera è `QuotaExceededError`, che ora ha un messaggio in italiano
+- [x] **Un avvio che fallisce non lascia la pagina bianca.** `bootstrap()` ha un `try/catch` e sette
+      fasi lette da `useSyncExternalStore`, fra cui gli eventi Dexie `blocked` e `versionchange` e una
+      sentinella di lentezza a otto secondi — un'apertura bloccata non fallisce e non si risolve,
+      **resta lì**, ed è il caso in cui la pagina bianca durerebbe per sempre. Quattro schermate
+      verificate a schermo, non dedotte
+- [x] **La chiave del servizio di routing è uscita da `Settings`, e quindi dal backup.** Vive in
+      `src/services/apiKey.ts`, fuori dalle tabelle Dexie: è esclusa dall'esportazione **per
+      costruzione** e non per una lista da ricordare. Esportazione e importazione lo dicono. La riga
+      già scritta da chi la chiave l'aveva viene ripulita una volta sola da
+      `settingsRepo.takeLegacyOrsApiKey()` — **verificato** su un archivio preparato apposta: la
+      chiave lascia la riga e ricompare nel campo, funzionante. Nessuna `version(2)`: quel campo non
+      era indicizzato
 
 ### Ciò che deve entrare nella prima `version(2)` · blocco 4
 

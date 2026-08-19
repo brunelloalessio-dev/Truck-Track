@@ -269,8 +269,8 @@ grezzi che non sono classi Tailwind e quindi sfuggono a una ricerca sulle classi
 che si verifica l'applicazione in un browser automatico, dove `document.hidden` è `true`.
 
 In quella condizione **il browser non esegue `requestAnimationFrame`, non fa avanzare le animazioni
-CSS e non fa avanzare le transizioni CSS.** Tre conseguenze osservate sul campo, tutte scambiate
-inizialmente per difetti del codice:
+CSS e non fa avanzare le transizioni CSS**, e in più **non tiene il focus del documento**. Cinque
+conseguenze osservate sul campo, tutte scambiate inizialmente per difetti del codice:
 
 1. **I grafici Recharts appaiono vuoti.** Assi ed etichette ci sono, barre e linee no: gli elementi
    esistono nel DOM ma con altezza nulla, perché l'animazione d'ingresso non parte.
@@ -288,6 +288,16 @@ inizialmente per difetti del codice:
    di aggiornamento del rendering, che è precisamente ciò che non gira. Il valore di
    `matchMedia(...).matches` invece **cambia**, quindi la condizione si può verificare anche lì:
    si può misurare il predicato, non la consegna della notifica.
+
+5. **Il documento non ha il focus, quindi `:focus` non corrisponde a niente**, aggiunta il 19 agosto
+   2026 lavorando al blocco 2 bis. `document.hasFocus()` restituisce `false`, ed `elemento.focus()`
+   sposta `document.activeElement` — quindi la chiamata _sembra_ riuscita — ma la pseudo-classe
+   `:focus` non si applica, perché per specifica corrisponde solo dentro un documento che ha il
+   focus. Ne discende che **nessuna regola CSS agganciata al focus è verificabile lì**: né un
+   contorno, né un `focus:` di Tailwind, né un collegamento «salta al contenuto». Il difetto che si
+   crede di vedere non c'è, e correggerlo peggiora il codice — è successo, ed è costato due tentativi
+   prima di misurare `hasFocus()`. Si può verificare che l'elemento **riceva** il focus
+   (`document.activeElement`), non che il browser lo **dipinga**.
 
 **Come distinguere un difetto vero da un artefatto:** duplicare l'elemento con `cloneNode` e
 misurare il duplicato. Il clone nasce già al valore finale, senza transizioni in sospeso: se il
@@ -1035,35 +1045,254 @@ un permesso che il browser può negare o revocare.
 
 ---
 
+## D28 — La tenuta dei dati: primo avvio esplicito, e ciò che non entra nel backup esce da Dexie
+
+Il blocco 2 bis non aggiunge funzionalità: rende l'archivio degno di fiducia. Le scelte qui sotto
+sono state prese insieme, e insieme si spiegano — separate sembrerebbero tutte facoltative.
+
+### Il primo avvio è una scelta, e «vuoto» si misura **dentro** l'archivio
+
+`ensureSeeded()` seminava i dati dimostrativi quando `companies.count()` valeva zero. La
+conseguenza non era il seed: era che **uno sfratto del browser e un primo avvio diventavano
+indistinguibili**. Chi riapriva dopo due settimane trovava due aziende inventate al posto delle
+proprie, e nessun avviso. Toglieva l'allarme senza togliere il danno, che è il modo peggiore di
+sbagliare.
+
+**Scelta:** il primo avvio è una schermata con tre strade — parti da zero, importa un backup,
+carica i dati dimostrativi — e il titolo dice il fatto («l'archivio di questo browser è vuoto»),
+non «benvenuto», perché la stessa schermata la vede chi i dati li aveva.
+
+**Dove sta la traccia della scelta, e perché lì.** «Archivio vuoto» vuol dire **nessuna azienda e
+nessuna riga `settings`**: chi sceglie di partire da zero scrive quella riga, e da lì in poi
+l'applicazione non ripropone la domanda. La traccia sta dentro l'archivio apposta. Una sentinella
+in `localStorage` sarebbe stata più comoda e **sbagliata**: lo sfratto prende l'origine intera
+([D27](00-decisioni-tecniche.md)), quindi una sentinella sopravvissuta al di fuori nasconderebbe
+proprio la perdita che si vuole rendere visibile. Dentro, invece, sparisce insieme ai dati — ed è
+quello che fa comparire la schermata.
+
+### Ciò che non deve entrare nel file di backup non vive nelle tabelle Dexie
+
+`exportAll()` esporta le tabelle, `settings` compresa: finché `orsApiKey` stava lì, il file che
+l'utente scarica e passa a un collega la conteneva in chiaro. La chiave e la data dell'ultimo
+backup vivono ora in `localStorage`, dietro il modulo tipizzato `src/lib/localValue.ts`.
+
+**Il guadagno è l'esclusione per costruzione**, non una lista di campi da ricordare di saltare
+quando si scrive un'esportazione. **Il guadagno che non c'è, e va detto:** non è più segreta di
+prima — uno script della stessa origine legge `localStorage` come leggeva IndexedDB. Cambia dove
+finisce quando l'archivio viene copiato, non chi la può leggere mentre l'applicazione gira.
+
+Uno sfratto se la porta via insieme all'archivio, ed è coerente: senza archivio non c'è niente da
+calcolare. L'esportazione e l'importazione lo dicono entrambe, invece di lasciarlo scoprire.
+
+**La data dell'ultimo backup ha un motivo in più per stare fuori:** dentro l'archivio, ogni file
+esportato conterrebbe la data del backup _precedente_, e ripristinandolo si tornerebbe indietro
+anche su quella. È un fatto di questo browser, non della flotta. All'importazione si registra
+invece la data scritta **dentro il file**, non «adesso»: dopo un ripristino l'ultimo backup è
+quello che si è appena riletto.
+
+### Nessuna `version(2)`, ma la riga già scritta va ripulita
+
+Togliere `orsApiKey` dal tipo `Settings` non è una migrazione: quel campo non è indicizzato, e
+Dexie conserva l'oggetto così com'è. La prima `version(2)` resta del blocco 4, con il suo elenco.
+
+Ma per chi la chiave l'aveva già inserita, il campo sarebbe rimasto **scritto nella riga**, e
+`exportAll()` avrebbe continuato a portarselo nel file: la promessa sarebbe stata falsa proprio per
+chi aveva qualcosa da proteggere. `settingsRepo.takeLegacyOrsApiKey()` la legge, la travasa e la
+toglie dalla riga, una volta sola. I backup più vecchi restano validi perché `z.object` scarta le
+chiavi che non conosce — e la chiave che vi è scritta viene lasciata cadere invece di rientrare.
+
+### Gli errori hanno un modulo solo, e i contatori tacciono apposta
+
+La regola 3 della sezione _Asincronia_ di [regole-codice](../regole-codice.md) esisteva da prima ed
+era disattesa: undici scritture partivano come `void repo.update(...)` senza un `.catch`, e a quota
+esaurita l'utente digitava e non succedeva niente.
+
+**Scelta:** `describeError` in `src/lib/errorMessage.ts` decide _che cosa_ dire ed è puro — quindi
+collaudato, senza DOM; `showError` in `src/app/errors.ts` è l'unico posto che lo mostra. La
+distinzione passa dal **nome** dell'errore e non dal suo testo: un `Error` semplice, in questo
+progetto, ha già un messaggio in italiano rivolto all'utente, mentre `QuotaExceededError`,
+`VersionError` e sorelle hanno messaggi da programmatore.
+
+Un gestore di `unhandledrejection` raccoglie ciò che sfugge. Ne discende una conseguenza che va
+scritta: da quel momento **ogni** promessa rifiutata diventa una notifica, quindi i contatori di
+quota di `src/services/cache.ts` — che non interessano a nessuno — hanno dovuto dichiarare il
+proprio silenzio con `bestEffort`. Un silenzio dichiarato non è un errore ingoiato.
+
+### L'avvio ha delle fasi, e vivono fuori da React
+
+`bootstrap()` attendeva tre operazioni sul database senza `try/catch`: se l'apertura falliva o
+restava bloccata, non veniva renderizzato nulla, e l'`errorElement` del router non poteva coprirlo
+perché il router non arrivava a montarsi.
+
+**Scelta:** una fase in un valore fuori dall'albero (`src/app/startup/startupState.ts`), letta con
+`useSyncExternalStore`. L'avvio comincia prima di React e deve poter parlare comunque. Le fasi sono
+sette; due sono **terminali** — `outdated` e `failed` — perché da lì l'unica uscita è ricaricare, e
+tornare indietro mostrerebbe dati che non si possono più salvare.
+
+Ne fanno parte i due eventi Dexie che nessuno gestiva: `blocked`, che non fallisce e non si risolve
+— **resta lì**, ed è il caso in cui la pagina bianca dura per sempre — e `versionchange`, dopo il
+quale questa scheda non può più scrivere. E una sentinella di lentezza a otto secondi, perché un
+blocco senza evento resterebbe comunque muto.
+
+### Due letture non passano da `useLiveQuery`, ed è una conseguenza e non una svista
+
+`useOrsApiKey()` e `useLastBackupAt()` stanno in `src/app/data.ts` come tutti gli altri hook di
+lettura, ma usano `useSyncExternalStore`: la loro sorgente non è una query Dexie. La convenzione
+che conta è **dove l'interfaccia va a leggere**, non con quale strumento.
+
+### Che cosa questa decisione non chiude
+
+Disco rotto, computer rubato, e l'utente che svuota i dati del sito deliberatamente: per quelli
+serve una copia altrove, e la domanda che la sblocca è ancora quella di
+[D27](00-decisioni-tecniche.md). `persist()` è una richiesta e non una garanzia — **verificato sul
+campo il 19 agosto: Chromium l'ha rifiutata al primo tentativo**, con 341 kB occupati su 4,9 GB
+concessi — e `estimate()` resta un ordine di grandezza su cui non si costruiscono soglie di
+comportamento.
+
+---
+
+## D29 — Accessibilità: il contrasto si misura nel contesto, il movimento si può rifiutare
+
+Tre caselle dello [Step 01](01-fondamenta.md) chiuse insieme al blocco 2 bis, perché ogni schermata
+nuova le eredita gratis se stanno qui e vanno recuperate una per una se arrivano dopo.
+
+### I token di stato del tema chiaro non arrivavano al minimo, e non si vedeva
+
+[D12](00-decisioni-tecniche.md) fa del colore l'unico canale che comunica lo stato: quel canale
+deve essere leggibile, o la decisione si contraddice da sola. **Misurato** nel contesto in cui i
+token finiscono davvero — testo di 13-15 px sopra la pastiglia `bg-X/12`, che è il fondo più scuro
+su cui capitano — il tema chiaro stava sotto il 4,5:1 di WCAG AA su **22 misure su 60**:
+
+| Token       | Prima     | Peggiore prima | Dopo      | Peggiore dopo |
+| ----------- | --------- | -------------- | --------- | ------------- |
+| `--success` | `#12885e` | 3,42:1         | `#0f704d` | 4,57:1        |
+| `--warn`    | `#b06f00` | 3,17:1         | `#8b5700` | 4,56:1        |
+| `--danger`  | `#d33b3b` | 3,55:1         | `#b82929` | 4,56:1        |
+
+Tinta e saturazione restano quelle: è scesa la luminosità, fino al primo valore che passa. Il tema
+scuro passava già ovunque e non è stato toccato. La misura si rifà leggendo i token **dal foglio di
+stile**, quindi non esiste un secondo elenco di colori da tenere allineato a mano.
+
+**Il bordo `border-X/25` resta sotto il 3:1, e non è una svista:** non è lui a comunicare lo stato —
+lo fanno testo e fondo — e alzarlo trasformerebbe una pastiglia in un riquadro colorato.
+
+### Il movimento si riduce per proprietà, non si spegne
+
+Sotto `prefers-reduced-motion` resta la comparsa e sparisce lo spostamento: `.animate-in` diventa
+una dissolvenza senza traslazione, e le transizioni si riducono **per proprietà** — restano colore,
+opacità e ombra, sparisce `transform`.
+
+**Non si spegne del tutto apposta.** Radix aspetta la fine dell'animazione prima di smontare un
+elemento: un `animation: none` cambierebbe il modo in cui Radix decide, e le conseguenze di quel
+meccanismo sono già scritte nelle _Regole grafiche_. Una durata breve non tocca quel patto.
+
+I grafici non li governa il CSS: l'animazione di Recharts è una proprietà del componente, e il suo
+valore predefinito — **1500 ms** — è sei volte il massimo ammesso dalle _Regole grafiche_. Ora è
+impostata a 220 ms e si spegne sotto quella preferenza.
+
+### Il salto al contenuto non usa la forma canonica, e il motivo è la verificabilità
+
+`sr-only focus:not-sr-only` poggia sull'**ordine** con cui Tailwind emette due utility di pari
+specificità: se un giorno l'ordine cambia, il collegamento resta invisibile anche a fuoco e nessun
+errore lo segnala. La classe `.skip-link` in `src/index.css` poggia invece su `:focus`, che porta
+una specificità in più e vince qualunque sia l'ordine.
+
+La differenza conta perché quel comportamento **non si può misurare qui**: nel browser automatico
+`document.hasFocus()` è falso e nessun elemento corrisponde a `:focus` — è la stessa famiglia di
+trappole di [D13](00-decisioni-tecniche.md). Fra due strade equivalenti si prende quella che non ha
+bisogno di essere verificata.
+
+Al cambio di rotta il focus si sposta sul contenuto, ma **non al primo disegno**: spostarlo appena
+aperta l'applicazione lascerebbe fuori dal percorso di tabulazione proprio il collegamento «Vai al
+contenuto».
+
+---
+
+## D30 — Una riga non è un controllo, e l'iniziale in grassetto è un'eccezione dichiarata
+
+Il `critic` del 19 agosto 2026 ha segnalato tre deviazioni dalle _Regole grafiche_ nei file di
+navigazione: `h-9` dove la scala dei controlli dice 38 o 32 px, e `font-bold` dove i pesi ammessi
+sono due. Erano in `Sidebar.tsx`, `SidebarNavItem.tsx`, `CompanySwitcher.tsx`, `CompanyCard.tsx` e
+`TripPlannerHeader.tsx` — quindi un pattern, non una svista. Decise dal committente.
+
+**Misurate prima di decidere**, perché i casi sembravano uno ed erano tre.
+
+### Le righe restano a 36 px, e la regola si scrive
+
+Le voci di navigazione, le voci di un menu a tendina e il selettore dell'azienda **non sono
+controlli**: sono righe di un elenco. La distinzione non è una scappatoia per giustificare il codice
+esistente, ed è quella che regge:
+
+- **una riga si scorre con l'occhio**, e la sua densità è una funzionalità — è un gestionale, non una
+  pagina di presentazione, e quattro voci di navigazione a 38 px invece di 36 aggiungono spazio dove
+  serve informazione;
+- **un controllo si centra col dito**, e la sua misura minima è un vincolo — 24 px con il mouse, 44
+  sotto `touch:`, che è ciò per cui la scala `h-9.5`/`h-8` esiste.
+
+Le righe di questo progetto sono comunque a 44 px sotto `touch:`, quindi la scelta non tocca la
+raggiungibilità: `CompanySwitcher` porta `touch:min-h-11` sia sul trigger sia sulle voci.
+
+**Scelta: nessun pixel cambia, la regola smette di essere implicita.** Il costo di allinearle era
+reale e il guadagno nullo: due pixel su quattro file di navigazione non si vedono, ma la regola non
+scritta sì — è stata segnalata come difetto da chi rivedeva, e sarebbe stata segnalata di nuovo.
+
+### I quattro controlli del pianificatore invece si allineano
+
+`TripPlannerHeader` forzava a `h-9` un `Input` di testo, un `Input` data e due `Select`: quelli sono
+controlli veri, e lì la deviazione non era difendibile. **Misurato:** la barra è alta 56 px e li
+contiene a 38 senza stringere niente, quindi la compattazione non comprava nulla.
+
+La correzione non riscrive l'altezza a `h-9.5`: **toglie l'override**, così l'altezza arriva da
+`CONTROL_CLASS`. È la differenza fra avere una scala e ripeterne i valori — chi ripete un valore lo
+può ripetere sbagliato, chi non lo dichiara non può.
+
+### L'iniziale dell'azienda resta in grassetto, e si dichiara
+
+Il quadratino pieno con la prima lettera del nome — nel selettore, nel menu e nella scheda azienda —
+è `font-bold` in tre misure diverse: 12, 13 e 17 px. È **un carattere solo, in negativo, dentro un
+fondo pieno**: in `semibold` si assottiglia e il quadratino sembra vuoto.
+
+**Scelta: eccezione dichiarata**, registrata in `CLAUDE.md` accanto alla scala dei pesi. Vale per
+quel caso e per nessun altro; una seconda si registra qui, come già si fa per le due eccezioni sul
+colore. La regola generale non si indebolisce: `font-medium` per etichette e voci attive,
+`font-semibold` per i titoli, e un elenco chiuso di eccezioni con il loro motivo.
+
+---
+
 ## Changelog delle decisioni
 
-| Data       | Decisione    | Modifica                                                                                                                                                                   |
-| ---------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                           |
-| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                        |
-| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                         |
-| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                               |
-| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                   |
-| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                                                 |
-| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                       |
-| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                |
-| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                              |
-| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                               |
-| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                       |
-| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                             |
-| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                       |
-| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                         |
-| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                        |
-| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                            |
-| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                     |
-| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                  |
-| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                |
-| 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato |
-| 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                     |
-| 2026-08-19 | D24          | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                             |
-| 2026-08-19 | D24, Step 07 | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                       |
-| 2026-08-19 | D25          | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»      |
-| 2026-08-19 | D25, D23     | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                 |
-| 2026-08-19 | D26          | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                   |
-| 2026-08-19 | D24          | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                     |
-| 2026-08-19 | D25          | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                            |
+| Data       | Decisione    | Modifica                                                                                                                                                                                 |
+| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                                         |
+| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                                      |
+| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                                       |
+| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                                             |
+| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                                 |
+| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                                                               |
+| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                                     |
+| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                              |
+| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                                            |
+| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                                             |
+| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                                     |
+| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                                           |
+| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                                     |
+| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                                       |
+| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                                      |
+| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                                          |
+| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                                   |
+| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                                |
+| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                              |
+| 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato               |
+| 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                                   |
+| 2026-08-19 | D24          | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                                           |
+| 2026-08-19 | D24, Step 07 | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                                     |
+| 2026-08-19 | D25          | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»                    |
+| 2026-08-19 | D25, D23     | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                               |
+| 2026-08-19 | D26          | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                                 |
+| 2026-08-19 | D24          | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                                   |
+| 2026-08-19 | D25          | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                                          |
+| 2026-08-19 | D28          | Blocco 2 bis: primo avvio come scelta esplicita, chiave ORS e data del backup fuori da Dexie, modulo unico degli errori, fasi di avvio                                                   |
+| 2026-08-19 | D29          | Contrasto dei token di stato misurato nel contesto e corretto nel tema chiaro; movimento ridotto rispettato; salto al contenuto                                                          |
+| 2026-08-19 | D13          | **Aggiunta una quinta conseguenza**: il documento non ha il focus, quindi `:focus` non corrisponde a nulla e nessuna regola CSS agganciata al focus è verificabile                       |
+| 2026-08-19 | D27          | **Confermata sul campo**: `persist()` rifiutata in silenzio da Chromium alla prima richiesta — «no» è davvero il caso normale                                                            |
+| 2026-08-19 | D30          | Decisa dal committente: le righe di elenco stanno a `h-9` e non sono controlli; i controlli del pianificatore si allineano alla scala; l'iniziale in grassetto è un'eccezione dichiarata |

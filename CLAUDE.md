@@ -31,6 +31,16 @@ Regole vincolanti per chiunque (persona o agente) lavori su questo repository.
   server senza riscrivere la UI.
 - Le funzioni di dominio (calcolo costi, ottimizzazione, geometria) sono pure e testabili,
   senza dipendenze da React o dal database.
+- **Ciò che non deve finire nel file di backup non sta nelle tabelle Dexie.** `exportAll()` esporta
+  le tabelle: un segreto scritto in `Settings` finisce nel JSON che l'utente passa a un collega.
+  Quelle cose vivono dietro `src/lib/localValue.ts` — oggi la chiave di OpenRouteService e la data
+  dell'ultimo backup — così l'esclusione è **per costruzione** e non per una lista da ricordare. Il
+  perché, e il limite (non è segretezza, è esclusione dal backup), stanno in D28.
+- **Un errore che l'utente deve vedere passa da `showError` di `src/app/errors.ts`**, e nient'altro.
+  Le scritture che partono senza essere attese si chiudono con `.catch(reportFailure('…'))`: esiste
+  un gestore di `unhandledrejection`, quindi una promessa rifiutata e dimenticata diventa una
+  notifica in faccia all'utente. Un silenzio voluto si dichiara, come fa `bestEffort` in
+  `src/services/cache.ts` per i contatori di quota.
 
 ## Unità di misura
 
@@ -76,7 +86,11 @@ si allarga senza motivo:
 | `text-[28px]` | valore di un KPI                                                    |
 
 Le classi nominate di Tailwind (`text-sm`, `text-xs`) non si usano: la scala è una sola ed è questa.
-Pesi: `font-medium` per etichette e voci attive, `font-semibold` per i titoli. Nient'altro.
+Pesi: `font-medium` per etichette e voci attive, `font-semibold` per i titoli. Nient'altro, con
+**una sola eccezione dichiarata**: l'iniziale dell'azienda dentro il proprio quadratino pieno, che è
+`font-bold`. È un carattere solo, in negativo, largo dai 12 ai 17 px: in `semibold` si assottiglia e
+il quadratino sembra vuoto. Vale per quel caso e per nessun altro — un'altra si registra qui e in
+[D30](docs/work-plan/00-decisioni-tecniche.md), come già si fa per le eccezioni sul colore.
 I numeri che stanno in colonna vogliono `.tnum`, altrimenti le cifre ballano fra una riga e l'altra.
 
 ### Spazio e densità
@@ -86,6 +100,12 @@ I numeri che stanno in colonna vogliono `.tnum`, altrimenti le cifre ballano fra
 - Distanze: `gap-2` fra elementi affini, `gap-3` fra gruppi, `gap-4` fra sezioni.
 - Altezza dei controlli: `h-9.5` per quelli normali, `h-8` per quelli compatti. Un controllo
   cliccabile non scende mai sotto i 24 px per lato.
+- **Una riga non è un controllo, e sta a `h-9`.** Le voci di navigazione, le voci di un menu e il
+  selettore dell'azienda sono righe di un elenco: 36 px è la loro misura, e la scala dei controlli
+  non li riguarda. Il motivo sta in [D30](docs/work-plan/00-decisioni-tecniche.md) — una riga si
+  scorre con l'occhio e la sua densità è una funzionalità, un controllo si centra col dito e la sua
+  misura minima è un vincolo. Chi scrive un campo o un pulsante **non dichiara l'altezza**: la
+  prende da `CONTROL_CLASS` o da `Button`, ed è così che la scala resta una.
 - Raggi: `rounded-lg` per i controlli, `rounded-xl` per gli elementi di elenco, `rounded-[14px]` per
   le schede, `rounded-2xl` per le finestre di dialogo, `rounded-full` solo per pastiglie e pallini.
 - Le ombre passano dai token `--shadow-sm/md/lg`, che cambiano con il tema. Le utility `shadow-*` di
@@ -171,10 +191,14 @@ rumore che si paga tutti i giorni.
   hanno una durata propria e un valore predefinito della libreria: va impostata, non ereditata.
 - `transition-colors` per gli stati al passaggio del mouse, `.animate-in` per ciò che entra in scena.
 - Niente animazioni al caricamento di dati che erano già a schermo.
-- **`prefers-reduced-motion` si rispetta.** Chi lo ha chiesto al sistema operativo lo ha chiesto sul
-  serio: sotto quella preferenza il movimento si riduce a una comparsa senza spostamento, e le
-  animazioni dei grafici si spengono. Non è una gentilezza, per alcune persone è la differenza fra
-  usare lo strumento e stare male.
+- **`prefers-reduced-motion` si rispetta**, e da D29 è implementato: sotto quella preferenza il
+  movimento si riduce a una comparsa senza spostamento — le transizioni perdono `transform` e
+  tengono colore, opacità e ombra — e le animazioni dei grafici si spengono. Le animazioni **non**
+  si azzerano del tutto, perché Radix aspetta la fine dell'animazione prima di smontare. Non è una
+  gentilezza, per alcune persone è la differenza fra usare lo strumento e stare male.
+- **Un grafico nuovo dichiara la propria durata**: `chartAnimation()` di
+  `src/features/reports/chartTheme.ts`. Il valore predefinito di Recharts è 1500 ms, sei volte il
+  massimo ammesso qui, e non si vede fino a quando non lo si misura.
 - **Su un componente Radix che compare e scompare, l'animazione va agganciata allo stato aperto**
   (`data-[state=open]:animate-in`), mai applicata sempre. Radix aspetta la fine dell'animazione
   prima di smontare l'elemento: un'animazione con `fill-mode: both` che resta attiva anche da

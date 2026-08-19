@@ -116,58 +116,67 @@ costa è non rispondere.
 
 Le voci in **grassetto** nella colonna _Quando_ hanno una finestra che si chiude. Il dettaglio di ciascuna è più sotto, con lo stesso numero.
 
-|   № | Quando          | Voce                                                                                                                        | Taglia | Stato    |
-| --: | --------------- | --------------------------------------------------------------------------------------------------------------------------- | :----: | -------- |
-|   1 | **prima del 3** | Un avvio che fallisce non lascia una pagina bianca, e una scrittura che fallisce si vede                                    |   S    | in parte |
-|   2 | **prima del 3** | Un cancello unico: i guardrail misurati sul repository, `verify`, e la misura dei test che oggi conta doppio                |   S    | in parte |
-|   3 | **prima del 3** | Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico                                                |   S    | in parte |
-|   4 | **prima del 3** | Bancali come terza dimensione di capacità                                                                                   |   S    | in parte |
-|   5 | **prima del 4** | Il backup di oggi smette di aprirsi il giorno del blocco 4                                                                  |   M    | in parte |
-|   6 | **prima del 4** | Motrice e rimorchio: decidere se un rimorchio è un mezzo, prima che il blocco 4 gli attacchi il registro                    |   L    | nuova    |
-|   7 | **prima del 4** | Le scadenze non sono tutte del mezzo: decidere la forma di MaintenanceSchedule prima del blocco 4                           |   S    | in parte |
-|   8 | **prima del 4** | I token di stato non arrivano a 4,5:1 nel contesto in cui l'applicazione li usa                                             |   S    | nuova    |
-|   9 | **prima del 4** | Nessun rispetto della riduzione del movimento, e tre grafici che animano fuori scala                                        |   S    | in parte |
-|  10 | **prima del 4** | Salto al contenuto e focus al cambio di pagina                                                                              |   S    | nuova    |
-|  11 | **prima del 4** | Un canale unico di annunci per le operazioni asincrone, e il messaggio inglese della casella indirizzi                      |   S    | in parte |
-|  12 | **prima del 4** | Guscio installabile e riavviabile senza rete: manifest, icone, service worker con strategia di aggiornamento dichiarata     |   M    | in parte |
-|  13 | **prima del 4** | Lo Step 11 diventa condizionale, e il backup automatico su cartella esce da lì perché risponde a un rischio a priorità alta |   S    | in parte |
-|  14 | blocco 3        | La provenienza del percorso non arriva dove i numeri si guardano, e il ripiego confonde tre cause diverse                   |   M    | in parte |
-|  15 | blocco 3        | Un viaggio chiuso non si riscrive in silenzio                                                                               |   S    | nuova    |
-|  16 | blocco 3        | Indice per azienda su tappe e percorsi, geometria fuori dalla riga, e un seed a volume vero                                 |   M    | in parte |
-|  17 | blocco 3        | Recharts fuori dal chunk d'ingresso                                                                                         |   S    | in parte |
-|  18 | blocco 3        | L'assenza di sbordo orizzontale diventa un test che fallisce da solo                                                        |   M    | in parte |
-|  19 | blocco 3        | Il tempo nel modello: data di calendario e istante di partenza, decisi nella migrazione del blocco 3                        |   M    | in parte |
-|  20 | blocco 3        | Fotografia dei parametri di costo alla chiusura del viaggio                                                                 |   M    | in parte |
-|  21 | blocco 3        | Costo di possesso e costo pieno al chilometro, tenuti separati dal costo di missione                                        |   M    | in parte |
-|  22 | blocco 3        | Riferimento del documento sulla tappa, nello stesso dialogo che il blocco 3 apre                                            |   S    | nuova    |
-|  23 | blocco 3        | Esito della tappa: fatta, fallita, parziale — e il motivo                                                                   |   S    | in parte |
-|  24 | blocco 3        | Pedaggio calcolato sui soli chilometri a pedaggio                                                                           |   S    | nuova    |
-|  25 | blocco 3        | Le pause obbligatorie del Reg. CE 561/2006 dentro l'orario di arrivo previsto                                               |   M    | in parte |
-|  26 | blocco 3        | Calendario dei divieti di circolazione per i mezzi oltre 7,5 t                                                              |   S    | nuova    |
-|  27 | blocco 3        | La tappa si seleziona solo con il mouse, e il focus si perde a ogni scelta sulla mappa                                      |   M    | nuova    |
-|  28 | blocco 3        | Il salvataggio automatico scrive a ogni tasto e non ha rete di sicurezza                                                    |   S    | in parte |
-|  29 | blocco 3        | Lo stesso mezzo si impegna due volte nello stesso giorno e l'applicazione tace                                              |   S    | nuova    |
-|  30 | blocco 4        | Cancellare un mezzo azzera in silenzio i chilometri e gli euro già registrati                                               |   M    | nuova    |
-|  31 | blocco 4        | Il backup dichiara riuscito ciò che non ha verificato, e il ripristino demo cancella la chiave ORS                          |   S    | nuova    |
-|  32 | blocco 4        | Chiedere al browser di conservare l'archivio, e dire da quanti giorni non si fa un backup                                   |   S    | in parte |
-|  33 | blocco 4        | Un database sfrattato non deve essere indistinguibile da un primo avvio                                                     |   S    | nuova    |
-|  34 | blocco 4        | Un'istantanea automatica prima delle tre operazioni che cancellano tutto                                                    |   S    | nuova    |
-|  35 | blocco 4        | Il parametro dichiara se è confermato o se è ancora il predefinito della tipologia                                          |   S    | in parte |
-|  36 | blocco 4        | Entità dei rifornimenti, con la serie datata dell'odometro                                                                  |   L    | nuova    |
-|  37 | blocco 4        | Tariffa di pedaggio per classe del mezzo                                                                                    |   S    | nuova    |
-|  38 | blocco 4        | La cadenza delle scadenze si misura anche in giorni, non solo in mesi                                                       |   S    | in parte |
-|  39 | blocco 4        | I valori di catalogo sul mezzo sono indistinguibili da un dato confermato                                                   |   M    | in parte |
-|  40 | blocco 5        | Ricavo del viaggio e margine, come primo e unico passo prima di una decisione di direzione                                  |   S    | nuova    |
-|  41 | blocco 5        | Rimborso delle accise sul gasolio commerciale, sopra i rifornimenti registrati                                              |   L    | nuova    |
-|  42 | blocco 5        | Il fattore CO₂ dell'elettrico non può essere zero                                                                           |   S    | in parte |
-|  43 | blocco 5        | Una fonte per lo storico dei prezzi carburante, invece di una tabella da compilare a mano                                   |   M    | in parte |
-|  44 | blocco 6        | Politica di quota e igiene della cache: chiave, tetto, e cosa succede quando il servizio dice no                            |   M    | in parte |
-|  45 | blocco 7        | La versione è leggibile dall'applicazione, e compare nella schermata di errore che è già a piano                            |   S    | in parte |
-|  46 | dopo            | Le condizioni d'uso di Nominatim e ORS diventano un rischio scritto, e il repository prende una licenza                     |   S    | nuova    |
-|  47 | dopo            | Le tappe entrano in blocco: incolla da foglio di calcolo o file CSV                                                         |   L    | nuova    |
-|  48 | dopo            | La mappa senza rete: un file PMTiles proprio, non tile di CARTO scaricate in blocco                                         |   L    | in parte |
-|  49 | dopo            | Dexie Cloud come quarta strada nella valutazione dello Step 13                                                              |   S    | nuova    |
-|  50 | dopo            | Come si cattura la mappa per il PDF: decidere prima del blocco 10, perché una riga di MapView scade prima                   |   S    | in parte |
+**Le voci segnate «chiusa» sono state fatte**, e restano in elenco con il proprio numero invece di
+sparire: il numero è l'identificativo con cui le sezioni di dettaglio qui sotto si citano a vicenda,
+e togliere una riga farebbe puntare quei rimandi altrove, in silenzio. Il 19 agosto 2026 il **blocco
+2 bis** ne ha chiuse sei — 1, 8, 9, 10, 32, 33 — e ne ha chiusa metà di una settima, la 31: il
+ripristino dei dati dimostrativi non cancella più la chiave di OpenRouteService, perché la chiave non
+sta più fra le tabelle Dexie. Resta aperto il resto della 31, cioè che l'esportazione non può
+verificare che il file sia stato davvero salvato — e su questo si è scelto di **dichiarare il limite**
+invece di promettere una verifica che nessuna API del browser permette.
+
+|   № | Quando          | Voce                                                                                                                        | Taglia | Stato              |
+| --: | --------------- | --------------------------------------------------------------------------------------------------------------------------- | :----: | ------------------ |
+|   1 | **prima del 3** | Un avvio che fallisce non lascia una pagina bianca, e una scrittura che fallisce si vede                                    |   S    | **chiusa** · 2 bis |
+|   2 | **prima del 3** | Un cancello unico: i guardrail misurati sul repository, `verify`, e la misura dei test che oggi conta doppio                |   S    | in parte           |
+|   3 | **prima del 3** | Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico                                                |   S    | in parte           |
+|   4 | **prima del 3** | Bancali come terza dimensione di capacità                                                                                   |   S    | in parte           |
+|   5 | **prima del 4** | Il backup di oggi smette di aprirsi il giorno del blocco 4                                                                  |   M    | in parte           |
+|   6 | **prima del 4** | Motrice e rimorchio: decidere se un rimorchio è un mezzo, prima che il blocco 4 gli attacchi il registro                    |   L    | nuova              |
+|   7 | **prima del 4** | Le scadenze non sono tutte del mezzo: decidere la forma di MaintenanceSchedule prima del blocco 4                           |   S    | in parte           |
+|   8 | **prima del 4** | I token di stato non arrivano a 4,5:1 nel contesto in cui l'applicazione li usa                                             |   S    | **chiusa** · 2 bis |
+|   9 | **prima del 4** | Nessun rispetto della riduzione del movimento, e tre grafici che animano fuori scala                                        |   S    | **chiusa** · 2 bis |
+|  10 | **prima del 4** | Salto al contenuto e focus al cambio di pagina                                                                              |   S    | **chiusa** · 2 bis |
+|  11 | **prima del 4** | Un canale unico di annunci per le operazioni asincrone, e il messaggio inglese della casella indirizzi                      |   S    | in parte           |
+|  12 | **prima del 4** | Guscio installabile e riavviabile senza rete: manifest, icone, service worker con strategia di aggiornamento dichiarata     |   M    | in parte           |
+|  13 | **prima del 4** | Lo Step 11 diventa condizionale, e il backup automatico su cartella esce da lì perché risponde a un rischio a priorità alta |   S    | in parte           |
+|  14 | blocco 3        | La provenienza del percorso non arriva dove i numeri si guardano, e il ripiego confonde tre cause diverse                   |   M    | in parte           |
+|  15 | blocco 3        | Un viaggio chiuso non si riscrive in silenzio                                                                               |   S    | nuova              |
+|  16 | blocco 3        | Indice per azienda su tappe e percorsi, geometria fuori dalla riga, e un seed a volume vero                                 |   M    | in parte           |
+|  17 | blocco 3        | Recharts fuori dal chunk d'ingresso                                                                                         |   S    | in parte           |
+|  18 | blocco 3        | L'assenza di sbordo orizzontale diventa un test che fallisce da solo                                                        |   M    | in parte           |
+|  19 | blocco 3        | Il tempo nel modello: data di calendario e istante di partenza, decisi nella migrazione del blocco 3                        |   M    | in parte           |
+|  20 | blocco 3        | Fotografia dei parametri di costo alla chiusura del viaggio                                                                 |   M    | in parte           |
+|  21 | blocco 3        | Costo di possesso e costo pieno al chilometro, tenuti separati dal costo di missione                                        |   M    | in parte           |
+|  22 | blocco 3        | Riferimento del documento sulla tappa, nello stesso dialogo che il blocco 3 apre                                            |   S    | nuova              |
+|  23 | blocco 3        | Esito della tappa: fatta, fallita, parziale — e il motivo                                                                   |   S    | in parte           |
+|  24 | blocco 3        | Pedaggio calcolato sui soli chilometri a pedaggio                                                                           |   S    | nuova              |
+|  25 | blocco 3        | Le pause obbligatorie del Reg. CE 561/2006 dentro l'orario di arrivo previsto                                               |   M    | in parte           |
+|  26 | blocco 3        | Calendario dei divieti di circolazione per i mezzi oltre 7,5 t                                                              |   S    | nuova              |
+|  27 | blocco 3        | La tappa si seleziona solo con il mouse, e il focus si perde a ogni scelta sulla mappa                                      |   M    | nuova              |
+|  28 | blocco 3        | Il salvataggio automatico scrive a ogni tasto e non ha rete di sicurezza                                                    |   S    | in parte           |
+|  29 | blocco 3        | Lo stesso mezzo si impegna due volte nello stesso giorno e l'applicazione tace                                              |   S    | nuova              |
+|  30 | blocco 4        | Cancellare un mezzo azzera in silenzio i chilometri e gli euro già registrati                                               |   M    | nuova              |
+|  31 | blocco 4        | Il backup dichiara riuscito ciò che non ha verificato, e il ripristino demo cancella la chiave ORS                          |   S    | in parte · 2 bis   |
+|  32 | blocco 4        | Chiedere al browser di conservare l'archivio, e dire da quanti giorni non si fa un backup                                   |   S    | **chiusa** · 2 bis |
+|  33 | blocco 4        | Un database sfrattato non deve essere indistinguibile da un primo avvio                                                     |   S    | **chiusa** · 2 bis |
+|  34 | blocco 4        | Un'istantanea automatica prima delle tre operazioni che cancellano tutto                                                    |   S    | nuova              |
+|  35 | blocco 4        | Il parametro dichiara se è confermato o se è ancora il predefinito della tipologia                                          |   S    | in parte           |
+|  36 | blocco 4        | Entità dei rifornimenti, con la serie datata dell'odometro                                                                  |   L    | nuova              |
+|  37 | blocco 4        | Tariffa di pedaggio per classe del mezzo                                                                                    |   S    | nuova              |
+|  38 | blocco 4        | La cadenza delle scadenze si misura anche in giorni, non solo in mesi                                                       |   S    | in parte           |
+|  39 | blocco 4        | I valori di catalogo sul mezzo sono indistinguibili da un dato confermato                                                   |   M    | in parte           |
+|  40 | blocco 5        | Ricavo del viaggio e margine, come primo e unico passo prima di una decisione di direzione                                  |   S    | nuova              |
+|  41 | blocco 5        | Rimborso delle accise sul gasolio commerciale, sopra i rifornimenti registrati                                              |   L    | nuova              |
+|  42 | blocco 5        | Il fattore CO₂ dell'elettrico non può essere zero                                                                           |   S    | in parte           |
+|  43 | blocco 5        | Una fonte per lo storico dei prezzi carburante, invece di una tabella da compilare a mano                                   |   M    | in parte           |
+|  44 | blocco 6        | Politica di quota e igiene della cache: chiave, tetto, e cosa succede quando il servizio dice no                            |   M    | in parte           |
+|  45 | blocco 7        | La versione è leggibile dall'applicazione, e compare nella schermata di errore che è già a piano                            |   S    | in parte           |
+|  46 | dopo            | Le condizioni d'uso di Nominatim e ORS diventano un rischio scritto, e il repository prende una licenza                     |   S    | nuova              |
+|  47 | dopo            | Le tappe entrano in blocco: incolla da foglio di calcolo o file CSV                                                         |   L    | nuova              |
+|  48 | dopo            | La mappa senza rete: un file PMTiles proprio, non tile di CARTO scaricate in blocco                                         |   L    | in parte           |
+|  49 | dopo            | Dexie Cloud come quarta strada nella valutazione dello Step 13                                                              |   S    | nuova              |
+|  50 | dopo            | Come si cattura la mappa per il PDF: decidere prima del blocco 10, perché una riga di MapView scade prima                   |   S    | in parte           |
 
 ---
 

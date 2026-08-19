@@ -1,8 +1,8 @@
 # Step 01 — Impalcatura del progetto
 
-> Stato: **[~] In corso — 15/26 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
+> Stato: **[~] In corso — 18/26 fatti, 4 a metà, 2 rientrati** · Taglia: **M** · Dipende da: Step 00
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · residuo distribuito nei blocchi 1 e 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · accessibilità chiusa con il blocco 2 bis; residuo distribuito nei blocchi 3 e 7.
 
 ## Obiettivo
 
@@ -35,8 +35,11 @@ cui tutto il resto si appoggia.
 - [x] Configurare React Router con le rotte principali
 - [x] Layout applicativo: barra laterale di navigazione, intestazione con selettore company, area contenuto
 - [x] Selettore di company persistente nell'intestazione (tutta l'app è filtrata dalla company attiva)
-- [~] Pagina 404 e schermata di errore per le eccezioni non gestite. C'è solo il 404: nessun
-  `errorElement` sulle rotte, nessun error boundary, quindi un'eccezione lascia la pagina bianca
+- [~] Pagina 404 e schermata di errore per le eccezioni non gestite. Il blocco 2 bis ha coperto il
+  caso peggiore — un avvio che fallisce ora mostra una schermata leggibile invece della pagina
+  bianca, e le promesse rifiutate arrivano a `showError` — ma resta scoperto ciò che questa casella
+  chiede: nessun `errorElement` sulle rotte e nessun error boundary, quindi un'eccezione **durante
+  il rendering** lascia ancora la pagina bianca
 - [x] Stati vuoti e di caricamento riutilizzabili
 
 ### Internazionalizzazione
@@ -54,9 +57,10 @@ come `[ ]` teneva il contatore permanentemente sotto il totale per un lavoro che
 - [x] Linter e formattatore con script `lint`, `lint:fix`, `format`, `format:check`. Il linter
       è **oxlint**, non ESLint: typescript-eslint rifiuta TypeScript 7 e non c'è modo pulito di
       affiancargli la 6 — la verifica completa è in [D17](00-decisioni-tecniche.md)
-- [~] Vitest + Testing Library configurati, con un test di esempio che passa. Vitest gira (54 test
-  verdi: 41 in `schemas.test.ts`, 13 in `backupSchema.test.ts`), ma Testing Library non è
-  installata e non esiste un ambiente DOM: oggi un test di componente è fisicamente impossibile
+- [~] Vitest + Testing Library configurati, con un test di esempio che passa. Vitest gira (**70 test
+  verdi su 4 file** dal 19 agosto: 41 in `schemas.test.ts`, 13 in `backupSchema.test.ts`, 11 in
+  `errorMessage.test.ts`, 5 in `backupJournal.test.ts`), ma Testing Library non è installata e non
+  esiste un ambiente DOM: oggi un test di componente è fisicamente impossibile
 - [x] `.gitignore`, `README.md`, `.env.example`
 - [x] Primo commit e collegamento al repository remoto
 - [ ] **Un cancello unico: `npm run verify`**, che incatena tipi, linter, formattatore e test in un
@@ -70,20 +74,31 @@ come `[ ]` teneva il contatore permanentemente sotto il totale per un lavoro che
 
 ### Accessibilità · blocco 2 bis
 
+> **Chiusa il 19 agosto 2026.** Tre caselle su tre, misurate. Le scelte e i numeri stanno in
+> [D29](00-decisioni-tecniche.md).
+
 Tre voci che ogni schermata nuova eredita gratis se stanno qui, e che vanno recuperate una per una se
 arrivano dopo. Per questo precedono il blocco 4, che è fatto quasi per intero di pastiglie di stato e
 introduce una rotta con i filtri scritti nell'indirizzo.
 
-- [ ] **I token di stato raggiungono il contrasto minimo nel contesto in cui vengono usati.** Non
-      basta che il token sia definito: va misurato il rapporto sul fondo su cui finisce davvero, in
-      entrambi i temi. È il presupposto di [D12](00-decisioni-tecniche.md): se il colore è l'unico
-      canale che comunica lo stato, quel canale deve essere leggibile
-- [ ] **`prefers-reduced-motion` rispettato**, e durate dei grafici dentro la scala delle _Regole
-      grafiche_. Chi ha chiesto al sistema operativo di ridurre il movimento lo ha chiesto sul serio,
-      e oggi l'applicazione non glielo domanda
-- [ ] **Salto al contenuto, e gestione del focus al cambio di pagina.** Con una barra laterale
-      sempre presente, chi naviga da tastiera la riattraversa a ogni pagina. E un cambio di rotta che
-      non sposta il focus lascia chi usa un lettore di schermo sulla pagina precedente
+- [x] **I token di stato raggiungono il contrasto minimo nel contesto in cui vengono usati.**
+      Misurati sul fondo su cui finiscono davvero — testo di 13-15 px sopra la pastiglia `bg-X/12` —
+      in entrambi i temi: **22 misure su 60 stavano sotto il 4,5:1 di WCAG AA, tutte nel tema
+      chiaro**, fra 3,17 e 3,97:1. `--success`, `--warn` e `--danger` sono scesi di luminosità a
+      tinta e saturazione invariate, fino a un caso peggiore di 4,56:1; il tema scuro passava già
+      ovunque e non è stato toccato. La misura si rifà leggendo i token dal foglio di stile, così non
+      nasce un secondo elenco di colori da tenere allineato a mano
+- [x] **`prefers-reduced-motion` rispettato**, e durate dei grafici dentro la scala delle _Regole
+      grafiche_. Sotto quella preferenza resta la comparsa e sparisce lo spostamento: le transizioni
+      si riducono **per proprietà** — restano colore, opacità e ombra, sparisce `transform` — e le
+      animazioni non si spengono del tutto, perché Radix aspetta la fine dell'animazione prima di
+      smontare un elemento. I tre grafici ereditavano il valore predefinito di Recharts, **1500 ms**,
+      sei volte il massimo ammesso: ora è impostato a 220 ms e si spegne con quella preferenza
+- [x] **Salto al contenuto, e gestione del focus al cambio di pagina.** Il collegamento «Vai al
+      contenuto» è il primo anello del percorso di tabulazione; al cambio di rotta il focus si sposta
+      sul contenuto, ma non al primo disegno, o il collegamento resterebbe fuori dal percorso.
+      La forma canonica `sr-only focus:not-sr-only` non è stata usata, e il perché — la verificabilità,
+      non un difetto di Tailwind — sta in [D29](00-decisioni-tecniche.md)
 
 ## Definizione di completato
 
@@ -91,9 +106,10 @@ L'applicazione parte con `npm run dev`, mostra il layout completo con navigazion
 funzionante tra pagine ancora vuote, il tema si alterna tra chiaro e scuro, `npm run build`
 e `npm run lint` passano puliti.
 
-**Al 18 agosto 2026:** `npm run build` verde, `npm run lint` esce con 0 (16 avvisi, zero errori),
-`npm run format:check` pulito, `npx vitest run` 54 test verdi. Restano fuori dalla DoD la schermata
-per le eccezioni non gestite, l'icona applicazione, e Tooltip e Table.
+**Al 19 agosto 2026, a fine blocco 2 bis:** `npm run build` verde, `npm run lint` esce con 0
+(15 avvisi, zero errori), `npm run format:check` pulito, `npx vitest run` **70 test verdi su 4
+file**. Restano fuori dalla DoD l'`errorElement` per le eccezioni di rendering, l'icona
+applicazione, e Tooltip e Table.
 
 ## Note
 
