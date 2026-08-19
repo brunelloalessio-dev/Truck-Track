@@ -1,6 +1,6 @@
 # Step 06 — Pianificazione percorso per singolo mezzo
 
-> Stato: **[~] In corso — 14/22 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
+> Stato: **[~] In corso — 14/25 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3, **eseguito il 19 agosto
 > 2026**. L'editor delle tappe è chiuso; restano aperte le caselle del calcolo dell'itinerario, che
@@ -60,6 +60,45 @@ calcolato sul profilo del mezzo scelto.
 - [ ] Indicazioni stradali passo-passo in un pannello richiudibile
 - [x] Ripiego su stima in linea d'aria quando il servizio non è disponibile, con avviso esplicito
 - [x] Salvataggio del percorso calcolato per non ricalcolarlo a ogni apertura
+
+### Il percorso deve seguire le strade, e la spiegazione deve stare dove si guarda
+
+> **Domanda del committente, 19 agosto 2026: «l'itinerario mostra una linea retta fra le tappe, ma
+> dovrebbe seguire le strade — è possibile?»** La risposta misurata è **sì, ed è già costruito**:
+> `calculateRoute` interroga OpenRouteService, decodifica la geometria stradale e passa al profilo
+> `driving-hgv` i vincoli veri del mezzo — altezza, larghezza, lunghezza, massa, carico per asse,
+> merci pericolose. La linea retta è il **ripiego dichiarato** di `src/services/routing.ts`, che
+> scatta quando manca la chiave del servizio, e la scheda «Servizio di calcolo itinerari» delle
+> impostazioni lo spiega già per esteso, con il collegamento per richiederne una gratuita.
+>
+> **Quindi non c'è un difetto nel calcolo. Ce ne sono tre attorno**, e sono le tre caselle qui
+> sotto: la spiegazione sta dove l'utente non sta guardando, il ripiego confonde cause che vogliono
+> risposte diverse, e chi inserisce la chiave **non riottiene** i percorsi già salvati.
+
+- [ ] **Dal pianificatore si arriva alla chiave.** Oggi l'unico segnale è la pastiglia «Stima» del
+      riepilogo, che dice _che_ il numero è stimato e non _perché_ né _come_ rimediare: la scheda che
+      lo spiega vive nelle impostazioni, cioè esattamente dove non si è mentre si guarda una linea
+      retta sulla mappa. La pastiglia deve portare lì. È lavoro piccolo e senza migrazione
+- [ ] **Il ripiego distingue le proprie cause.** `calculateRoute` cattura qualunque errore e
+      restituisce una stima, quindi «nessuna chiave», «servizio irraggiungibile», «quota superata» e
+      **«per questo mezzo non esiste un itinerario»** diventano la stessa linea plausibile. L'ultima
+      è informazione di dominio, non un guasto: per un camion alto quattro metri è **la risposta**, e
+      appiattirla su una linea d'aria è il modo peggiore di darla. Serve il motivo del ripiego
+      conservato su `VehicleRoute`, quindi una migrazione — vedi la nota qui sotto
+- [ ] **I percorsi già stimati si possono rifare** quando la chiave arriva · _blocco 6, con la
+      politica di quota_. Oggi `isStale` guarda solo se le tappe sono cambiate, e il ricalcolo
+      automatico è spento apposta quando la chiave c'è, per non bruciare quota: ne segue che
+      inserendo la chiave **lo storico resta stimato per sempre**, e con lui ogni costo e ogni serie
+      dei report che ci poggiano sopra. Un ricalcolo di massa va offerto dichiarando prima quante
+      chiamate costerà, e a lotti
+
+> **Nota di sequenza, da decidere prima del blocco 4 e non dopo.** Il motivo del ripiego è un campo
+> su `VehicleRoute`, e le **tratte (`legs`)** della casella «Riepilogo per tratta» sono un altro:
+> sono già calcolate e restituite dal client di routing, e oggi vengono scartate perché il modello
+> non ha dove metterle. Il **blocco 4 apre una `version(2)` di Dexie che si fa comunque**: farli
+> viaggiare con lei costa due righe, farli dopo costa una migrazione dedicata — che è esattamente il
+> lavoro doppio che il criterio di [D14](00-decisioni-tecniche.md) esiste per togliere. **Non è
+> deciso**: è la domanda da porre prima che il blocco 4 cominci.
 
 ## Definizione di completato
 

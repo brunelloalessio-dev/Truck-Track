@@ -89,6 +89,20 @@ Quattro caselle dello [Step 06](06-pianificazione-percorso.md), una dello
    di 375 px più 16 di margine. Non è del blocco 3 e non è stato toccato: il rimedio è una riga in
    `AppToaster.tsx` ma tocca **tutte** le notifiche, quindi va deciso come gli altri due.
 
+## La domanda del committente sul percorso che segue le strade
+
+Posta il 19 agosto 2026 a blocco 3 chiuso, e la risposta misurata è **sì, è già costruito**:
+`calculateRoute` interroga OpenRouteService e passa al profilo `driving-hgv` i vincoli veri del mezzo.
+**Serve la chiave gratuita**, in Impostazioni → «Servizio di calcolo itinerari»; senza, la linea retta
+è il ripiego dichiarato di `src/services/routing.ts`.
+
+**Tre cose però mancano davvero, e sono diventate caselle** dello
+[Step 06](06-pianificazione-percorso.md): la pastiglia «Stima» del pianificatore non porta alla
+chiave, il ripiego appiattisce cause che vogliono risposte diverse — «per questo mezzo non esiste un
+itinerario» è informazione di dominio, non un guasto — e **chi inserisce la chiave non riottiene i
+percorsi già salvati**, perché `isStale` guarda solo le tappe. Su un viaggio singolo basta premere
+«Calcola itinerario»; sullo storico serve un ricalcolo di massa, che costa quota ed è blocco 6.
+
 ## Cose da sapere prima di toccare il codice
 
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe, niente
@@ -207,6 +221,10 @@ loro limiti dichiarati. D31 è del blocco 3 e riguarda le due versioni, la caten
   motocicli.
 - **Step 17:** se la manutenzione registrata **sostituisce** `costPerKmExtra` o gli si affianca come
   confronto. Spetta al blocco 5.
+- **Step 06, e va decisa prima che il blocco 4 cominci:** se le **tratte (`legs`)** e il **motivo del
+  ripiego** su `VehicleRoute` viaggino dentro la `version(2)` che il blocco 4 apre comunque. Due
+  righe adesso, una migrazione dedicata dopo. È la domanda nata dalla richiesta del committente sul
+  percorso che deve seguire le strade.
 - **Step 06:** se il riordino delle tappe a trascinamento serva davvero. La domanda è più tiepida di
   ieri: il riordino a frecce funziona, è accessibile da tastiera, e ora che la tappa ha una scheda
   propria il trascinamento è meno centrale di quanto sembrasse.
@@ -281,6 +299,15 @@ sono oggi tre stringhe, e a un testo non si attacca una patente.
    con il campione v1 congelato in src/db/backup-v1.fixture.json: NON riscriverla. Le si aggiunge un
    passo, e i valori predefiniti vanno in un modulo unico condiviso con l'upgrade() di Dexie — è la
    prima volta che quel modulo serve davvero, perché il blocco 3 non aveva predefiniti da condividere.
+
+## Una domanda da porre PRIMA di scrivere la migrazione, non dopo
+La version(2) di Dexie si fa comunque, e su VehicleRoute ci sono due campi che aspettano una
+migrazione che non hanno: le TRATTE (legs), già calcolate e restituite dal client di routing e oggi
+scartate perché il modello non ha dove metterle, e il MOTIVO DEL RIPIEGO, che serve a distinguere
+«nessuna chiave» da «per questo mezzo non esiste un itinerario» — sono le caselle nuove dello Step 06.
+Farli viaggiare con questa migrazione costa due righe; farli dopo costa una migrazione dedicata, che
+è il lavoro doppio che D14 esiste per togliere. NON è deciso, e non deciderlo tu: chiedilo, e se la
+risposta è sì entrano nell'elenco del punto 3.
 
 ## Che cosa NON comprende, ed è deliberato
 I report di manutenzione (17B, blocco 8). Il modello dei costi e il prezzo storicizzato (blocco 5),

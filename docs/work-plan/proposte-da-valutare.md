@@ -525,7 +525,19 @@ _Lavoro che si aggancia al dettaglio tappa, cioè alla sessione che sta per comi
 
 ### 14. La provenienza del percorso non arriva dove i numeri si guardano, e il ripiego confonde tre cause diverse
 
-**M** · coperta in parte · fusa da: «Provenienza e freschezza dei percorsi salvati» + il punto sul ripiego 404/servizio non disponibile di «Politica di quota e di errore condivisa fra le schede»
+**M** · coperta in parte · **IN PARTE PROMOSSA A PIANO** il 19 agosto 2026 · fusa da: «Provenienza e freschezza dei percorsi salvati» + il punto sul ripiego 404/servizio non disponibile di «Politica di quota e di errore condivisa fra le schede»
+
+> **Il committente ci è arrivato per la porta principale**, chiedendo perché l'itinerario mostri una
+> linea retta invece di seguire le strade. Tre pezzi di questa scheda sono quindi diventati caselle
+> dello [Step 06](06-pianificazione-percorso.md): la pastiglia «Stima» che porta alla chiave, il
+> motivo del ripiego conservato sul percorso, e il ricalcolo dei percorsi già stimati. Restano qui,
+> **non promossi**, la provenienza nei report e nell'elenco viaggi — che sono blocco 8 — e la forma
+> che quella colonna deve prendere senza violare S4.
+>
+> **Una riga dell'evidenza qui sotto è invecchiata**, e va letta sapendolo: `settings.orsApiKey` non
+> esiste più dal blocco 2 bis — la chiave è uscita da `Settings` ([D28](00-decisioni-tecniche.md)) e
+> la guardia oggi è `if (orsApiKey) return`. La sostanza non cambia: il ricalcolo automatico gira
+> **solo** quando la chiave manca, ed è deliberato per non bruciare quota.
 
 **Il problema.** Un percorso calcolato senza chiave ORS, o durante un guasto, viene salvato con `provider: 'estimate'` e non viene mai più ricalcolato: il ricalcolo automatico è attivo solo quando la chiave NON c'è (`if (settings.orsApiKey) return`, useTripPlanner.ts:89) e non esiste alcun comando per rifare i percorsi vecchi. La stima è una linea d'aria per 1,32 (lib/geo.ts:20) e diventa la base di ogni costo e di ogni serie dei report (analytics.ts:28-36). Tutti i percorsi dei dati dimostrativi sono `estimate` (seed.ts:163). E il ripiego appiattisce cause diverse: `calculateRoute` cattura qualunque errore e ritorna una stima (routing.ts:138-141), quindi «nessuna chiave», «servizio irraggiungibile», «quota superata» e «nessun itinerario possibile per questo mezzo» — che per un camion alto quattro metri è un'informazione di dominio importante — diventano tutti la stessa linea dall'aria plausibile.
 
