@@ -98,6 +98,22 @@ export function TripPlannerPage() {
     })
   }
 
+  /**
+   * `tripRepo.duplicate` era scritta, collaudata e **irraggiungibile**: mancava il pulsante. Le
+   * consegne ricorrenti sono la norma, quindi ricopiare a mano dieci tappe era l'alternativa.
+   */
+  const duplicate = async () => {
+    if (!trip) return
+    const copy = await tripRepo.duplicate(trip.id)
+    if (!copy) return
+    // Il messaggio dice ciò che succede davvero, e non di più: il **mezzo del viaggio resta**
+    // quello di partenza — un giro che si ripete di solito lo fa con lo stesso camion — mentre
+    // ad azzerarsi è l'assegnazione delle singole tappe, che è il risultato di una ripartizione
+    // e va rifatta. Verificato nell'archivio, non dedotto.
+    toast.success(`"${copy.name}" creato come bozza, con le stesse tappe.`)
+    navigate(`/trips/${copy.id}`)
+  }
+
   const remove = async () => {
     if (!trip) return
     const confirmed = await confirm({
@@ -136,6 +152,9 @@ export function TripPlannerPage() {
           void planner
             .setVehicle(id)
             .catch(reportFailure('Non è stato possibile cambiare il mezzo del viaggio.'))
+        }
+        onDuplicate={() =>
+          void duplicate().catch(reportFailure('Non è stato possibile duplicare il viaggio.'))
         }
         onDelete={() => void remove()}
       />

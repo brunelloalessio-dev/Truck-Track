@@ -1,8 +1,8 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 12/25 fatti, 6 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **M** · Dipende da: Step 01
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026; residuo distribuito nei blocchi 3, 4 e 7.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026, e il blocco 3 ha chiuso le due caselle del **file** di backup; residuo distribuito nei blocchi 4 e 7.
 
 ## Obiettivo
 
@@ -100,6 +100,17 @@ Il [blocco 4](17-manutenzioni-scadenze.md) apre la **prima migrazione dello sche
 progetto**. Due cose costano poco dentro una migrazione già in corso e molto in una dedicata, quindi
 o viaggiano con lei o non si fanno adesso.
 
+> **Due caselle di questa sezione sono state anticipate al blocco 3, e solo due.** L'innalzamento
+> del file di backup e il campione congelato sono usciti di qui il 19 agosto perché erano l'unica
+> parte che **diventava più cara ogni giorno**: dal blocco 4 in poi esistono file esportati che
+> nessuno saprebbe più leggere, e il campione v1 va catturato finché v1 è la forma in circolazione.
+> `companyId` e `archivedAt` **restano dove sono**: non deperiscono, e il blocco 3 non li ha
+> toccati. Il blocco 4 eredita quindi una catena che esiste già, e le aggiunge un passo `2→3`
+> invece di costruirla — vedi [D31](00-decisioni-tecniche.md).
+>
+> **E la `version(2)` di Dexie non è stata anticipata affatto**: i quattro campi del blocco 3 non
+> sono indicizzati, quindi non c'è nulla da migrare. La prima resta questa.
+
 **Che cosa NON entra, e perché va detto:** `updatedAt` su tutte le entità e la separazione di
 `Settings` sono stati valutati per questa migrazione e **spostati**. Il primo non ha alcun
 consumatore finché i dati vivono in un posto solo, e quando servirà si azzererà a _adesso_ senza
@@ -107,7 +118,12 @@ perdere nulla di importante; la seconda risolve un difetto che morde nel **blocc
 aziende smettono di condividere un solo prezzo del gasolio, ed è lì che va. Registrarlo serve a non
 riproporli a ogni revisione.
 
-- [ ] **La catena di innalzamento del file di backup, prima della validazione.**
+- [x] **La catena di innalzamento del file di backup, prima della validazione.** _Fatta nel blocco 3._ `src/db/backupUpgrades.ts`, puro e senza Dexie, entra in `readValidatedBackup` **prima**
+      di `safeParse`; il gate «file troppo nuovo» si è spostato lì da `importAll`, così tutta la
+      logica di versione sta in un posto solo. Il passo `v1→v2` è **dichiaratamente identità** — i
+      campi nuovi sono opzionali — ma esiste, e un buco nel registro solleva invece di passare
+      oltre in silenzio: il perché sta in [D31](00-decisioni-tecniche.md). Il testo originale
+      resta qui sotto perché descrive il problema, che è la parte che non invecchia.
       `backupDataSchema` è uno `z.object` con le tabelle come chiavi **obbligatorie**: nel momento in
       cui le due tabelle della manutenzione vi entrano, ogni file esportato prima di quel giorno
       fallisce `safeParse` e l'applicazione risponde «il file non è un backup valido». Non è una
@@ -115,9 +131,11 @@ riproporli a ogni revisione.
       `v1→v2` applicate all'oggetto JSON **prima** di validarlo — non un motore di migrazione — e i
       valori predefiniti vanno scritti in un modulo unico condiviso con l'`upgrade()` di Dexie, o la
       riga migrata dal database e quella migrata dal file divergono al primo campo
-- [ ] **Un backup campione per versione di schema**, tenuto nel repository come dato di prova. È ciò
-      che rende verificabile la casella «test di migrazione» qui sotto, che oggi non ha nulla su cui
-      girare
+- [x] **Un backup campione per versione di schema**, tenuto nel repository come dato di prova.
+      _Fatto nel blocco 3._ `src/db/backup-v1.fixture.json` è un file nella forma che
+      l'esportazione produceva **prima** del blocco 3, e va catturato adesso proprio perché è la
+      forma oggi in circolazione. È ciò che rende verificabile la casella «test di migrazione» qui
+      sotto — che ora ha su cui girare, per il lato file
 - [ ] **`companyId` su `Stop` e `VehicleRoute`**, indicizzato, riempito nell'`upgrade` risalendo dal
       viaggio e scritto dai repository in creazione, mai dai chiamanti. Sono le uniche due entità che
       non lo portano, e l'appartenenza si deduce solo passando da `Trip`: è il motivo per cui
@@ -133,7 +151,10 @@ riproporli a ogni revisione.
 
 - [ ] Test dei repository su database in memoria
 - [ ] Test del ciclo export → import (i dati devono tornare identici)
-- [ ] Test di migrazione da versione precedente dello schema
+- [~] Test di migrazione da versione precedente dello schema. **Il lato file c'è**: undici casi in
+  `backupUpgrades.test.ts` sul campione v1 congelato — innalzamento, ordine, purezza, buchi
+  nella catena, file dal futuro, spazzatura che passa intatta. Il lato Dexie non ha ancora
+  nulla su cui girare, perché la prima `version(2)` è del blocco 4
 
 ## Definizione di completato
 
@@ -152,7 +173,10 @@ esattamente lo stato precedente.
   punto dichiarato del layer — senza un tipo che una futura `HttpRepository` possa implementare, la
   promessa di [D04](00-decisioni-tecniche.md) resta verbale.
 - **Le migrazioni non esistono.** C'è solo `SCHEMA_VERSION` e il rifiuto dei backup più nuovi:
-  nessun `db.version(n).upgrade()`. La prima migrazione vera arriva con il **blocco 4**, lo
+  nessun `db.version(n).upgrade()`. **Aggiornato il 19 agosto:** il lato **file** ora esiste ed è
+  collaudato, e `SCHEMA_VERSION` si chiama `BACKUP_SCHEMA_VERSION` proprio per non farlo confondere
+  con l'altro. Il lato Dexie resta alla `version(1)`, e non per ritardo:
+  vedi [D31](00-decisioni-tecniche.md). La prima migrazione vera arriva con il **blocco 4**, lo
   [Step 17](17-manutenzioni-scadenze.md): due tabelle nuove, e i due campi di scadenza che lasciano
   `Vehicle` per diventare scadenze vere ([D23](00-decisioni-tecniche.md)). Il documento diceva
   «arriva con il proprietario esplicito dello Step 15»: quel proprietario è stato cancellato, e la

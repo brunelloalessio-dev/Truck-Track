@@ -85,6 +85,38 @@ export function clock(minutesFromMidnight: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
+const CLOCK_PATTERN = /^(\d{1,2}):(\d{2})$/
+
+/**
+ * L'inverso di `clock`: da "08:30" ai minuti dalla mezzanotte, `null` se non è un orario.
+ *
+ * Serve perché `<input type="time">` parla in "HH:MM" mentre il modello tiene i minuti, e la
+ * conversione fra i due non può stare in un componente: è la regola delle unità, e questo è il
+ * modulo che la fa rispettare.
+ *
+ * Restituisce `null` invece di ripiegare su zero, per la ragione già scritta in `parseDecimal`:
+ * uno zero silenzioso qui sarebbe la mezzanotte, cioè un orario perfettamente plausibile e
+ * completamente inventato. Un campo svuotato — la stringa vuota — è un'assenza e passa anch'esso
+ * da `null`: chi chiama distingue i due casi guardando il testo, non il risultato.
+ *
+ * Il "24:00" non si accetta, benché `MINUTES_PER_DAY` lo ammetta come limite: nessun browser lo
+ * produce da un campo orario, e riconoscerlo qui vorrebbe dire supportare una scrittura che
+ * l'interfaccia non sa nemmeno mostrare.
+ */
+export function parseClock(raw: string): number | null {
+  const match = CLOCK_PATTERN.exec(raw.trim())
+  if (match === null) return null
+  const hours = Number(match[1])
+  const minutes = Number(match[2])
+  if (hours > 23 || minutes > 59) return null
+  return hours * 60 + minutes
+}
+
+/** La finestra oraria come si legge: "08:00 – 12:00". */
+export function timeRange(fromMinutes: number, toMinutes: number): string {
+  return `${clock(fromMinutes)} – ${clock(toMinutes)}`
+}
+
 export function percent(value: number, decimals = 0): string {
   return `${num(value * 100, decimals)}%`
 }

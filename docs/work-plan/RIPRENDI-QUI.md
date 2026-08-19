@@ -3,8 +3,8 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 2 bis chiuso** (tenuta dei dati) · **due ADR
-nuovi, [D28](00-decisioni-tecniche.md) e [D29](00-decisioni-tecniche.md)**
+**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 3 chiuso** (dettaglio della tappa) · **un ADR
+nuovo, [D31](00-decisioni-tecniche.md)**
 
 ---
 
@@ -16,161 +16,156 @@ indirizzi, ottimizzazione dell'ordine delle tappe, calcolo costi, report su otto
 dimostrativi, backup JSON. Si usa anche su telefono e su tablet, salvo il pianificatore, che è
 deliberatamente rimasto indietro e ha il suo motivo.
 
-**Da oggi l'archivio è degno di fiducia**, e questo era il punto del blocco appena chiuso: una
-perdita si **vede** invece di essere coperta dai dati dimostrativi, il backup ha una data che
-invecchia sotto gli occhi, e un avvio che va male lo dice invece di lasciare la pagina bianca. I dati
-veri si possono inserire — che è la condizione perché i blocchi 3, 4 e 5 non si collaudino per sempre
-sul seed.
+**Da oggi una tappa si può descrivere.** Era il buco più grosso rimasto fra modello e interfaccia:
+`stopRepo.update` non aveva **un solo chiamante** in tutto il progetto, quindi ogni tappa nasceva con
+0 kg e restava così per sempre, e i carichi realistici si vedevano solo perché li inventava il seed.
+Adesso carico, bancali, sosta, finestra oraria, priorità, tipologia richiesta e note si compilano da
+un dialogo — e i vincoli del blocco 6 avranno dati su cui mordere.
 
 L'avanzamento puntuale è in [README.md](README.md), la sequenza di lavoro pure.
 
-| Comando                | Esito, il 19 agosto 2026                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run build`        | verde                                                                                     |
-| `npx vitest run`       | **74 test verdi su 4 file** — erano 54 su 2                                               |
-| `npm run lint`         | esce con 0 — 15 avvisi, tutti preesistenti, errori nessuno                                |
-| `npm run format:check` | verde                                                                                     |
-| Verifica nel browser   | quattro schermate di avvio, primo avvio, importazione e sfratto simulato: tutte a schermo |
+| Comando                | Esito, il 19 agosto 2026                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run build`        | verde                                                                                    |
+| `npx vitest run`       | **120 test verdi su 7 file** — erano 74 su 4                                             |
+| `npm run lint`         | esce con 0 — 15 avvisi, tutti preesistenti, errori nessuno                               |
+| `npm run format:check` | verde                                                                                    |
+| Verifica nel browser   | importazione di un backup v1, dialogo, cancellazione dei campi, duplicazione, tre soglie |
 
 ## La prossima cosa da fare
 
-**Blocco 3 — [Step 06](06-pianificazione-percorso.md), il dettaglio della tappa.** Il prompt pronto
-da incollare è in fondo a questo documento.
+**Blocco 4 — [Step 17](17-manutenzioni-scadenze.md), le manutenzioni e le scadenze.** Il prompt
+pronto da incollare è in fondo a questo documento.
 
-`stopRepo.update` non ha un solo chiamante: **ogni tappa nasce con 0 kg e resta così per sempre**, e
-`tripRepo.duplicate` è scritta, collaudata e non raggiungibile perché manca il pulsante. Senza
-carichi veri i vincoli del blocco 6 non possono mordere.
+È il blocco che apre la **prima `version(2)` di Dexie** della storia del progetto. E il suo perimetro
+è **più largo di com'era il 18 agosto**: con [D25](00-decisioni-tecniche.md) entrano anche patente,
+CQC, carta tachigrafica e visita medica di chi guida, quindi il blocco 4 dipende da una **rubrica
+autisti** che prima non era prevista.
 
-La stessa migrazione porta `timeWindow`, `priority` e i **bancali** di
-[D24](00-decisioni-tecniche.md), o `Stop` si migra due volte.
+## Che cosa ha chiuso il blocco 3
 
-## Che cosa ha chiuso il blocco 2 bis
+Quattro caselle dello [Step 06](06-pianificazione-percorso.md), una dello
+[Step 03](03-company-flotta.md) e due dello [Step 02](02-modello-dati.md). Le scelte stanno in
+[D31](00-decisioni-tecniche.md); qui il senso.
 
-Le sei caselle di [Step 02](02-modello-dati.md) «Tenuta dei dati» e le tre di
-[Step 01](01-fondamenta.md) «Accessibilità». Le scelte stanno in [D28](00-decisioni-tecniche.md) e
-[D29](00-decisioni-tecniche.md); qui il senso.
+- **`StopDetailDialog` è il primo chiamante di `stopRepo.update`.** Carico in kg, m³ e **bancali**,
+  tempo di sosta, finestra oraria, priorità, tipologia di mezzo richiesta, note.
+- **I bancali di [D24](00-decisioni-tecniche.md) esistono su entrambi i lati**, `Stop.demandPallets`
+  e `Vehicle.capacityPallets`, **opzionali**. Il vincolo che li confronta resta al blocco 6, con il
+  terzo canale di `AssignmentResult`. I dati dimostrativi li dichiarano su **una sola** delle due
+  aziende, apposta: con un caso solo la regola dei due lati non si vedrebbe.
+- **`tripRepo.duplicate` ha un pulsante**, nell'intestazione del pianificatore. Le sue due scritture
+  sono ora in transazione: finché non aveva chiamanti, un fallimento a metà non lo vedeva nessuno.
+- **La catena di innalzamento del file di backup esiste**, `src/db/backupUpgrades.ts`, pura e senza
+  Dexie, e gira **prima** di `safeParse`. Con lei il campione congelato
+  `src/db/backup-v1.fixture.json`, catturato mentre v1 è ancora la forma in circolazione.
+- **Il commento su `assignStopsToVehicles`**: il controllo di capacità cumulativo **è corretto**,
+  perché una tappa non è un ritiro, e non va «aggiustato».
 
-- **Il primo avvio è una scelta esplicita.** `ensureSeeded()` non esiste più: chi apre un archivio
-  vuoto sceglie fra partire da zero, importare un backup e caricare i dati dimostrativi — e il titolo
-  dice il fatto, «l'archivio di questo browser è vuoto», non «benvenuto», perché la stessa schermata
-  la vede chi i dati li aveva. **La traccia della scelta vive dentro l'archivio**, non in
-  `localStorage`: una sentinella scritta fuori sopravviverebbe allo sfratto e lo nasconderebbe.
-- **La conservazione si chiede al browser**, dentro un gesto dell'utente, e l'esito si legge nelle
-  impostazioni. **Misurato: Chromium risponde no**, in silenzio, con 341 kB occupati su 4,9 GB
-  concessi. `false` è davvero il caso normale da progettare, non l'errore da segnalare.
-- **La data dell'ultimo backup si vede**, e oltre i 14 giorni compare una pastiglia nella barra
-  superiore che porta alle impostazioni e sparisce da sola appena il backup c'è.
-- **La chiave di OpenRouteService è uscita da `Settings`** e quindi dal file di backup. Due
-  serrature sulla stessa porta: il campo non è più nel modello, e l'esportazione tiene solo i campi
-  che il modello dichiara — così la promessa non dipende dall'ordine di due promesse.
-- **L'avvio ha sette fasi e un `try/catch`**, gli eventi Dexie `blocked` e `versionchange` compresi.
-- **Gli errori arrivano a qualcuno:** `showError` è l'unico punto di uscita, `describeError` è puro e
-  collaudato, e c'è un gestore di `unhandledrejection`.
-- **Accessibilità:** i token di stato del tema chiaro sono stati abbassati dopo una misura WCAG,
-  `prefers-reduced-motion` è rispettato, i grafici non animano più per un secondo e mezzo, e c'è il
-  salto al contenuto.
+**Tre decisioni che vale la pena conoscere prima di toccare qualcosa** — per esteso in D31:
 
-**Quattro difetti trovati solo misurando**, che è il motivo per cui si misura:
+1. **Dexie è rimasta alla `version(1)`.** I quattro campi nuovi non sono indicizzati, quindi non c'è
+   niente da migrare, e una `version(2)` per nulla farebbe partire una transazione di cambio versione
+   in ogni browser esistente. La **versione del file** invece è andata a 2, e `SCHEMA_VERSION` si
+   chiama ora `BACKUP_SCHEMA_VERSION` proprio per non far confondere i due numeri. **Da oggi
+   divergono, ed è corretto: riallinearli sembra una correzione e non lo è.**
+2. **Il passo `v1→v2` della catena non fa niente, ma esiste.** Senza uno step dichiarato la catena
+   non distinguerebbe «versione conosciuta e a posto» da «versione ignota», e il primo passo vero
+   verrebbe scritto dal blocco 4 nel momento in cui serve davvero. Un buco nel registro **solleva**,
+   e c'è un test che lo verifica.
+3. **L'assenza di `priority` _è_ la priorità normale**, e non si scrive mai `'normal'` in archivio:
+   «normale» ha una rappresentazione sola. Ne segue che una cancellazione si scrive con `undefined`
+   **esplicito** — `Table.update` di Dexie tratta `undefined` come cancellazione della chiave, mentre
+   una chiave omessa non è un'istruzione e lascerebbe lì il valore precedente.
 
-1. **`onBlocked` era cablato sulla fase sbagliata**, e la schermata «un'altra scheda tiene aperto
-   l'archivio» era codice morto. Non l'ho scritta sbagliata: l'ho **rotta io** con una sostituzione
-   di prova che ha colpito tutte le occorrenze invece di una. L'ha trovata il `critic`, ed è il
-   motivo per cui quel passaggio non è facoltativo.
-2. **Il pulsante «Esporta backup» dipingeva 21 px di testo fuori dal proprio bordo a 375 px**,
-   perché stava nell'intestazione della scheda. Un `whitespace-nowrap` che non entra non stringe il
-   pulsante.
-3. **La barra superiore sbordava di 4 px a 375 px** appena le si aggiungeva la pastiglia del backup:
-   il selettore dell'azienda non scendeva sotto la larghezza del nome. Rimediato con `min-w-0`, che
-   è la stessa lezione di [D22](00-decisioni-tecniche.md) su un altro elemento.
-4. **La misura dello sbordo aveva un terzo punto cieco.** Non il documento, non `main`: un elemento
-   con `overflow: visible` più largo del proprio riquadro non fa scorrere niente e dipinge fuori dai
-   bordi. Ne restano due preesistenti, censiti nello [Step 16](16-tablet-e-mobile.md).
+**Due cose trovate solo misurando**, che è il motivo per cui si misura:
 
-E **una cosa che sembrava un difetto e non lo era**: `sr-only focus:not-sr-only` sembrava non
-funzionare, e la causa era il browser automatico — `document.hasFocus()` è falso, quindi nessun
-elemento corrisponde a `:focus`. È la famiglia di trappole di [D13](00-decisioni-tecniche.md), e il
-primo posto da guardare quando qualcosa «non funziona» solo lì.
+1. **La notifica della duplicazione diceva il falso.** Prometteva «il mezzo è da assegnare», e il
+   viaggio copiato **tiene** il proprio mezzo: ad azzerarsi è l'assegnazione delle singole tappe. È
+   stato corretto il messaggio, non il comportamento — tenere il mezzo è la cosa giusta per una
+   consegna che si ripete.
+2. **Un terzo sbordo orizzontale preesistente**, censito nello [Step 16](16-tablet-e-mobile.md): a
+   375 px la notifica di Sonner dipinge 16 px fuori dallo schermo, perché si dà una larghezza propria
+   di 375 px più 16 di margine. Non è del blocco 3 e non è stato toccato: il rimedio è una riga in
+   `AppToaster.tsx` ma tocca **tutte** le notifiche, quindi va deciso come gli altri due.
 
 ## Cose da sapere prima di toccare il codice
 
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe, niente
   `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna passa da
   `src/services/cache.ts`, due sole soglie responsive (`tablet:`, `desktop:`) più `touch:`.
-- **Nuovo da oggi, e sono due regole che si dimenticano facilmente:**
+- **Nuovo da oggi:**
+  1. **La versione del file di backup e quella di Dexie sono due numeri diversi.** Chi aggiunge una
+     tabella al backup aggiunge un passo alla catena in `src/db/backupUpgrades.ts`, e c'è un test che
+     diventa rosso se se ne dimentica. Chi cambia gli **indici** tocca `db.version(n)`, che è un'altra
+     cosa. [D31](00-decisioni-tecniche.md).
+  2. **Per cancellare un campo si passa `undefined` esplicito**, non si omette la chiave.
+  3. **`clock()` e `parseClock()`** di `src/lib/format.ts` sono le due metà della conversione fra
+     "HH:MM" e i minuti dalla mezzanotte. Non se ne scrive una terza dentro un componente.
+- **Le due regole del blocco 2 bis restano vive:**
   1. **Ciò che non deve finire nel backup non sta nelle tabelle Dexie**, ma dietro
-     `src/lib/localValue.ts`. `exportAll()` esporta le tabelle: un segreto scritto in `Settings`
-     finisce nel file che l'utente passa a un collega.
+     `src/lib/localValue.ts`.
   2. **Un errore che l'utente deve vedere passa da `showError`**, e le scritture che partono senza
      essere attese si chiudono con `.catch(reportFailure('…'))`. Esiste un gestore di
      `unhandledrejection`: una promessa rifiutata e dimenticata diventa una notifica generica in
-     faccia all'utente, che è peggio di un messaggio scritto bene. Un silenzio voluto si dichiara,
-     come fa `bestEffort` in `src/services/cache.ts`.
-- **La chiave OpenRouteService è opzionale** e **non vive più in `Settings`**: si legge con
+     faccia all'utente, che è peggio di un messaggio scritto bene.
+- **La chiave OpenRouteService è opzionale** e **non vive in `Settings`**: si legge con
   `useOrsApiKey()` e si ripulisce con `apiKeyForRequests()`. Senza chiave l'applicazione stima le
   distanze in linea d'aria e usa Nominatim.
 - **Si scrive prima il telefono.** La classe senza prefisso è il caso stretto; `tablet:` e
   `desktop:` allargano.
 - **Un campo o un pulsante non dichiara la propria altezza:** la prende da `CONTROL_CLASS` o da
   `Button`. Le righe di elenco e di navigazione stanno a `h-9` e non sono controlli — è
-  [D30](00-decisioni-tecniche.md), e il `critic` lo segnalerà a chi non lo sa.
+  [D30](00-decisioni-tecniche.md).
 - **Niente memoria dell'agente su questo progetto.** Tutto ciò che deve sopravvivere alla sessione va
   scritto in un file Markdown nel repository.
 - **MapLibre è bloccato alla 5.24**, non aggiornare alla 6: vedi [D10](00-decisioni-tecniche.md).
 - **Se qualcosa sembra non muoversi o non reagire nel browser automatico**, leggi
-  [D13](00-decisioni-tecniche.md) prima di sospettare il codice. Le conseguenze note sono cinque, e
-  la quinta è di oggi: **il documento non ha il focus**, quindi `:focus` non corrisponde a nulla e
-  nessuna verifica sul focus è possibile lì.
-- **Su iPhone e iPad l'installazione alla schermata Home non è un vezzo: è la condizione per tenere i
-  dati.** Safari cancella lo storage script-writable dopo sette giorni d'uso senza interazione con il
-  sito, e le applicazioni della Home sono esentate — ma hanno un archivio **separato**, quindi vanno
-  installate **prima** di inserire dati veri. È in [D27](00-decisioni-tecniche.md); la casella che la
-  renderebbe possibile — manifest e icone — è ancora aperta nello [Step 01](01-fondamenta.md).
+  [D13](00-decisioni-tecniche.md) prima di sospettare il codice. Se ne è aggiunta una **sesta**
+  conseguenza il 19 agosto: **il menu a tendina di un `<select>` nativo non si apre**, quindi una
+  scelta si verifica impostando il valore e lasciando partire l'evento, non cliccando.
+- **La porta del server di sviluppo si può imporre con `PORT`**, e `.claude/launch.json` ha
+  `autoPort`. Serve quando due sessioni girano insieme sulla stessa cartella: senza, la seconda non
+  ha una porta libera e non può verificare niente nel browser.
 - **Prettier è configurato sui numeri del progetto**, non sui valori predefiniti. Non rilanciare la
   riformattazione globale e non cambiare le impostazioni senza rileggere
   [D17](00-decisioni-tecniche.md).
 
 ## Debiti tecnici aperti, in ordine di urgenza
 
-I primi tre della lista precedente sono chiusi: l'archivio non si perde più in silenzio, gli errori
-di scrittura arrivano a qualcuno, e la chiave del servizio di routing non viaggia più nel backup.
+I primi tre della lista precedente sono chiusi: i campi della tappa si compilano, `tripRepo.duplicate`
+è raggiungibile, e il file di backup di oggi continuerà ad aprirsi dopo il blocco 4.
 
-1. **I campi della tappa non sono modificabili:** `stopRepo.update` non ha un solo chiamante, e ogni
-   tappa nasce a 0 kg. **È il blocco 3, cioè la prossima cosa**, e la stessa migrazione porta i
-   bancali di [D24](00-decisioni-tecniche.md).
-2. **`tripRepo.duplicate` è scritta e collaudata e non è raggiungibile.** Manca il pulsante.
-   Blocco 3.
-3. **Il file di backup di oggi smetterà di aprirsi il giorno del blocco 4.** `backupDataSchema` ha le
-   tabelle come chiavi obbligatorie: appena entrano le due della manutenzione, ogni file esportato
-   prima fallisce la validazione. Serve una catena di innalzamento `v1→v2` **prima** della
-   validazione, e va fatta nel blocco 3 — dopo il blocco 4 esistono già file irrecuperabili. È la
-   voce 5 di [proposte-da-valutare.md](proposte-da-valutare.md).
-4. **Cancellare un mezzo azzera all'indietro i suoi consuntivi**, e cancellare una sede lascia il
+1. **Cancellare un mezzo azzera all'indietro i suoi consuntivi**, e cancellare una sede lascia il
    viaggio senza punto di partenza. Blocco 4, [D26](00-decisioni-tecniche.md).
-5. **Nessun registro di manutenzione**, e dal 19 agosto il perimetro comprende le scadenze di chi
-   guida, quindi il blocco 4 dipende da una **rubrica autisti**. [Step 17](17-manutenzioni-scadenze.md).
-6. **Zero test sul calcolo dei costi**, benché sia un modulo puro e benché `CLAUDE.md` imponga il
+2. **Nessun registro di manutenzione**, e dal 19 agosto il perimetro comprende le scadenze di chi
+   guida, quindi il blocco 4 dipende da una **rubrica autisti**.
+   [Step 17](17-manutenzioni-scadenze.md).
+3. **Zero test sul calcolo dei costi**, benché sia un modulo puro e benché `CLAUDE.md` imponga il
    `critic` su ogni sua modifica. Blocco 5.
-7. **Il prezzo carburante non è storicizzato**, e i report rivalorizzano ogni viaggio passato al
+4. **Il prezzo carburante non è storicizzato**, e i report rivalorizzano ogni viaggio passato al
    prezzo di oggi. Blocco 5.
-8. **`optimizer.ts` ha una seconda formula dei costi** che ignora costo fisso e costo autista.
+5. **`optimizer.ts` ha una seconda formula dei costi** che ignora costo fisso e costo autista.
    Blocco 5.
-9. **`src/app/data.ts` viola H4**, con 17 dipendenti, e due dei suoi hook leggono tabelle intere di
-   tutte le aziende. Blocco 7. I tre hook nuovi del blocco 2 bis non peggiorano la violazione: usano
-   `useSyncExternalStore` verso servizi, non Dexie.
-10. **Nessun ambiente DOM per i test**, e manca `fake-indexeddb`. Si sente: il blocco 2 bis ha
-    collaudato con test puri tutto ciò che poteva — 20 test nuovi — e ha dovuto verificare **a mano
-    nel browser** il primo avvio, l'importazione, il travaso della chiave e le schermate di guasto.
-    Blocco 7, da valutare se anticiparlo al 3.
-11. **La gestione delle sedi non esiste dall'interfaccia:** `depotRepo` ha zero chiamanti in
-    scrittura. Quando nascerà, deve nascere **già con l'archiviazione**. Blocco 7.
-12. **Motorizzazioni ibride e plug-in.** Blocco 5.
-13. **Manca la schermata per le eccezioni di rendering:** nessun `errorElement`, nessun error
-    boundary. Il caso peggiore — l'avvio — è coperto dal blocco 2 bis; un'eccezione durante il
-    rendering lascia ancora la pagina bianca. Blocco 7.
-14. **Il pianificatore su schermo stretto è ancora rotto**, ed è voluto. Step 16B, blocco 6 bis.
-15. **Due sbordi orizzontali preesistenti**, misurati il 19 agosto e non chiusi perché il rimedio
-    generale tocca `CardHeader`, che è condiviso: [Step 16](16-tablet-e-mobile.md).
-16. **Nessuna copia dei dati fuori da questo browser.** Non è un debito di codice: è la domanda di
+6. **`src/app/data.ts` viola H4**, con 17 dipendenti, e due dei suoi hook leggono tabelle intere di
+   tutte le aziende. Blocco 7.
+7. **Nessun ambiente DOM per i test**, e manca `fake-indexeddb`. Il blocco 3 ha collaudato con test
+   puri tutto ciò che poteva — 46 test nuovi, tutti su funzioni pure — e ha dovuto verificare **a
+   mano nel browser** l'importazione di un backup v1, il salvataggio e la cancellazione dei campi, la
+   duplicazione e la persistenza. Con `fake-indexeddb` quella verifica sarebbe un test. Blocco 7, da
+   valutare se anticiparlo.
+8. **`VehicleRoute` non ha le tratte (`legs`)**, benché il client di routing le calcoli e le
+   restituisca: vengono scartate. È la casella «riepilogo per tratta» dello Step 06, e richiede una
+   migrazione vera — quindi conviene farla viaggiare con una che si fa comunque.
+9. **La gestione delle sedi non esiste dall'interfaccia:** `depotRepo` ha zero chiamanti in
+   scrittura. Quando nascerà, deve nascere **già con l'archiviazione**. Blocco 7.
+10. **Motorizzazioni ibride e plug-in.** Blocco 5.
+11. **Manca la schermata per le eccezioni di rendering:** nessun `errorElement`, nessun error
+    boundary. Blocco 7.
+12. **Il pianificatore su schermo stretto è ancora rotto**, ed è voluto. Step 16B, blocco 6 bis.
+13. **Tre sbordi orizzontali preesistenti**, censiti nello [Step 16](16-tablet-e-mobile.md): due dal
+    19 agosto mattina, il terzo — la notifica a 375 px — trovato dal blocco 3.
+14. **Nessuna copia dei dati fuori da questo browser.** Non è un debito di codice: è la domanda di
     [D27](00-decisioni-tecniche.md), e aspetta il committente.
 
 ## Decisioni prese
@@ -181,40 +176,25 @@ Step 15 è cancellato.
 
 **Il 19 agosto, nove decisioni del committente** in [D24](00-decisioni-tecniche.md),
 [D25](00-decisioni-tecniche.md), [D26](00-decisioni-tecniche.md) e
-[D27](00-decisioni-tecniche.md). In sintesi, e per esteso negli ADR:
+[D27](00-decisioni-tecniche.md). In sintesi:
 
-- **Il carico** (D24): i bancali si contano come terza dimensione **opzionale**, e il vincolo si
-  applica solo quando entrambi i lati hanno il dato; il ritiro non si modella — da cui il controllo
-  di capacità cumulativo di `assignStopsToVehicles` **è corretto** e non va «aggiustato»; motrice e
+- **Il carico** (D24): i bancali si contano come terza dimensione **opzionale** — **fatti dal blocco
+  3** — e il vincolo si applica solo quando entrambi i lati hanno il dato; il ritiro non si modella,
+  da cui il controllo di capacità cumulativo **è corretto**, e ora il codice lo dice; motrice e
   rimorchio sono un mezzo solo. Una tappa con bancali su un mezzo che non li dichiara **si assegna e
-  si segnala**, e `AssignmentResult` prende un terzo canale.
+  si segnala**, e `AssignmentResult` prende un terzo canale — quello è blocco 6.
 - **Le scadenze** (D25): entra nel registro tutto ciò che condiziona la possibilità di far circolare
   il mezzo, **patente e CQC di chi guida comprese**; le scadenze prendono un intestatario di tre
   specie, e nasce una rubrica minima degli autisti — `Vehicle.driverName` diventa `driverId`.
 - **L'archiviazione** (D26): mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano
   quando lo storico li cita.
-- **Il futuro del database** (D27): non si sceglie. Tre vincoli — il browser conta, quante persone
-  useranno gli stessi dati non si sa, i costi ricorrenti restano a zero. **Electron non si
-  anticipa.** I dati personali restano nel backup e l'esportazione lo dichiara.
+- **Il futuro del database** (D27): non si sceglie. **Electron non si anticipa.** I dati personali
+  restano nel backup e l'esportazione lo dichiara.
 
-**Il 19 agosto, a valle del blocco 2 bis**, in [D28](00-decisioni-tecniche.md) e
-[D29](00-decisioni-tecniche.md): le scelte di implementazione della tenuta dei dati e
-dell'accessibilità, con i limiti dichiarati. Non sono decisioni di prodotto e non hanno richiesto il
-committente.
-
-**E una decisa dal committente a fine giornata**, in [D30](00-decisioni-tecniche.md), su una
-segnalazione del `critic`: `h-9` e `font-bold` nei file di navigazione erano fuori dalla scala delle
-_Regole grafiche_, ed erano un pattern e non una svista. La risposta è in tre parti, perché i casi
-erano tre e non uno:
-
-- **una riga non è un controllo**, e sta a `h-9`: una riga si scorre con l'occhio e la sua densità è
-  una funzionalità, un controllo si centra col dito e la sua misura minima è un vincolo. Nessun pixel
-  è cambiato, la regola è stata scritta in `CLAUDE.md`;
-- **i quattro controlli del pianificatore sì**: `Input` e `Select` forzati a 36 px non erano
-  difendibili, e la correzione **toglie l'override** invece di riscrivere `h-9.5` — chi ripete un
-  valore della scala lo può ripetere sbagliato;
-- **l'iniziale dell'azienda resta in grassetto** ed è ora un'eccezione dichiarata: un carattere solo,
-  in negativo, dentro un fondo pieno.
+**A valle dei blocchi**, in [D28](00-decisioni-tecniche.md), [D29](00-decisioni-tecniche.md),
+[D30](00-decisioni-tecniche.md) e [D31](00-decisioni-tecniche.md): le scelte di implementazione con i
+loro limiti dichiarati. D31 è del blocco 3 e riguarda le due versioni, la catena e la forma di
+`timeWindow` e `priority`.
 
 ## Decisioni che aspettano ancora il committente
 
@@ -227,18 +207,24 @@ erano tre e non uno:
   motocicli.
 - **Step 17:** se la manutenzione registrata **sostituisce** `costPerKmExtra` o gli si affianca come
   confronto. Spetta al blocco 5.
-- **Step 06:** se il riordino delle tappe a trascinamento serva davvero.
+- **Step 06:** se il riordino delle tappe a trascinamento serva davvero. La domanda è più tiepida di
+  ieri: il riordino a frecce funziona, è accessibile da tastiera, e ora che la tappa ha una scheda
+  propria il trascinamento è meno centrale di quanto sembrasse.
+- **Step 16:** i **tre** sbordi preesistenti hanno tutti lo stesso profilo — un rimedio semplice su un
+  componente condiviso. `CardHeader` per due, `AppToaster` per il terzo. Vanno decisi insieme.
 
 ## C'è un documento di proposte non ancora valutate
 
 [proposte-da-valutare.md](proposte-da-valutare.md) contiene **cinquanta voci** prodotte da
 un'analisi multiagente il 19 agosto, verificate contro il codice, con l'evidenza `file:riga` per
 ciascuna. **Non sono piano**: sono materiale da cui il committente sceglie. Il blocco 2 bis ne ha
-chiuse sei — 1, 8, 9, 10, 32, 33 — e metà della 31; restano segnate «chiusa» in elenco invece di
-sparire, perché il numero è l'identificativo con cui le sezioni si citano a vicenda.
+chiuse sei — 1, 8, 9, 10, 32, 33 — e metà della 31; il **blocco 3** ne ha chiuse altre tre — la 3, la
+4 e la 5. Restano segnate «chiusa» in elenco invece di sparire, perché il numero è l'identificativo
+con cui le sezioni si citano a vicenda.
 
 Chi apre una sessione nuova non deve leggerlo tutto: serve quando ci si chiede «questa cosa l'ha già
-notata qualcuno?».
+notata qualcuno?». Vale la pena guardare le voci **6 e 7**, che sono marcate _prima del blocco 4_ e
+quindi hanno una finestra che si chiude adesso.
 
 ---
 
@@ -250,101 +236,129 @@ Da incollare all'inizio di una nuova sessione. Copre **un solo blocco** e si fer
 successivo.
 
 ```
-Progetto Truck Track. Oggi si fa il blocco 3 della sequenza, e solo quello: il dettaglio della
-tappa, dallo Step 06. Lavora fino in fondo senza chiedermi il permesso a ogni passo: fermati solo
+Progetto Truck Track. Oggi si fa il blocco 4 della sequenza, e solo quello: le manutenzioni e le
+scadenze, dallo Step 17. Lavora fino in fondo senza chiedermi il permesso a ogni passo: fermati solo
 se una decisione cambia davvero il prodotto.
 
 ## Leggi prima
 CLAUDE.md alla radice (guardrail H1-H6 e S1-S6, regole grafiche, soglie di revisione multiagente),
 docs/work-plan/README.md per la sequenza, e nell'ordine:
-- docs/work-plan/06-pianificazione-percorso.md, sezione «Editor delle tappe» — sono le caselle
-- D24 in docs/work-plan/00-decisioni-tecniche.md — il carico: bancali opzionali, il ritiro che non
-  si modella, e perché il controllo di capacità cumulativo È GIÀ CORRETTO e non va «aggiustato»
-- docs/work-plan/02-modello-dati.md, sezione «Ciò che deve entrare nella prima version(2)» — la
-  prima migrazione è del blocco 4 e ha già il suo elenco: qui NON la si anticipa
-- la voce 5 di docs/work-plan/proposte-da-valutare.md — l'innalzamento del file di backup, che è
-  l'unica cosa del lotto che diventa più cara ogni giorno
-- docs/regole-codice.md, sezione Asincronia — e in particolare la regola 3: il modulo unico degli
-  errori adesso ESISTE (src/app/errors.ts, showError e reportFailure), quindi ogni scrittura nuova
-  ci passa. Non reinventarlo.
+- docs/work-plan/17-manutenzioni-scadenze.md, la parte 17A — sono le caselle. 17B è dei report e
+  appartiene al blocco 8: non si anticipa
+- D25 in docs/work-plan/00-decisioni-tecniche.md — il criterio che decide quali scadenze entrano
+  («tutto ciò che condiziona la possibilità di far circolare il mezzo»), l'intestatario di tre
+  specie, e perché QUI il polimorfismo si adotta mentre in D23 si era rifiutato
+- D23 — le due date che lasciano Vehicle e diventano scadenze vere: è la migrazione, non un'aggiunta
+- D26 — archivedAt su Vehicle, Depot e Place: un meccanismo unico invece di tre soluzioni inventate
+- D31 — la versione del FILE di backup e quella di Dexie sono DUE NUMERI DIVERSI, e da oggi
+  divergono. Leggilo prima di toccare db.ts, o riallineerai due cose che non vanno riallineate
+- docs/work-plan/02-modello-dati.md, sezione «Ciò che deve entrare nella prima version(2)» — è il
+  TUO elenco, questa volta. Due delle cinque caselle le ha già chiuse il blocco 3
 
 ## Perché questo blocco viene ora
-stopRepo.update non ha un solo chiamante: ogni tappa nasce con 0 kg e resta così per sempre. Finché
-è così, i vincoli del blocco 6 non possono mordere e l'ottimizzatore ripartisce tappe che pesano
-zero. Ora che l'archivio è degno di fiducia — blocco 2 bis, D28 — i dati veri si possono inserire,
-ed è su dati veri che questo blocco va provato.
+Sul mezzo ci sono due sole date di scadenza, senza storia, senza importo e senza avviso. Il blocco 5
+sta per chiudere il modello dei costi, e lo chiuderebbe senza sapere che esistono spese non
+chilometriche — è il motivo di D21. E i campi di scadenza sul mezzo, finché restano lì, guadagnano
+ogni giorno nuovi dipendenti da riscrivere.
+
+## Il perimetro è PIÙ LARGO di com'era il 18 agosto, e questa è la cosa da non sbagliare
+Con D25 il criterio non è «manutenzione del mezzo» ma «tutto ciò che condiziona la possibilità di
+far circolare»: ci entrano PATENTE, CQC, CARTA TACHIGRAFICA e VISITA MEDICA di chi guida. Ne segue
+una dipendenza che il piano del 18 agosto non prevedeva: le scadenze hanno un intestatario di tre
+specie — mezzo, persona, azienda — quindi serve una RUBRICA MINIMA DEGLI AUTISTI, e
+Vehicle.driverName, che oggi è una stringa libera, diventa driverId. La stessa persona su tre mezzi
+sono oggi tre stringhe, e a un testo non si attacca una patente.
 
 ## Che cosa comprende
-1. Il dialogo di dettaglio della tappa: carico in kg e m³, tempo di servizio, note — e i tre campi
-   che nel modello NON esistono ancora: timeWindow, priority e demandPallets.
-2. I BANCALI di D24: Stop.demandPallets e Vehicle.capacityPallets, entrambi OPZIONALI. Vanno aperti
-   nella STESSA migrazione di timeWindow e priority, o Stop si migra due volte. Il vincolo che li
-   confronta è dello Step 07 e si applica solo quando entrambi i lati hanno il dato: qui si aggiunge
-   il campo e il modo di inserirlo, non la regola di assegnazione.
-3. Il pulsante che rende raggiungibile tripRepo.duplicate, che è scritta e collaudata e non ha un
-   chiamante.
-4. La catena di innalzamento del FILE di backup, v1→v2, applicata all'oggetto JSON PRIMA della
-   validazione Zod, con i valori predefiniti in un modulo unico condiviso con il futuro upgrade() di
-   Dexie. Non un motore di migrazione: funzioni pure. Va fatta adesso perché dal blocco 4 in poi
-   esistono già file esportati che nessuno saprebbe più leggere.
+1. La rubrica degli autisti: entità, repository, hook, schermata minima. Viene PRIMA delle scadenze,
+   perché è ciò a cui si agganciano.
+2. Le due tabelle nuove, MaintenanceRecord e MaintenanceSchedule, con l'intestatario di tre specie.
+3. La prima version(2) di Dexie della storia del progetto, con il suo upgrade(): le due date che
+   lasciano Vehicle (D23), driverName che diventa driverId, e archivedAt su Vehicle, Depot e Place
+   (D26). L'elenco completo è in 02-modello-dati.md, sezione «prima version(2)»: leggilo, è scritto
+   apposta e ha già tolto ciò che era stato valutato e rimandato.
+4. Il passo 2→3 della catena di innalzamento del FILE di backup. La catena ESISTE GIÀ, collaudata,
+   con il campione v1 congelato in src/db/backup-v1.fixture.json: NON riscriverla. Le si aggiunge un
+   passo, e i valori predefiniti vanno in un modulo unico condiviso con l'upgrade() di Dexie — è la
+   prima volta che quel modulo serve davvero, perché il blocco 3 non aveva predefiniti da condividere.
 
 ## Che cosa NON comprende, ed è deliberato
-Le due tabelle della manutenzione e la rubrica autisti (blocco 4, Step 17). Il vincolo dei bancali
-nell'ottimizzatore (blocco 6). Il modello dei costi e il prezzo storicizzato (blocco 5). Il
-pianificatore su schermo stretto (blocco 6 bis): a 375 px la mappa è larga 0 px, è voluto, non
-provare a sistemarlo di passaggio.
+I report di manutenzione (17B, blocco 8). Il modello dei costi e il prezzo storicizzato (blocco 5),
+compresa la domanda se la manutenzione registrata sostituisca costPerKmExtra: è del blocco 5 e va
+lasciata aperta. Il vincolo dei bancali nell'ottimizzatore e il terzo canale di AssignmentResult
+(blocco 6). Il pianificatore su schermo stretto (blocco 6 bis).
 
-## Tre cose verificate che ti risparmiano un giro
-1. La migrazione di Stop è UNA. timeWindow, priority e demandPallets entrano insieme: sono tre
-   campi opzionali, quindi non rompono i backup esistenti — ma se li aggiungi in due momenti diversi
-   scrivi due upgrade() invece di uno.
-2. Il controllo di capacità cumulativo di assignStopsToVehicles NON è un'approssimazione: è corretto,
-   perché una tappa non è un ritiro (D24). Va commentato nel codice perché nessuno lo «aggiusti».
-3. Il file di backup si valida con backupFileSchema, che ha le tabelle come chiavi obbligatorie:
-   l'innalzamento va applicato PRIMA di safeParse, non dopo, o il file vecchio viene respinto prima
-   di poter essere innalzato. Il punto unico dove entra è readValidatedBackup in src/db/backup.ts.
+## Quattro cose verificate che ti risparmiano un giro
+1. La migrazione di Dexie è UNA. D23, D26 e la rubrica autisti entrano nello stesso upgrade(): sono
+   tutte riscritture di righe esistenti, e farne tre significa farle rileggere tre volte.
+2. La catena del backup ha un test che verifica che NON ABBIA BUCHI. Se aggiungi le due tabelle a
+   backupDataSchema senza scrivere il passo 2→3, quel test diventa rosso prima che tu te ne accorga
+   altrove. Fidati di lui e non aggirarlo.
+3. Aggiungere un campo NON indicizzato non richiede una version() di Dexie — il blocco 3 ne ha
+   aggiunti quattro senza. Qui invece la version(2) serve davvero, perché si riscrivono righe
+   esistenti e cambiano gli indici. La distinzione è in D31.
+4. Un campo che si cancella si scrive con `undefined` ESPLICITO: Table.update di Dexie scorre le
+   chiavi che riceve, e una chiave omessa non cancella niente. Vale anche dentro l'upgrade().
 
 ## Disciplina
-Il blocco tocca src/db/ e apre la prima migrazione dello schema del progetto, quindi il `critic` è
-obbligatorio a prescindere dalla dimensione, e il `supervisor` sul piano PRIMA di scrivere: qui non è
-facoltativo come nel blocco 2 bis, perché una migrazione sbagliata non si annulla.
-Misura, non dedurre. Nel blocco 2 bis il `critic` ha trovato una regressione che io avevo introdotto
-con una sostituzione di prova — una schermata diventata codice morto — e la misura nel browser ha
-trovato due sbordi orizzontali che nessuna delle due misure precedenti vedeva.
+Il blocco tocca src/db/ e apre la PRIMA MIGRAZIONE DI DEXIE del progetto, quindi il `critic` è
+obbligatorio a prescindere dalla dimensione, e il `supervisor` sul piano PRIMA di scrivere. Qui è
+meno reversibile che nel blocco 3: quella era una migrazione di FILE, che si può rieseguire su una
+copia; questa riscrive l'archivio di chi apre l'applicazione, e gira una volta sola.
+Misura, non dedurre. Nel blocco 3 la misura nel browser ha trovato una notifica che prometteva una
+cosa che il codice non faceva, e un terzo sbordo orizzontale che nessuna misura precedente vedeva.
+Un upgrade() si prova su un archivio preparato apposta, non si deduce dal codice.
 
 ## Cosa NON rifare
-Lo Step 14 è chiuso, 34 caselle su 34. I blocchi 1, 2 e 2 bis pure. Prettier è già passato su codice
-e documenti: non rilanciarlo e non cambiare le impostazioni senza rileggere D17. Il modulo degli
-errori, la schermata di primo avvio e i moduli fuori da Dexie (src/lib/localValue.ts,
-src/services/apiKey.ts, src/services/backupJournal.ts) esistono: si usano, non si riscrivono.
+I blocchi 1, 2, 2 bis e 3 sono chiusi, e lo Step 14 pure (34 caselle su 34). Prettier è già passato
+su codice e documenti: non rilanciarlo e non cambiare le impostazioni senza rileggere D17. Esistono e
+si usano, non si riscrivono: il modulo degli errori (src/app/errors.ts), la schermata di primo avvio,
+i moduli fuori da Dexie (src/lib/localValue.ts, src/services/apiKey.ts,
+src/services/backupJournal.ts), la catena di innalzamento del backup (src/db/backupUpgrades.ts) e le
+conversioni orarie di src/lib/format.ts.
 
 ## Fine sessione
-Aggiorna i contatori dello Step 06 e dello Step 02 e lo stato globale in README.md, aggiorna
-RIPRENDI-QUI.md con lo stato reale, e sostituisci questo prompt con quello del blocco 4 — le
-manutenzioni e le scadenze — senza iniziarlo. Ricorda che il prompt del blocco 4 deve dire che il
-perimetro è più largo di com'era il 18 agosto: con D25 entrano anche patente, CQC, carta tachigrafica
-e visita medica di chi guida, quindi il blocco 4 dipende da una rubrica autisti che prima non era
-prevista.
+Aggiorna i contatori dello Step 17, dello Step 02 e dello Step 03 e lo stato globale in README.md,
+aggiorna RIPRENDI-QUI.md con lo stato reale, e sostituisci questo prompt con quello del blocco 5 — il
+modello dei costi — senza iniziarlo. Ricorda che il prompt del blocco 5 deve dire che la domanda «la
+manutenzione registrata sostituisce costPerKmExtra o gli si affianca?» arriva lì aperta e va posta al
+committente, e che il blocco 5 eredita dal 4 il fatto che esistono spese non chilometriche.
 ```
 
 ---
 
+## Storia: che cosa ha chiuso il blocco 2 bis
+
+Le sei caselle di [Step 02](02-modello-dati.md) «Tenuta dei dati» e le tre di
+[Step 01](01-fondamenta.md) «Accessibilità». Le scelte stanno in [D28](00-decisioni-tecniche.md) e
+[D29](00-decisioni-tecniche.md).
+
+- **Il primo avvio è una scelta esplicita.** `ensureSeeded()` non esiste più: chi apre un archivio
+  vuoto sceglie fra partire da zero, importare un backup e caricare i dati dimostrativi — e il titolo
+  dice il fatto, «l'archivio di questo browser è vuoto», non «benvenuto». **La traccia della scelta
+  vive dentro l'archivio**, non in `localStorage`: una sentinella scritta fuori sopravviverebbe allo
+  sfratto e lo nasconderebbe.
+- **La conservazione si chiede al browser**, dentro un gesto dell'utente. **Misurato: Chromium
+  risponde no**, in silenzio, con 341 kB occupati su 4,9 GB concessi.
+- **La data dell'ultimo backup si vede**, e oltre i 14 giorni compare una pastiglia nella barra
+  superiore.
+- **La chiave di OpenRouteService è uscita da `Settings`** e quindi dal file di backup, con due
+  serrature sulla stessa porta.
+- **L'avvio ha sette fasi e un `try/catch`**, gli eventi Dexie `blocked` e `versionchange` compresi.
+- **Gli errori arrivano a qualcuno:** `showError` è l'unico punto di uscita, e c'è un gestore di
+  `unhandledrejection`.
+- **Accessibilità:** contrasto dei token corretto, `prefers-reduced-motion` rispettato, grafici che
+  non animano più per un secondo e mezzo, salto al contenuto.
+
+**Quattro difetti trovati solo misurando:** `onBlocked` cablato sulla fase sbagliata — una schermata
+diventata codice morto, trovata dal `critic`; 21 px del pulsante di esportazione fuori dal proprio
+bordo a 375 px; 4 px della barra superiore; e un terzo punto cieco nella misura dello sbordo, cioè
+l'elemento con `overflow: visible` più largo del proprio riquadro.
+
 ## Storia: che cosa ha chiuso il blocco 2
 
-Tutte e otto le caselle di 16A. Le misure sono nello [Step 16](16-tablet-e-mobile.md).
-
-- **Due soglie sole**, `tablet` 768 e `desktop` 1024, e i nomi predefiniti di Tailwind rimossi dal
-  tema ([D18](00-decisioni-tecniche.md)). Ha un prezzo: una `md:` rimasta in giro **non genera nulla
-  in silenzio**, e per questo è nato il guardrail **H6**, bloccante, che l'hook intercetta.
-- **La barra laterale su telefono è un pannello**, con trappola del focus e ritorno del focus.
-- **I bersagli toccabili arrivano a 44 px** con la variante `touch:`, che si decide dal puntatore
-  **oppure** dalla larghezza ([D19](00-decisioni-tecniche.md)).
-- **L'elenco viaggi è una struttura sola che va a capo**, e le larghezze di colonna vivono in un
-  posto solo ([D20](00-decisioni-tecniche.md)).
-- **Sbordo orizzontale a 375, 768 e 1024 px: zero**, era 113 px. Misurato su `main` e non sul
-  documento — la lezione sta in [D22](00-decisioni-tecniche.md), e il blocco 2 bis le ha aggiunto un
-  terzo punto cieco.
-
-Due difetti trovati solo misurando: la forma abbreviata di `@custom-variant` **interseca** le
-condizioni invece di unirle ([D19](00-decisioni-tecniche.md)), e `npm run format:check` era rosso su
-26 file di documentazione da prima di quella sessione, senza che nessuno lo sapesse.
+Tutte e otto le caselle di 16A. Due soglie sole ([D18](00-decisioni-tecniche.md)), la barra laterale
+come pannello con trappola del focus, i bersagli a 44 px con la variante `touch:`
+([D19](00-decisioni-tecniche.md)), l'elenco viaggi come struttura sola che va a capo
+([D20](00-decisioni-tecniche.md)), e lo sbordo orizzontale portato da 113 px a zero — misurato su
+`main` e non sul documento, che è la lezione di [D22](00-decisioni-tecniche.md).

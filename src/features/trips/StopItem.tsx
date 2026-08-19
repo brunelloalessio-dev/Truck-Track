@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { ArrowDown, ArrowUp, Clock, Pencil, Trash2 } from 'lucide-react'
+import { Badge, Button } from '@/components/ui'
 import { cn } from '@/lib/cn'
-import { num } from '@/lib/format'
+import { num, timeRange } from '@/lib/format'
+import { STOP_PRIORITY_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import type { Stop } from '@/entities/types'
 
 export interface StopItemProps {
@@ -11,10 +12,23 @@ export interface StopItemProps {
   isFirst: boolean
   isLast: boolean
   onSelect: () => void
+  onEdit: () => void
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
 }
 
+/**
+ * I vincoli della tappa si vedono **solo quando ci sono**, e la riga in più nasce con loro.
+ *
+ * Non è pudore grafico: finestra oraria, priorità e tipologia richiesta sono facoltativi e sulla
+ * gran parte delle tappe non ci saranno mai. Una riga sempre presente e quasi sempre vuota
+ * costerebbe densità a tutti per il beneficio di pochi, in un elenco che sta dentro un pannello
+ * largo 380 px.
+ *
+ * Le pastiglie sono **neutre**, e neanche questo è un dettaglio: il colore in questo progetto dice
+ * uno stato, e una priorità alta non è uno stato — è una proprietà della tappa. Si distingue per
+ * il testo, non per la tinta.
+ */
 export function StopItem({
   stop,
   index,
@@ -22,9 +36,12 @@ export function StopItem({
   isFirst,
   isLast,
   onSelect,
+  onEdit,
   onMove,
   onRemove,
 }: StopItemProps) {
+  const hasConstraints = Boolean(stop.timeWindow || stop.priority || stop.requiredTypeId)
+
   return (
     <div
       onClick={onSelect}
@@ -48,8 +65,27 @@ export function StopItem({
         <p className="text-[15px] font-medium truncate">{stop.label}</p>
         <p className="text-[13px] text-subtle truncate">{stop.address}</p>
         <p className="text-[13px] text-muted mt-1 tnum">
-          {num(stop.demandKg)} kg · {num(stop.demandM3, 1)} m³ · {stop.serviceMinutes} min di sosta
+          {num(stop.demandKg)} kg · {num(stop.demandM3, 1)} m³
+          {stop.demandPallets !== undefined && ` · ${num(stop.demandPallets)} bancali`} ·{' '}
+          {stop.serviceMinutes} min di sosta
         </p>
+
+        {hasConstraints && (
+          <div className="flex flex-wrap items-center gap-1 mt-1.5">
+            {stop.timeWindow && (
+              <Badge>
+                <Clock size={11} />
+                <span className="tnum">
+                  {timeRange(stop.timeWindow.fromMinutes, stop.timeWindow.toMinutes)}
+                </span>
+              </Badge>
+            )}
+            {stop.priority && (
+              <Badge>Priorità {STOP_PRIORITY_LABELS[stop.priority].toLowerCase()}</Badge>
+            )}
+            {stop.requiredTypeId && <Badge>{vehicleType(stop.requiredTypeId).short}</Badge>}
+          </div>
+        )}
       </div>
 
       {/* I controlli compaiono al passaggio del mouse, ma restano nell'ordine di tabulazione:
@@ -83,18 +119,31 @@ export function StopItem({
         </button>
       </div>
 
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={(event) => {
-          event.stopPropagation()
-          onRemove()
-        }}
-        aria-label="Rimuovi tappa"
-        className="opacity-0 touch:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity hover:text-danger"
-      >
-        <Trash2 size={14} />
-      </Button>
+      <div className="flex flex-col gap-0.5 opacity-0 touch:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={(event) => {
+            event.stopPropagation()
+            onEdit()
+          }}
+          aria-label={`Modifica la tappa ${stop.label}`}
+        >
+          <Pencil size={14} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={(event) => {
+            event.stopPropagation()
+            onRemove()
+          }}
+          aria-label={`Rimuovi la tappa ${stop.label}`}
+          className="hover:text-danger"
+        >
+          <Trash2 size={14} />
+        </Button>
+      </div>
     </div>
   )
 }

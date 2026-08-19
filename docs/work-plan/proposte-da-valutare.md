@@ -125,13 +125,18 @@ sta più fra le tabelle Dexie. Resta aperto il resto della 31, cioè che l'espor
 verificare che il file sia stato davvero salvato — e su questo si è scelto di **dichiarare il limite**
 invece di promettere una verifica che nessuna API del browser permette.
 
+Il **blocco 3**, lo stesso giorno, ne ha chiuse altre tre: la **5**, che era la più deperibile
+dell'intero lotto; la **4**, con i due campi opzionali dei bancali; e la **3**, che non era lavoro ma
+una domanda — il committente ha risposto, e la risposta sta in [D24](00-decisioni-tecniche.md)
+insieme al commento che impedisce di «aggiustare» un controllo che è già corretto.
+
 |   № | Quando          | Voce                                                                                                                        | Taglia | Stato              |
 | --: | --------------- | --------------------------------------------------------------------------------------------------------------------------- | :----: | ------------------ |
 |   1 | **prima del 3** | Un avvio che fallisce non lascia una pagina bianca, e una scrittura che fallisce si vede                                    |   S    | **chiusa** · 2 bis |
 |   2 | **prima del 3** | Un cancello unico: i guardrail misurati sul repository, `verify`, e la misura dei test che oggi conta doppio                |   S    | in parte           |
-|   3 | **prima del 3** | Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico                                                |   S    | in parte           |
-|   4 | **prima del 3** | Bancali come terza dimensione di capacità                                                                                   |   S    | in parte           |
-|   5 | **prima del 4** | Il backup di oggi smette di aprirsi il giorno del blocco 4                                                                  |   M    | in parte           |
+|   3 | **prima del 3** | Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico                                                |   S    | **chiusa** · D24   |
+|   4 | **prima del 3** | Bancali come terza dimensione di capacità                                                                                   |   S    | **chiusa** · 3     |
+|   5 | **prima del 4** | Il backup di oggi smette di aprirsi il giorno del blocco 4                                                                  |   M    | **chiusa** · 3     |
 |   6 | **prima del 4** | Motrice e rimorchio: decidere se un rimorchio è un mezzo, prima che il blocco 4 gli attacchi il registro                    |   L    | nuova              |
 |   7 | **prima del 4** | Le scadenze non sono tutte del mezzo: decidere la forma di MaintenanceSchedule prima del blocco 4                           |   S    | in parte           |
 |   8 | **prima del 4** | I token di stato non arrivano a 4,5:1 nel contesto in cui l'applicazione li usa                                             |   S    | **chiusa** · 2 bis |
@@ -228,6 +233,11 @@ _Il blocco 3 è la prossima cosa e migra `Stop` e `VehicleRoute`. Queste voci co
 
 ### 3. Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico
 
+> **CHIUSA.** Il committente ha risposto il 19 agosto 2026 — una tappa è una consegna, il ritiro non
+> si modella — e il blocco 3 ha scritto la conseguenza dove serviva: il commento su
+> `assignStopsToVehicles` che dice perché il controllo cumulativo **è corretto**, e non va
+> «aggiustato». [D24](00-decisioni-tecniche.md).
+
 **S** · coperta in parte · **CHIUSA — risposta del committente, 19 agosto 2026: no**
 
 > **Non si fa, e la domanda si chiude.** Le parole sono: «una tappa generalmente non è un ritiro,
@@ -266,7 +276,13 @@ _Il blocco 3 è la prossima cosa e migra `Stop` e `VehicleRoute`. Queste voci co
 
 ### 4. Bancali come terza dimensione di capacità
 
-**S** · coperta in parte · **CONFERMATA — risposta del committente, 19 agosto 2026: sì, vanno gestiti**
+**S** · coperta in parte · **CONFERMATA** dal committente il 19 agosto 2026 · **FATTA nel blocco 3**
+
+> `Stop.demandPallets` e `Vehicle.capacityPallets` esistono, sono opzionali, e si compilano — nel
+> dialogo della tappa e nella scheda tecnica del mezzo. Il **vincolo** che li confronta resta allo
+> [Step 07](07-ottimizzazione-vrp.md), com'era previsto, e con lui il terzo canale di
+> `AssignmentResult`. I dati dimostrativi li dichiarano su **una sola** delle due aziende, apposta:
+> con un caso solo la regola dei due lati non si vedrebbe.
 
 > **Si fa, e la scheda qui sotto va letta al netto della sua cautela.** Le parole sono: «si potrebbe
 > essere a bancali, come anche no, vanno gestiti». Cade quindi l'obiezione principale della scheda
@@ -311,7 +327,21 @@ _Il blocco 4 apre la prima `version(2)` della storia del progetto. È il treno c
 
 ### 5. Il backup di oggi smette di aprirsi il giorno del blocco 4
 
-**M** · coperta in parte
+**M** · coperta in parte · **CHIUSA nel blocco 3, il 19 agosto 2026**
+
+> **Fatta, ed è stata l'idea più utile del lotto.** `src/db/backupUpgrades.ts` è la catena, pura e
+> senza Dexie, e entra in `readValidatedBackup` **prima** di `safeParse`.
+> `src/db/backup-v1.fixture.json` è il campione congelato, catturato mentre v1 è ancora la forma in
+> circolazione. Undici test, e uno di questi verifica che la catena **non abbia buchi** — è la riga
+> rossa che impedisce al blocco 4 di aggiungere una tabella dimenticandosi del file.
+>
+> **Due cose sono state fatte diversamente da come la scheda le proponeva, e vanno dette.** Primo:
+> il passo `v1→v2` **non ha valori predefiniti da condividere** con l'`upgrade()` di Dexie, perché i
+> quattro campi del blocco 3 sono opzionali e non c'è niente da materializzare; il modulo unico dei
+> predefiniti nascerà quando ci sarà il primo predefinito, cioè nel blocco 4, e la regola è scritta
+> dove chi lo scriverà la leggerà. Secondo: **Dexie è rimasta alla `version(1)`** mentre il file è
+> andato alla 2 — i due numeri sono due cose diverse e da oggi divergono, e il motivo sta in
+> [D31](00-decisioni-tecniche.md).
 
 **Il problema.** `backupDataSchema` è un `z.object` con le otto tabelle come chiavi OBBLIGATORIE (src/db/backupSchema.ts:49-58). La casella del blocco 4 «Backup ed esportazione: le due tabelle nuove entrano in backupSchema.ts, con i test» (17-manutenzioni-scadenze.md, sezione Modello e persistenza) aggiungerà `maintenanceRecords` e `maintenanceSchedules` a quell'oggetto. Da quel momento ogni file di backup esportato oggi non ha quelle due chiavi, quindi `backupFileSchema.safeParse` fallisce e DataManagementCard.tsx:36-45 risponde «Il file non è un backup valido e non è stato importato». `importAll` accetta i backup più vecchi (backup.ts:44) e li riversa con `bulkAdd` senza innalzarli (backup.ts:58-59), ma non ci arriva mai: la validazione lo ferma prima. Non è una previsione: è la conseguenza meccanica di una casella già scritta, a due blocchi di distanza.
 

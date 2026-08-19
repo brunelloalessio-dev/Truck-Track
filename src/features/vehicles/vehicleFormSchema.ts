@@ -57,6 +57,19 @@ export const vehicleDraftSchema = vehicleSchema
     ),
     capacityM3: requiredNumber('Indica il volume').nonnegative('Il volume non può essere negativo'),
 
+    /*
+     * I bancali sono l'unico campo di capacità che può restare vuoto, ed è la forma che
+     * [D24](../../../docs/work-plan/00-decisioni-tecniche.md) pretende: il vincolo che li
+     * confronta con quelli della tappa si applica **solo quando entrambi i lati hanno il dato**.
+     * `null` è «non dichiarato», e resta distinto da zero — che invece vuol dire che su questo
+     * mezzo i bancali non ci stanno.
+     */
+    capacityPallets: z
+      .number()
+      .int('I bancali si contano a pezzi interi')
+      .nonnegative('I posti non possono essere negativi')
+      .nullable(),
+
     consumptionKmPerL: requiredNumber('Indica il consumo').positive(
       'Il consumo deve essere maggiore di zero',
     ),

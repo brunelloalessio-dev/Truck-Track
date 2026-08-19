@@ -1,5 +1,15 @@
 import { z } from 'zod'
-import type { Company, Depot, Place, Settings, Stop, Trip, Vehicle, VehicleRoute } from './types'
+import type {
+  Company,
+  Depot,
+  Place,
+  Settings,
+  Stop,
+  TimeWindow,
+  Trip,
+  Vehicle,
+  VehicleRoute,
+} from './types'
 
 /**
  * Schemi di validazione delle entità di dominio. Servono a controllare i dati che entrano
@@ -57,6 +67,22 @@ const nonNegativeInteger = z.number().int().nonnegative()
 export const lngSchema = z.number().min(-180).max(180)
 export const latSchema = z.number().min(-90).max(90)
 
+/** Minuti in un giorno: il limite superiore di una finestra oraria, e non un numero magico. */
+export const MINUTES_PER_DAY = 1440
+
+/**
+ * Un orario del giorno espresso in minuti dalla mezzanotte. Il 1440 è ammesso e vale la
+ * mezzanotte successiva: senza, una finestra «tutto il giorno» non si potrebbe chiudere.
+ */
+const minutesOfDaySchema = z.number().int().min(0).max(MINUTES_PER_DAY)
+
+/**
+ * Un conteggio di pezzi: intero e non negativo. Mezzo bancale non è un carico che si possa
+ * caricare, e un conteggio frazionario qui vorrebbe dire soltanto che qualcuno ha diviso un
+ * volume per una costante, che è precisamente ciò che [D24] esclude.
+ */
+const palletCountSchema = z.number().int().nonnegative()
+
 /** Vincoli di campo condivisi: form e validazione leggono da qui, mai numeri scritti a mano. */
 export const FIELD_LIMITS = {
   minVehicleYear: 1900,
@@ -85,6 +111,8 @@ export const vehicleStatusSchema = z.enum(['active', 'maintenance', 'inactive'])
 export const tripStatusSchema = z.enum(['draft', 'planned', 'running', 'done', 'cancelled'])
 
 export const routeProviderSchema = z.enum(['ors', 'estimate'])
+
+export const stopPrioritySchema = z.enum(['low', 'normal', 'high'])
 
 // ----------------------------------------------------------------- Entità
 
@@ -137,6 +165,7 @@ export const vehicleSchema = z.object({
 
   capacityKg: nonNegativeNumber,
   capacityM3: nonNegativeNumber,
+  capacityPallets: palletCountSchema.optional(),
 
   fuelType: fuelTypeSchema,
   // Un consumo pari a zero manderebbe a infinito i litri stimati nel calcolo dei costi.
@@ -185,6 +214,30 @@ export const tripSchema = z.object({
   updatedAt: isoDateSchema,
 }) satisfies z.ZodType<Trip>
 
+/**
+ * La finestra oraria come oggetto proprio, perché il vincolo che la rende sensata mette in
+ * relazione i suoi due campi e non può vivere su nessuno dei due da solo.
+ *
+ * Rovesciata non è «vuota»: è un intervallo che non contiene niente, e un ottimizzatore che lo
+ * leggesse dichiarerebbe la tappa impossibile senza saper dire perché.
+ *
+ * **Una finestra di ampiezza zero — «08:00–08:00» — è invece ammessa, e la scelta è dichiarata.**
+ * Non è un intervallo degenere da respingere: è un appuntamento, che nella distribuzione esiste
+ * eccome. Regge perché lo [Step 07](../../docs/work-plan/07-ottimizzazione-vrp.md) tratta le
+ * finestre come **vincoli morbidi con penalità**, non come rifiuti: sotto quel modello «alle 8 in
+ * punto» degrada in «il più vicino possibile alle 8», che è ciò che chi l'ha scritta intende.
+ * Vietarla costringerebbe a scrivere 08:00–08:01 per dire la stessa cosa, peggio.
+ */
+export const timeWindowSchema = z
+  .object({
+    fromMinutes: minutesOfDaySchema,
+    toMinutes: minutesOfDaySchema,
+  })
+  .refine((window) => window.fromMinutes <= window.toMinutes, {
+    message: "L'inizio della finestra viene dopo la sua fine",
+    path: ['toMinutes'],
+  }) satisfies z.ZodType<TimeWindow>
+
 export const stopSchema = z.object({
   id: idSchema,
   tripId: idSchema,
@@ -197,7 +250,10 @@ export const stopSchema = z.object({
   placeId: idSchema.optional(),
   demandKg: nonNegativeNumber,
   demandM3: nonNegativeNumber,
+  demandPallets: palletCountSchema.optional(),
   serviceMinutes: nonNegativeNumber,
+  timeWindow: timeWindowSchema.optional(),
+  priority: stopPrioritySchema.optional(),
   requiredTypeId: vehicleTypeIdSchema.optional(),
   assignedVehicleId: idSchema.optional(),
   notes: z.string().optional(),

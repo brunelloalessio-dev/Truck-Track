@@ -129,7 +129,8 @@ tabella qui sopra — dipinge il testo fuori dal bordo del pulsante, e si vede s
 Due sono stati trovati e chiusi il 19 agosto, ed erano nati quel giorno: 21 px del pulsante di
 esportazione, che stava nell'intestazione della scheda dove a 375 px non c'è spazio, e 4 px della
 barra superiore, dove il selettore dell'azienda non scendeva sotto la larghezza del nome. Ne restano
-**due preesistenti**, misurati e non ancora chiusi:
+**tre preesistenti**, misurati e non ancora chiusi — il terzo è emerso il 19 agosto misurando le
+schermate del blocco 3:
 
 - [ ] **«Svuota cache» dipinge 6 px di testo fuori dal proprio pulsante a 375 px**
       (`ApiCacheCard.tsx`, azione dell'intestazione). Stessa causa dei 21 px chiusi oggi:
@@ -139,6 +140,13 @@ barra superiore, dove il selettore dell'azienda non scendeva sotto la larghezza 
       perché tocca ogni scheda dell'applicazione
 - [ ] **«Linea Adriatica» dipinge 6 px fuori dal proprio riquadro a 768 px**, nell'elenco dei
       prossimi viaggi del cruscotto
+- [ ] **La notifica dipinge 16 px fuori dallo schermo a 375 px.** Misurata il 19 agosto durante il
+      blocco 3, e **preesistente**: è il contenitore di Sonner, `position: fixed`, che si dà una
+      larghezza propria di 375 px e un margine di 16, quindi su un telefono da 375 il bordo destro
+      della notifica finisce oltre. Non fa scorrere niente — è `fixed` — e taglia il lato destro
+      della pastiglia. `AppToaster.tsx` non dichiara una larghezza: il rimedio è una riga lì, ma
+      tocca **tutte** le notifiche dell'applicazione, quindi va deciso come gli altri due e non
+      improvvisato dentro un blocco che riguarda altro
 
 Nessuno dei due fa scorrere la pagina, e per questo hanno attraversato il blocco 2 senza essere
 visti: la misura giusta non è il documento, non è `main`, è `scrollWidth > clientWidth` **su ogni

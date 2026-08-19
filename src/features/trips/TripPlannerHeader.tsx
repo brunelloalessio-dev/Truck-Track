@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Copy, Trash2 } from 'lucide-react'
 import { Button, Input, Select } from '@/components/ui'
 import { TRIP_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { tripRepo } from '@/db/repositories'
@@ -11,6 +11,7 @@ export interface TripPlannerHeaderProps {
   vehicles: Vehicle[]
   selectedVehicleId?: string
   onVehicleChange: (vehicleId: string) => void
+  onDuplicate: () => void
   onDelete: () => void
 }
 
@@ -30,6 +31,7 @@ export function TripPlannerHeader({
   vehicles,
   selectedVehicleId,
   onVehicleChange,
+  onDuplicate,
   onDelete,
 }: TripPlannerHeaderProps) {
   return (
@@ -108,6 +110,12 @@ export function TripPlannerHeader({
       </Select>
 
       <div className="flex-1" />
+
+      {/* La duplicazione sta qui, accanto all'eliminazione, come nell'intestazione del mezzo: sono
+          le due azioni che riguardano il viaggio intero e non una sua parte. */}
+      <Button size="icon-sm" onClick={onDuplicate} aria-label="Duplica viaggio" title="Duplica">
+        <Copy size={15} />
+      </Button>
 
       <Button variant="danger" size="icon-sm" onClick={onDelete} aria-label="Elimina viaggio">
         <Trash2 size={15} />

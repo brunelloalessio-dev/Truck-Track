@@ -1,8 +1,8 @@
 # Step 03 — Company e gestione flotta
 
-> Stato: **[~] In corso — 14/26 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[~] In corso — 15/26 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5 e la capacità in bancali, **chiusa dal blocco 3** insieme al campo gemello sulla tappa.
 
 ## Obiettivo
 
@@ -33,10 +33,17 @@ leggibile grazie alle icone per tipologia.
   - [~] Identità: nome, targa, marca, modello, anno, telaio, tipologia
   - [~] Tecnica: dimensioni, peso a vuoto, massa complessiva, assi, merci pericolose
   - [x] Capacità: portata in kg e volume in m³
-  - [ ] Capacità in **bancali** (`capacityPallets`), **opzionale** — [D24](00-decisioni-tecniche.md).
+  - [x] Capacità in **bancali** (`capacityPallets`), **opzionale** — [D24](00-decisioni-tecniche.md).
+        _Fatta nel blocco 3_, insieme al campo gemello, perché aprire `Stop` e `Vehicle` in due
+        momenti diversi avrebbe voluto dire due migrazioni invece di una.
         È il campo gemello di `Stop.demandPallets` dello [Step 06](06-pianificazione-percorso.md), e
         i due si confrontano solo quando entrambi ci sono. Va con gli altri campi numerici brevi,
-        quindi resta nella griglia a due colonne che le _Regole grafiche_ ammettono per eccezione
+        quindi resta nella griglia a due colonne che le _Regole grafiche_ ammettono per eccezione —
+        «Pesi e capacità» è passata da tre colonne a quattro da `tablet:` in su, e resta a due sotto.
+        **Vuoto e zero restano distinti**: il campo tiene `null` finché nessuno lo dichiara, e la
+        scheda del mezzo mostra la riga «Bancali» **solo** se c'è — un «—» direbbe «zero posti» a
+        chi legge in fretta. Nessun valore predefinito nel catalogo delle tipologie, o il campo
+        sarebbe sempre presente, cioè il contrario di opzionale
   - [x] Consumi: km/l, tipo di carburante, capacità serbatoio
   - [x] Costi: costo extra al km, costo fisso per viaggio, costo orario autista
   - [~] Operatività: autista assegnato, sede base, stato, note

@@ -269,7 +269,7 @@ grezzi che non sono classi Tailwind e quindi sfuggono a una ricerca sulle classi
 che si verifica l'applicazione in un browser automatico, dove `document.hidden` è `true`.
 
 In quella condizione **il browser non esegue `requestAnimationFrame`, non fa avanzare le animazioni
-CSS e non fa avanzare le transizioni CSS**, e in più **non tiene il focus del documento**. Cinque
+CSS e non fa avanzare le transizioni CSS**, e in più **non tiene il focus del documento**. Sei
 conseguenze osservate sul campo, tutte scambiate inizialmente per difetti del codice:
 
 1. **I grafici Recharts appaiono vuoti.** Assi ed etichette ci sono, barre e linee no: gli elementi
@@ -298,6 +298,15 @@ conseguenze osservate sul campo, tutte scambiate inizialmente per difetti del co
    crede di vedere non c'è, e correggerlo peggiora il codice — è successo, ed è costato due tentativi
    prima di misurare `hasFocus()`. Si può verificare che l'elemento **riceva** il focus
    (`document.activeElement`), non che il browser lo **dipinga**.
+
+6. **Il menu a tendina di un `<select>` nativo non si apre**, aggiunta il 19 agosto 2026 lavorando
+   al blocco 3. Il selettore è disegnato dal browser fuori dal documento, non dalla pagina: un clic
+   sul controllo non produce nessuna tendina osservabile, e una freccia premuta su un `<select>` a
+   fuoco non cambia la selezione come farebbe davanti a una persona. **La scelta si verifica
+   impostando il valore e lasciando partire l'evento `change`**, che è il percorso reale per cui
+   passa React, e non simulando l'apertura. Attenzione al confine: così si verifica che il valore
+   arrivi dove deve — al form, al repository, all'archivio — **non** che il controllo si comporti
+   bene sotto le dita, che lì non è osservabile.
 
 **Come distinguere un difetto vero da un artefatto:** duplicare l'elemento con `cloneNode` e
 misurare il duplicato. Il clone nasce già al valore finale, senza transizioni in sospeso: se il
@@ -1259,6 +1268,100 @@ colore. La regola generale non si indebolisce: `font-medium` per etichette e voc
 
 ---
 
+## D31 — La versione del file di backup non è la versione di Dexie, e la catena nasce prima di servire
+
+Tre scelte del blocco 3, prese insieme perché rispondono alla stessa domanda da tre lati: **che
+cosa significa, per questo progetto, che lo schema è cambiato.**
+
+### I due numeri sono due, e da oggi divergono
+
+**Scelta:** il blocco 3 porta la versione del **file** di backup da 1 a 2 e lascia **Dexie alla
+`version(1)`**. `SCHEMA_VERSION` si chiama ora `BACKUP_SCHEMA_VERSION` e vive in
+`src/db/backupUpgrades.ts`, non più in `db.ts`.
+
+**Perché Dexie non si tocca.** `stores()` dichiara gli **indici**, non i campi: una riga che
+guadagna una proprietà non indicizzata non dà a Dexie niente da migrare. I quattro campi aperti qui
+— `demandPallets`, `timeWindow` e `priority` su `stops`, `capacityPallets` su `vehicles` — sono
+tutti opzionali e nessuno è indicizzato. Dichiarare una `version(2)` per loro non sarebbe
+prudenza: farebbe partire una transazione di cambio versione in **ogni browser esistente**, e gli
+ascoltatori `blocked` e `versionchange` aggiunti dal blocco 2 bis la renderebbero pure visibile
+all'utente — per zero lavoro reale. La prima `version(2)` vera resta quella del blocco 4, con le
+due tabelle della manutenzione, e il suo elenco in
+[02-modello-dati.md](02-modello-dati.md) **non è stato anticipato**.
+
+**Perché il file invece sì.** Il numero sul file non dice «gli indici sono cambiati», dice **che
+cosa deve sapere un lettore per interpretarlo**. La forma è cambiata, e il numero serve a chi la
+legge fra sei mesi.
+
+**La conseguenza va scritta perché è quella che si sbaglia:** dopo il blocco 3 i due numeri sono
+diversi — Dexie 1, file 2 — e resteranno diversi. Riallinearli **sembra** una correzione e non lo
+è: sono due grandezze distinte che fino a ieri avevano lo stesso valore per caso. Il rinominare
+`SCHEMA_VERSION` in `BACKUP_SCHEMA_VERSION` serve esattamente a togliere l'equivoco dal nome.
+
+### Lo step v1→v2 non fa niente, ed è dichiarato
+
+**Scelta:** la catena è un registro di funzioni pure indicizzate per la versione **di partenza**, e
+il passo 1→2 esiste pur essendo l'identità. Un buco nel registro **solleva**, e un test verifica che
+ogni intero da 1 alla versione corrente abbia il proprio passo.
+
+**Perché non lasciarlo fuori.** Senza uno step dichiarato la catena non distinguerebbe mai
+«versione conosciuta e già a posto» da «versione di cui non so nulla»: il primo file davvero da
+recuperare passerebbe oltre senza essere toccato e verrebbe respinto dalla validazione con il
+messaggio generico — cioè con l'unico messaggio che non aiuta chi ha in mano l'unica copia dei
+propri dati. Il passo che non fa niente è la forma in cui quella distinzione diventa collaudabile
+**oggi**, su un file vero, invece che nel blocco 4 nel momento in cui serve.
+
+**Il passo non inventa valori, e nemmeno quello è ovvio.** I quattro campi sono opzionali: scrivere
+un predefinito nel file di qualcuno significherebbe mettergli in archivio un dato che non ha mai
+inserito — e per la priorità, per giunta, un valore che il modello rappresenta con l'assenza del
+campo.
+
+**Dove entra, ed è l'unico punto che conta.** In `readValidatedBackup`, **prima** di
+`backupFileSchema.safeParse`. `backupDataSchema` ha le tabelle come chiavi obbligatorie: applicare
+l'innalzamento dopo la validazione vorrebbe dire respingere il file prima di poterlo recuperare. Il
+controllo «file troppo nuovo» si è spostato da `importAll` al modulo puro, così tutta la logica di
+versione sta in un posto solo e si collauda senza aprire un database.
+
+**Il campione congelato.** `src/db/backup-v1.fixture.json` è un file di backup nella forma che
+l'esportazione produceva **prima** del blocco 3. Va catturato adesso e non dopo: è la forma in
+circolazione oggi, e dal blocco 4 in poi nessuno saprebbe più riprodurla a memoria.
+
+### La finestra oraria è un orario del giorno, e «normale» è l'assenza del campo
+
+**Scelta:** `TimeWindow { fromMinutes, toMinutes }`, interi da 0 a 1440, con `from <= to`.
+
+**Perché non un istante ISO.** Una tappa non ha una data propria — ce l'ha il viaggio — e un
+istante scritto sulla tappa duplicherebbe quella data **potendo contraddirla**. Una finestra è
+«dalle 8 alle 12», un orario del giorno e non un momento nel tempo.
+
+**Perché i minuti e non i secondi**, che sono l'unità di base dichiarata per il tempo: `Stop` usa
+già `serviceMinutes`, l'unità sta nel nome come in tutto il progetto, e `clock()` di
+`src/lib/format.ts` — che esisteva dal blocco 1 **senza un solo chiamante** — è esattamente il
+verso della lettura. La regola delle unità riguarda le grandezze convertibili; qui la conversione
+avviene comunque solo in visualizzazione, e ora anche in ingresso, con `parseClock`.
+
+**Due limiti dichiarati, e il secondo è arrivato da una domanda del `critic`.** Una finestra a
+cavallo della mezzanotte non si modella: il giorno arriva a 1440, che è la mezzanotte successiva. E
+una finestra di **ampiezza zero** — «08:00–08:00» — **è ammessa**, perché non è un intervallo
+degenere da respingere ma un **appuntamento**, che nella distribuzione esiste eccome. Regge perché
+lo [Step 07](07-ottimizzazione-vrp.md) tratta le finestre come **vincoli morbidi con penalità** e non
+come rifiuti: sotto quel modello «alle 8 in punto» degrada in «il più vicino possibile alle 8», che
+è ciò che chi l'ha scritta intende. Vietarla costringerebbe a scrivere 08:00–08:01 per dire la
+stessa cosa. Se un domani le finestre diventassero vincoli rigidi, questa è la riga da rileggere.
+
+**`priority` si salva solo quando non è normale.** L'assenza del campo **è** la priorità normale, e
+non esiste un secondo modo di dirlo. Se le rappresentazioni fossero due — assente e `'normal'` —
+ogni lettore dovrebbe ricordarsi di trattarle uguali, e il primo che se ne dimentica non se ne
+accorge. Ne segue che una cancellazione si scrive con `undefined` **esplicito**: `Table.update` di
+Dexie scorre le chiavi dell'oggetto che riceve e tratta `undefined` come cancellazione, mentre una
+chiave omessa non è un'istruzione e lascerebbe in archivio il valore precedente. Verificato nel
+browser su righe vere, non dedotto dalla documentazione.
+
+**Un conteggio di bancali non viola S1**, come già dichiarato in [D24](#d24--il-carico-i-bancali-si-contano-il-ritiro-no):
+è un'unità di conteggio, non una misura convertibile. Per la stessa ragione è intero.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                 |
@@ -1294,5 +1397,9 @@ colore. La regola generale non si indebolisce: `font-medium` per etichette e voc
 | 2026-08-19 | D28          | Blocco 2 bis: primo avvio come scelta esplicita, chiave ORS e data del backup fuori da Dexie, modulo unico degli errori, fasi di avvio                                                   |
 | 2026-08-19 | D29          | Contrasto dei token di stato misurato nel contesto e corretto nel tema chiaro; movimento ridotto rispettato; salto al contenuto                                                          |
 | 2026-08-19 | D13          | **Aggiunta una quinta conseguenza**: il documento non ha il focus, quindi `:focus` non corrisponde a nulla e nessuna regola CSS agganciata al focus è verificabile                       |
+| 2026-08-19 | D13          | **Aggiunta una sesta conseguenza**: il menu a tendina di un `<select>` nativo non si apre, quindi una scelta si verifica sull'evento `change` e non simulando l'apertura                 |
 | 2026-08-19 | D27          | **Confermata sul campo**: `persist()` rifiutata in silenzio da Chromium alla prima richiesta — «no» è davvero il caso normale                                                            |
 | 2026-08-19 | D30          | Decisa dal committente: le righe di elenco stanno a `h-9` e non sono controlli; i controlli del pianificatore si allineano alla scala; l'iniziale in grassetto è un'eccezione dichiarata |
+| 2026-08-19 | D31          | Blocco 3: la versione del **file** di backup va a 2 e Dexie resta a `version(1)`; la catena di innalzamento nasce con un passo identità dichiarato e un campione v1 congelato            |
+| 2026-08-19 | D31          | `timeWindow` in minuti dalla mezzanotte, con il limite dichiarato della mezzanotte; l'assenza di `priority` **è** la priorità normale, e si cancella con `undefined` esplicito           |
+| 2026-08-19 | D24, Step 06 | **Attuata**: `demandPallets` e `capacityPallets` esistono e si compilano; il commento sul controllo cumulativo è in `optimizer.ts`                                                       |

@@ -70,6 +70,15 @@ export interface VehicleSpec {
   year: number
   driverName: string
   consumption: number
+  /**
+   * Posti a pavimento, **facoltativo apposta**: lo dichiara solo la flotta della prima azienda.
+   *
+   * Non è pigrizia nel compilare i dati dimostrativi. I bancali sono opzionali su entrambi i lati
+   * — tappa e mezzo — e il vincolo di [D24] si applica **solo quando entrambi ce l'hanno**: dei
+   * dati che mostrassero un caso solo renderebbero invisibile proprio la regola che li governa.
+   * Qui una flotta li conta e l'altra no, come nella realtà che la decisione descrive.
+   */
+  pallets?: number
 }
 
 export const FLEET_A: VehicleSpec[] = [
@@ -82,6 +91,7 @@ export const FLEET_A: VehicleSpec[] = [
     year: 2022,
     driverName: 'Marco Rossi',
     consumption: 10.2,
+    pallets: 6,
   },
   {
     name: 'Furgone 2',
@@ -92,6 +102,7 @@ export const FLEET_A: VehicleSpec[] = [
     year: 2021,
     driverName: 'Luca Bianchi',
     consumption: 9.6,
+    pallets: 6,
   },
   {
     name: 'Camion 3 assi',
@@ -102,6 +113,7 @@ export const FLEET_A: VehicleSpec[] = [
     year: 2020,
     driverName: 'Giovanni Conte',
     consumption: 4.1,
+    pallets: 18,
   },
   {
     name: 'Bilico A',
@@ -112,6 +124,7 @@ export const FLEET_A: VehicleSpec[] = [
     year: 2023,
     driverName: 'Andrea Meli',
     consumption: 3.3,
+    pallets: 33,
   },
   {
     name: 'Frigo 1',
@@ -122,6 +135,7 @@ export const FLEET_A: VehicleSpec[] = [
     year: 2021,
     driverName: 'Sara Ferro',
     consumption: 3.9,
+    pallets: 16,
   },
 ]
 
@@ -183,6 +197,7 @@ export function buildVehicle(companyId: string, spec: VehicleSpec, random: () =>
     hazmat: spec.typeId === 'tanker',
     capacityKg: d.capacityKg,
     capacityM3: d.capacityM3,
+    capacityPallets: spec.pallets,
     fuelType: d.fuelType,
     consumptionKmPerL: spec.consumption,
     tankLiters: d.tankLiters,

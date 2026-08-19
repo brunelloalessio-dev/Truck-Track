@@ -16,12 +16,22 @@ export interface VehicleFormDialogProps {
   vehicle?: Vehicle | null
 }
 
-/** Una scadenza lasciata in bianco è un'assenza, non una data vuota: in archivio non ci va. */
-function cleaned(draft: VehicleDraft): VehicleDraft {
+/**
+ * Un campo lasciato in bianco è un'assenza, non un valore vuoto: in archivio non ci va.
+ *
+ * Vale per le due scadenze — una data vuota arriva come stringa — e per la capacità in bancali,
+ * che il form tiene a `null` finché nessuno la dichiara. In entrambi i casi l'`undefined` è
+ * esplicito e non omesso: `Table.update` di Dexie scorre le chiavi che riceve, e una chiave
+ * assente non cancella niente. Chi togliesse un valore già scritto se lo ritroverebbe lì.
+ */
+function cleaned(draft: VehicleDraft): Omit<VehicleDraft, 'capacityPallets'> & {
+  capacityPallets?: number
+} {
   return {
     ...draft,
     revisionDue: draft.revisionDue || undefined,
     insuranceDue: draft.insuranceDue || undefined,
+    capacityPallets: draft.capacityPallets ?? undefined,
   }
 }
 

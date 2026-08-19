@@ -116,6 +116,21 @@ export interface AssignmentResult {
  * eventualmente richiesta dalla singola tappa. A parità di fattibilità vince il mezzo
  * con il costo al chilometro più basso, perché l'obiettivo è il costo in euro e non
  * il chilometraggio.
+ *
+ * **La capacità si verifica sulla somma delle tappe, e non è un'approssimazione da correggere.**
+ * Il committente ha deciso il 19 agosto 2026 che una tappa è sempre una consegna e mai un ritiro
+ * ([D24](../../docs/work-plan/00-decisioni-tecniche.md)): il giro classico carica tutto alla sede,
+ * scarica lungo la strada e rientra. Se il carico non fa che diminuire, il picco è alla partenza
+ * ed è **esattamente la somma delle consegne** — cioè ciò che le due righe qui sotto controllano.
+ * Il limite dichiarato è che «generalmente» non è «mai»: il giorno in cui comparisse un ritiro il
+ * vincolo cambierebbe natura, e diventerebbe il massimo lungo la sequenza invece della somma
+ * finale. Quel giorno sarebbe un cambiamento deciso, non la correzione di un difetto.
+ *
+ * **I bancali non sono qui, ed è voluto.** `Stop.demandPallets` e `Vehicle.capacityPallets`
+ * esistono dal blocco 3, ma il vincolo che li confronta è dello Step 07: si applica solo quando
+ * entrambi i lati hanno il dato, e quando ce l'ha solo la tappa la decisione del committente è
+ * **assegnare e segnalare** — il che richiede un terzo canale in `AssignmentResult`, che oggi non
+ * c'è. Aggiungere qui una riga senza quel canale trasformerebbe la segnalazione in un silenzio.
  */
 export function assignStopsToVehicles(
   stops: Stop[],
@@ -139,6 +154,7 @@ export function assignStopsToVehicles(
   for (const stop of ordered) {
     const eligible = vehicles.filter((vehicle) => {
       if (stop.requiredTypeId && vehicle.typeId !== stop.requiredTypeId) return false
+      // Somma cumulativa, e va bene così: vedi la nota su D24 nella documentazione qui sopra.
       if (loadKg[vehicle.id] + stop.demandKg > vehicle.capacityKg) return false
       if (loadM3[vehicle.id] + stop.demandM3 > vehicle.capacityM3) return false
       return true

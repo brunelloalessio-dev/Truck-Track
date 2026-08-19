@@ -125,20 +125,51 @@ export async function seedDemoData(): Promise<void> {
         }
         trips.push(trip)
 
-        const tripStops: Stop[] = chosen.map((place, index) => ({
-          id: newId('stop'),
-          tripId: trip.id,
-          seq: index,
-          label: place.label,
-          address: place.address,
-          lng: place.lng,
-          lat: place.lat,
-          placeId: place.id,
-          demandKg: Math.round((100 + random() * 1800) / 10) * 10,
-          demandM3: Math.round(random() * 12 * 10) / 10,
-          serviceMinutes: place.defaultServiceMinutes,
-          assignedVehicleId: vehicle.id,
-        }))
+        /*
+         * I tre campi facoltativi della tappa compaiono **su una parte delle tappe soltanto**, e
+         * la parte è scelta apposta.
+         *
+         * I bancali li dichiara solo la flotta che li conta, perché il vincolo di
+         * [D24](../../docs/work-plan/00-decisioni-tecniche.md) si applica quando li hanno
+         * entrambi i lati: dati dimostrativi che li mettessero ovunque nasconderebbero proprio la
+         * regola che li governa. Finestra oraria e priorità compaiono su una minoranza per la
+         * ragione gemella — sono vincoli, e un vincolo che c'è sempre non si distingue da una
+         * proprietà del modello.
+         */
+        const countsPallets = vehicle.capacityPallets !== undefined
+
+        const tripStops: Stop[] = chosen.map((place, index) => {
+          const demandKg = Math.round((100 + random() * 1800) / 10) * 10
+          // La finestra parte fra le 8 e le 12 e dura da due a quattro ore: sono gli orari di
+          // ricevimento merci di un magazzino, non un intervallo qualsiasi.
+          const openingMinutes = (8 + Math.floor(random() * 5)) * 60
+          const hasWindow = random() < 0.3
+
+          return {
+            id: newId('stop'),
+            tripId: trip.id,
+            seq: index,
+            label: place.label,
+            address: place.address,
+            lng: place.lng,
+            lat: place.lat,
+            placeId: place.id,
+            demandKg,
+            demandM3: Math.round(random() * 12 * 10) / 10,
+            // Un bancale ogni 300 kg circa, con il minimo di uno: è una proporzione plausibile,
+            // non una conversione — i due numeri restano indipendenti nel modello.
+            demandPallets: countsPallets ? Math.max(1, Math.round(demandKg / 300)) : undefined,
+            serviceMinutes: place.defaultServiceMinutes,
+            timeWindow: hasWindow
+              ? {
+                  fromMinutes: openingMinutes,
+                  toMinutes: openingMinutes + (2 + Math.floor(random() * 3)) * 60,
+                }
+              : undefined,
+            priority: random() < 0.15 ? 'high' : undefined,
+            assignedVehicleId: vehicle.id,
+          }
+        })
         stops.push(...tripStops)
 
         const path: LngLat[] = [

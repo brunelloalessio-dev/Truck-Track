@@ -1,8 +1,10 @@
 # Step 06 — Pianificazione percorso per singolo mezzo
 
-> Stato: **[~] In corso — 10/22 fatti, 9 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
+> Stato: **[~] In corso — 14/22 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3.
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3, **eseguito il 19 agosto
+> 2026**. L'editor delle tappe è chiuso; restano aperte le caselle del calcolo dell'itinerario, che
+> non erano di questo blocco.
 
 ## Obiettivo
 
@@ -16,22 +18,33 @@ calcolato sul profilo del mezzo scelto.
 - [~] Elenco viaggi della company con filtri per stato, data e mezzo
 - [~] Creazione viaggio: nome, data, mezzo assegnato, sede di partenza e di arrivo
 - [x] Stati del viaggio: bozza, pianificato, in corso, completato, annullato
-- [~] Duplicazione di un viaggio (le consegne ricorrenti sono la norma)
+- [x] Duplicazione di un viaggio (le consegne ricorrenti sono la norma). Il pulsante sta
+      nell'intestazione del pianificatore, accanto all'eliminazione, come nell'intestazione del
+      mezzo. **La copia tiene il mezzo del viaggio** — un giro che si ripete lo fa di solito con lo
+      stesso camion — e azzera l'assegnazione delle **singole tappe**, che è il risultato di una
+      ripartizione e va rifatta. Le due scritture sono ora in transazione: finché la funzione non
+      aveva chiamanti un fallimento a metà non lo vedeva nessuno, adesso lascerebbe un viaggio
+      senza le proprie tappe
 
 ### Editor delle tappe
 
 - [x] Interfaccia a due pannelli: elenco tappe a sinistra, mappa a destra, in sincronia
 - [x] Aggiunta tappa da ricerca indirizzo, da rubrica o con clic diretto sulla mappa
 - [~] Riordino delle tappe con trascinamento
-- [~] Dettaglio tappa: carico in kg e m³, tempo di servizio, finestra oraria, priorità, note.
-  **`timeWindow` e `priority` non esistono nemmeno nel modello dati**: vanno aggiunti qui,
-  insieme al dialogo, altrimenti li scopre lo Step 07 a lavoro iniziato
-- [ ] **Carico in bancali** sulla tappa: `Stop.demandPallets`, **opzionale**, nello stesso dialogo e
+- [x] Dettaglio tappa: carico in kg e m³, tempo di servizio, finestra oraria, priorità, note.
+      `StopDetailDialog` è il **primo chiamante di `stopRepo.update`** dell'intero progetto: fino a
+      ieri una tappa si poteva solo creare, spostare e cancellare. `timeWindow` è in **minuti dalla
+      mezzanotte** e `priority` si salva **solo quando non è normale** — l'assenza del campo _è_ la
+      priorità normale, e le ragioni di entrambe stanno in [D31](00-decisioni-tecniche.md)
+- [x] **Carico in bancali** sulla tappa: `Stop.demandPallets`, **opzionale**, nello stesso dialogo e
       nella stessa migrazione degli altri due campi — [D24](00-decisioni-tecniche.md). Il campo
-      gemello `Vehicle.capacityPallets` sta nello [Step 03](03-company-flotta.md); il vincolo che li
-      confronta sta nello [Step 07](07-ottimizzazione-vrp.md), e si applica **solo quando entrambi i
-      lati hanno il dato**
-- [~] Campo "tipologia di mezzo richiesta" sulla singola tappa (usato nello Step 07)
+      gemello `Vehicle.capacityPallets` è stato aperto insieme, nello
+      [Step 03](03-company-flotta.md); il vincolo che li confronta resta nello
+      [Step 07](07-ottimizzazione-vrp.md), e si applica **solo quando entrambi i lati hanno il
+      dato**. I dati dimostrativi dichiarano i bancali su **una sola** delle due aziende, apposta:
+      con un caso solo la regola dei due lati non si vedrebbe
+- [x] Campo "tipologia di mezzo richiesta" sulla singola tappa (usato nello Step 07). È una voce
+      dello stesso dialogo: il campo esisteva nel modello e non aveva un modo di essere compilato
 - [x] Selezione incrociata: evidenziare una tappa nell'elenco la evidenzia sulla mappa
 - [~] Eliminazione tappa con possibilità di annullare
 
@@ -54,6 +67,22 @@ Si crea un viaggio con cinque tappe reali, si assegna un camion, e l'applicazion
 l'itinerario percorribile con distanza e durata credibili. Riaprendo il viaggio, il percorso
 è già lì senza nuove chiamate al servizio.
 
+## Che cosa ha chiuso il blocco 3, il 19 agosto 2026
+
+Quattro caselle: il dettaglio della tappa, i bancali, la tipologia richiesta e la duplicazione del
+viaggio. I rilievi qui sotto restano scritti perché descrivono **da dove si partiva**, ed è la parte
+che si dimentica per prima.
+
+**Misurato nel browser, non dedotto.** Un file di backup v1 importato dall'interfaccia vera; i campi
+salvati e poi **svuotati**, controllando le chiavi in IndexedDB — `undefined` cancella davvero la
+proprietà, e la riga torna esattamente alle chiavi che aveva; persistenza dopo ricaricamento;
+duplicazione; esportazione a `schemaVersion: 2`; zero sbordo dentro il dialogo a 375, 768 e 1024 px.
+
+**Una cosa è emersa solo guardando:** la notifica della duplicazione diceva «il mezzo è da
+assegnare», e non era vero — il viaggio copiato **tiene** il proprio mezzo, mentre ad azzerarsi è
+l'assegnazione delle singole tappe. Il messaggio è stato corretto sul comportamento, non il
+contrario: tenere il mezzo è la cosa giusta per una consegna che si ripete.
+
 ## Rilievi della verifica del 18 agosto 2026
 
 **Il tema di questo step è il divario fra modello e interfaccia.** Il modello `Stop` è completo —
@@ -71,7 +100,7 @@ tre caselle qui e i vincoli rigidi là.
 **Stesso divario per la duplicazione del viaggio:** `tripRepo.duplicate` è scritta e collaudata —
 copia le tappe, azzera `assignedVehicleId`, forza lo stato a bozza, aggiunge " (copia)" al nome — e
 non è raggiungibile da nessuna parte. Manca il pulsante, e il modello da cui copiarlo esiste già
-nell'intestazione del mezzo.
+nell'intestazione del mezzo. **Chiuso il 19 agosto.**
 
 **Le tratte (`legs`) sono già calcolate e restituite** dal client di routing, e poi scartate perché
 `VehicleRoute` non ha il campo. La casella "Riepilogo per tratta" richiede quindi una migrazione
@@ -83,6 +112,7 @@ al tocco. Vale la pena chiedersi se serve davvero prima di prenderlo.
 
 ## Note
 
-Questo è il primo momento in cui l'applicazione è realmente utile. Vale la pena fermarsi qui
+Questo è il primo momento in cui l'applicazione è realmente utile — e **da oggi lo è davvero**,
+perché una tappa si può descrivere. Vale la pena fermarsi qui
 e usarla su casi veri prima di procedere: gli step successivi sono molto più solidi se
 costruiti su un modulo di pianificazione già collaudato sul campo.

@@ -40,6 +40,22 @@ export class TruckTrackDb extends Dexie {
   apiCache!: EntityTable<ApiCacheEntry, 'key'>
   apiUsage!: EntityTable<ApiUsageEntry, 'day'>
 
+  /*
+   * **Una sola `version`, e non è una dimenticanza.** Qui si dichiarano gli **indici**: un campo
+   * che non compare in `stores()` non esiste per Dexie, quindi una riga che ne guadagna uno non le
+   * dà niente da migrare. I quattro campi aperti dal blocco 3 — `demandPallets`, `timeWindow` e
+   * `priority` su `stops`, `capacityPallets` su `vehicles` — sono tutti opzionali e nessuno è
+   * indicizzato: una `version(2)` dichiarata per loro farebbe partire una transazione di cambio
+   * versione in ogni browser esistente, che gli ascoltatori `blocked` e `versionchange` dell'avvio
+   * renderebbero pure visibile all'utente, per zero lavoro reale.
+   *
+   * La **forma del file di backup** invece è cambiata, e ha un numero suo che è già alla 2:
+   * `BACKUP_SCHEMA_VERSION` in `backupUpgrades.ts`. I due numeri divergono da oggi ed è corretto
+   * che lo facciano — [D31](../../docs/work-plan/00-decisioni-tecniche.md) esiste perché
+   * riallinearli sembra una correzione e non lo è.
+   *
+   * La prima `version(2)` vera è del blocco 4, con le due tabelle della manutenzione.
+   */
   constructor() {
     super('truck-track')
     this.version(1).stores({
@@ -58,5 +74,3 @@ export class TruckTrackDb extends Dexie {
 }
 
 export const db = new TruckTrackDb()
-
-export const SCHEMA_VERSION = 1

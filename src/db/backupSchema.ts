@@ -81,8 +81,9 @@ export function settingsRowForBackup(row: unknown): unknown {
 
 export const backupFileSchema = z.object({
   app: z.literal('truck-track'),
-  // La compatibilità con lo schema corrente resta a `importAll`, che conosce SCHEMA_VERSION:
-  // qui si controlla solo che il numero sia un numero, senza importare il layer del database.
+  // Qui si controlla solo che il numero sia un numero. *Quale* numero sia accettabile lo decide
+  // `backupUpgrades.ts`, che è chi innalza il file — e che gira **prima** di questa validazione,
+  // proprio perché un file più vecchio deve poter essere recuperato invece che respinto.
   schemaVersion: z.number().int().positive(),
   exportedAt: isoDateSchema,
   data: backupDataSchema,

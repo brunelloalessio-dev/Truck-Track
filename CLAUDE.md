@@ -36,6 +36,17 @@ Regole vincolanti per chiunque (persona o agente) lavori su questo repository.
   Quelle cose vivono dietro `src/lib/localValue.ts` — oggi la chiave di OpenRouteService e la data
   dell'ultimo backup — così l'esclusione è **per costruzione** e non per una lista da ricordare. Il
   perché, e il limite (non è segretezza, è esclusione dal backup), stanno in D28.
+- **Una tabella nuova nel backup vuole un passo nella catena.** `backupDataSchema` ha le tabelle come
+  chiavi **obbligatorie**: appena ne entra una, ogni file esportato prima fallisce `safeParse` e
+  l'applicazione risponde «il file non è un backup valido» a chi ha in mano l'unica copia dei propri
+  dati. Il rimedio esiste ed è `src/db/backupUpgrades.ts` — funzioni pure, un passo per versione,
+  applicate **prima** della validazione. Chi aggiunge una tabella aggiunge il suo passo; un test
+  diventa rosso se se ne dimentica. **`BACKUP_SCHEMA_VERSION` non è `db.version(n)`**: il primo
+  versiona la forma del _file_, il secondo gli _indici_ di questo browser, e da D31 i due numeri
+  divergono — riallinearli sembra una correzione e non lo è.
+- **Per cancellare un campo si passa `undefined` esplicito**, non si omette la chiave: `Table.update`
+  di Dexie scorre le chiavi che riceve e tratta `undefined` come cancellazione, mentre una chiave
+  assente non è un'istruzione e lascia in archivio il valore precedente.
 - **Un errore che l'utente deve vedere passa da `showError` di `src/app/errors.ts`**, e nient'altro.
   Le scritture che partono senza essere attese si chiudono con `.catch(reportFailure('…'))`: esiste
   un gestore di `unhandledrejection`, quindi una promessa rifiutata e dimenticata diventa una

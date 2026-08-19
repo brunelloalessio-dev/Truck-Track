@@ -1,5 +1,6 @@
-import { db, SCHEMA_VERSION } from './db'
+import { db } from './db'
 import { backupFileSchema, BACKUP_TABLES, settingsRowForBackup } from './backupSchema'
+import { BACKUP_SCHEMA_VERSION, tooNewMessage, upgradeBackupFile } from './backupUpgrades'
 
 export interface BackupFile {
   app: 'truck-track'
@@ -17,7 +18,7 @@ export async function exportAll(): Promise<BackupFile> {
   }
   return {
     app: 'truck-track',
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     data,
   }
@@ -42,9 +43,17 @@ export async function importAll(backup: BackupFile): Promise<ImportSummary> {
   if (backup.app !== 'truck-track') {
     throw new Error('Il file non è un backup di Truck Track')
   }
-  if (backup.schemaVersion > SCHEMA_VERSION) {
+  // Ciò che arriva qui è **già stato innalzato** da `readValidatedBackup`, che è l'unica porta.
+  // Il controllo resta perché `importAll` è esportata e svuota le tabelle prima di riempirle:
+  // riversare righe di una forma diversa da quella corrente è il modo esatto in cui questa
+  // applicazione non deve sbagliare. Un file dal futuro lo dice con parole sue, uno dal passato
+  // che sia arrivato fin qui senza passare dalla catena è un difetto di chi ha chiamato.
+  if (backup.schemaVersion > BACKUP_SCHEMA_VERSION) {
+    throw new Error(tooNewMessage(backup.schemaVersion))
+  }
+  if (backup.schemaVersion !== BACKUP_SCHEMA_VERSION) {
     throw new Error(
-      `Il backup usa lo schema ${backup.schemaVersion}, questa versione arriva alla ${SCHEMA_VERSION}. Aggiorna l'applicazione.`,
+      `Il backup è nella versione ${backup.schemaVersion} e non è stato innalzato alla ${BACKUP_SCHEMA_VERSION}: va letto con readValidatedBackup.`,
     )
   }
 
@@ -84,7 +93,13 @@ export async function readValidatedBackup(file: File): Promise<BackupFile> {
     throw new Error('Il file non è leggibile come JSON e non è stato importato.')
   }
 
-  const validation = backupFileSchema.safeParse(parsed)
+  // **L'innalzamento precede la validazione, e l'ordine è tutto.** `backupDataSchema` ha le
+  // tabelle come chiavi obbligatorie: un file più vecchio, a cui manca ciò che una versione
+  // successiva ha introdotto, verrebbe respinto *prima* di poter essere recuperato — e il
+  // messaggio direbbe «non è un backup valido» a chi ha in mano l'unica copia dei propri dati.
+  const upgraded = upgradeBackupFile(parsed)
+
+  const validation = backupFileSchema.safeParse(upgraded)
   if (!validation.success) {
     const where = validation.error.issues[0]?.path.join(' → ')
     throw new Error(

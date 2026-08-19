@@ -106,21 +106,42 @@ export const tripRepo = {
       await db.trips.delete(id)
     })
   },
+  /**
+   * Copia un viaggio con le sue tappe: le consegne ricorrenti sono la norma.
+   *
+   * Il percorso calcolato **non** si copia, ed è coerente con il resto: dipende dal mezzo, che qui
+   * viene azzerato, e verrebbe comunque ricalcolato alla prima apertura.
+   *
+   * Le due scritture stanno in una transazione, e da oggi non è cerimonia: fino al blocco 3 questa
+   * funzione non aveva un solo chiamante, quindi un fallimento a metà non lo vedeva nessuno. Ora ha
+   * un pulsante, e un viaggio creato senza le proprie tappe sarebbe un guscio vuoto che l'utente
+   * dovrebbe accorgersi di cancellare.
+   */
   async duplicate(id: ID): Promise<Trip | undefined> {
     const source = await db.trips.get(id)
     if (!source) return undefined
     const stops = await stopRepo.listByTrip(id)
     const { id: _drop, createdAt: _c, updatedAt: _u, ...rest } = source
-    const trip = await tripRepo.create({ ...rest, name: `${source.name} (copia)`, status: 'draft' })
-    await db.stops.bulkAdd(
-      stops.map((s) => ({
-        ...s,
-        id: newId('stop'),
-        tripId: trip.id,
-        assignedVehicleId: undefined,
-      })),
-    )
-    return trip
+    return db.transaction('rw', [db.trips, db.stops], async () => {
+      const trip = await tripRepo.create({
+        ...rest,
+        name: `${source.name} (copia)`,
+        status: 'draft',
+      })
+      // Lo spread porta con sé tutto ciò che descrive la tappa — carico, bancali, finestra
+      // oraria, priorità, note — perché è esattamente ciò che si vuole riavere in un giro che si
+      // ripete. Cambiano solo l'identità, il viaggio di appartenenza e il mezzo assegnato, che
+      // sulla copia va deciso da capo.
+      await db.stops.bulkAdd(
+        stops.map((s) => ({
+          ...s,
+          id: newId('stop'),
+          tripId: trip.id,
+          assignedVehicleId: undefined,
+        })),
+      )
+      return trip
+    })
   },
 }
 

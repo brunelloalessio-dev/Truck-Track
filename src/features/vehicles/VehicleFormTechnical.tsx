@@ -35,7 +35,7 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
           Pesi e capacità
         </p>
-        <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 tablet:grid-cols-4 gap-3">
           <Field label="Massa compl. (t)" error={errors.grossWeightT?.message}>
             <Input
               type="number"
@@ -48,6 +48,18 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
           </Field>
           <Field label="Volume (m³)" error={errors.capacityM3?.message}>
             <Input type="number" step="0.5" {...register('capacityM3', { valueAsNumber: true })} />
+          </Field>
+          {/* `valueAsNumber` su un campo vuoto darebbe `NaN`, che qui è un valore e non
+              un'assenza: i bancali sono l'unica capacità che può restare in bianco, e vuoto deve
+              restare distinto da zero. */}
+          <Field label="Bancali" hint="Facoltativo" error={errors.capacityPallets?.message}>
+            <Input
+              type="number"
+              step="1"
+              {...register('capacityPallets', {
+                setValueAs: (raw: string) => (raw === '' ? null : Number(raw)),
+              })}
+            />
           </Field>
         </div>
       </div>

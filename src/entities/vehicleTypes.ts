@@ -10,7 +10,7 @@ import {
   VanIcon,
   type VehicleIconProps,
 } from './vehicle-icons'
-import type { FuelType, VehicleTypeId } from './types'
+import type { FuelType, StopPriority, VehicleTypeId } from './types'
 
 export interface VehicleTypeDefaults {
   capacityKg: number
@@ -227,3 +227,17 @@ export const TRIP_STATUS_LABELS = {
   done: 'Completato',
   cancelled: 'Annullato',
 } as const
+
+/**
+ * Le tre priorità con cui compaiono a schermo.
+ *
+ * Stanno qui, accanto a `TRIP_STATUS_LABELS`, perché è il posto in cui questo progetto tiene le
+ * etichette italiane dei propri valori enumerati: la scelta è del blocco 1 e non si riapre per un
+ * caso solo. `normal` ha un'etichetta anche se in archivio corrisponde all'**assenza** del campo:
+ * il dialogo deve pur mostrare qualcosa quando la priorità non è stata toccata.
+ */
+export const STOP_PRIORITY_LABELS: Record<StopPriority, string> = {
+  low: 'Bassa',
+  normal: 'Normale',
+  high: 'Alta',
+}

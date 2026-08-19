@@ -26,6 +26,9 @@ function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
     hazmat: false,
     capacityKg: defaults.capacityKg,
     capacityM3: defaults.capacityM3,
+    // Nessun predefinito di catalogo per i bancali, e non è una dimenticanza: un predefinito lo
+    // renderebbe sempre presente, cioè il contrario di ciò che «opzionale» significa qui.
+    capacityPallets: null,
     fuelType: defaults.fuelType,
     consumptionKmPerL: defaults.consumptionKmPerL,
     tankLiters: defaults.tankLiters,
@@ -124,5 +127,7 @@ function toDraft(vehicle: Vehicle): VehicleDraft {
     updatedAt: _updatedAt,
     ...rest
   } = vehicle
-  return rest
+  // Un campo assente in archivio è un campo **vuoto** nel form, non uno zero: `undefined` non è
+  // un valore che un controllo possa mostrare, e `0` sarebbe un'informazione che nessuno ha dato.
+  return { ...rest, capacityPallets: vehicle.capacityPallets ?? null }
 }

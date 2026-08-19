@@ -5,6 +5,7 @@ import {
   backupFileSchema,
   settingsRowForBackup,
 } from './backupSchema'
+import { BACKUP_SCHEMA_VERSION } from './backupUpgrades'
 import type { BackupFile } from './backup'
 import {
   sampleCompany,
@@ -21,7 +22,7 @@ import {
 function sampleBackup(): BackupFile {
   return {
     app: 'truck-track',
-    schemaVersion: 1,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: '2026-08-18T06:00:00.000Z',
     data: {
       companies: [sampleCompany()],
@@ -134,6 +135,85 @@ describe('backupFileSchema', () => {
       stops: [{ ...sampleStop(), demandKg: -50 }],
     }
     expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(false)
+  })
+
+  it('accetta una tappa senza nessuno dei tre campi del blocco 3', () => {
+    // Sono opzionali, e la loro assenza è la forma normale: la stragrande maggioranza delle
+    // tappe già in archivio non li ha e non li avrà mai.
+    const result = backupFileSchema.safeParse(sampleBackup())
+    expect(result.success).toBe(true)
+  })
+
+  it('accetta una tappa che li dichiara tutti e tre', () => {
+    const data = {
+      ...sampleBackup().data,
+      stops: [
+        {
+          ...sampleStop(),
+          demandPallets: 6,
+          timeWindow: { fromMinutes: 480, toMinutes: 720 },
+          priority: 'high',
+        },
+      ],
+    }
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(true)
+  })
+
+  it('respinge una finestra oraria rovesciata', () => {
+    // Non è «vuota»: è un intervallo che non contiene niente, e chi la leggesse dichiarerebbe la
+    // tappa impossibile senza saper dire perché.
+    const data = {
+      ...sampleBackup().data,
+      stops: [{ ...sampleStop(), timeWindow: { fromMinutes: 720, toMinutes: 480 } }],
+    }
+    const result = backupFileSchema.safeParse({ ...sampleBackup(), data })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues[0].path).toEqual(['data', 'stops', 0, 'timeWindow', 'toMinutes'])
+    }
+  })
+
+  it('respinge una finestra oraria fuori dal giorno', () => {
+    for (const timeWindow of [
+      { fromMinutes: -30, toMinutes: 720 },
+      { fromMinutes: 480, toMinutes: 1441 },
+      { fromMinutes: 480.5, toMinutes: 720 },
+    ]) {
+      const data = { ...sampleBackup().data, stops: [{ ...sampleStop(), timeWindow }] }
+      expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(false)
+    }
+  })
+
+  it('respinge una priorità che non è una delle tre', () => {
+    const data = {
+      ...sampleBackup().data,
+      stops: [{ ...sampleStop(), priority: 'urgentissima' }],
+    }
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(false)
+  })
+
+  it('respinge un conteggio di bancali frazionario o negativo', () => {
+    // Mezzo bancale non è un carico che si possa caricare: un valore frazionario qui vorrebbe
+    // dire soltanto che qualcuno ha diviso un volume per una costante.
+    for (const demandPallets of [2.5, -1]) {
+      const data = { ...sampleBackup().data, stops: [{ ...sampleStop(), demandPallets }] }
+      expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(false)
+    }
+    const flotta = {
+      ...sampleBackup().data,
+      vehicles: [{ ...sampleVehicle(), capacityPallets: 0.5 }],
+    }
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), data: flotta }).success).toBe(false)
+  })
+
+  it('accetta un mezzo che dichiara la capacità in bancali, e uno che non la dichiara', () => {
+    // È la regola dei due lati di D24: il campo è opzionale su entrambi, e una flotta in cui
+    // nessuno l'ha compilato deve restare un file perfettamente valido.
+    const data = {
+      ...sampleBackup().data,
+      vehicles: [sampleVehicle(), { ...sampleVehicle(), id: 'veh_demo2', capacityPallets: 33 }],
+    }
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(true)
   })
 })
 

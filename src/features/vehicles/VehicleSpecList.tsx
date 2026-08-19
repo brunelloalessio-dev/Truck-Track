@@ -10,6 +10,14 @@ interface Row {
 export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
   const type = vehicleType(vehicle.typeId)
 
+  // La riga dei bancali compare **solo se il mezzo li dichiara**: un «—» al suo posto direbbe
+  // «zero posti» a chi legge in fretta, e su un mezzo che i bancali non li conta è una risposta
+  // sbagliata a una domanda che nessuno ha fatto — [D24].
+  const palletRow: Row[] =
+    vehicle.capacityPallets === undefined
+      ? []
+      : [{ label: 'Bancali', value: `${num(vehicle.capacityPallets)} posti` }]
+
   const groups: { title: string; rows: Row[] }[] = [
     {
       title: 'Identità',
@@ -38,6 +46,7 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
       rows: [
         { label: 'Portata', value: `${num(vehicle.capacityKg)} kg` },
         { label: 'Volume', value: `${num(vehicle.capacityM3, 1)} m³` },
+        ...palletRow,
         { label: 'Carburante', value: FUEL_LABELS[vehicle.fuelType] },
         { label: 'Consumo', value: `${num(vehicle.consumptionKmPerL, 1)} km/l` },
         { label: 'Serbatoio', value: `${num(vehicle.tankLiters)} l` },

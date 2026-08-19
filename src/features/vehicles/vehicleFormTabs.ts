@@ -11,6 +11,7 @@ const TECHNICAL_FIELDS = new Set<keyof VehicleDraft>([
   'hazmat',
   'capacityKg',
   'capacityM3',
+  'capacityPallets',
   'fuelType',
   'consumptionKmPerL',
   'tankLiters',
