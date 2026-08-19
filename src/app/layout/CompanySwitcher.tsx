@@ -27,9 +27,17 @@ export function CompanySwitcher() {
           aggiunge un'altra pastiglia. Con `min-w-0` il nome si accorcia con i puntini soltanto
           quando lo spazio manca davvero, e a schermo largo non cambia niente. */}
       <DropdownMenu.Trigger className="h-9 touch:min-h-11 min-w-0 pl-2 pr-2.5 rounded-lg flex items-center gap-2.5 border border-border bg-surface-2 hover:border-border-strong transition-colors">
-        <span className="h-6 w-6 rounded-md grid place-items-center text-[13px] font-bold bg-primary text-primary-fg shrink-0">
-          {active?.name.slice(0, 1).toUpperCase() ?? '?'}
-        </span>
+        {active?.logo ? (
+          <img
+            src={active.logo}
+            alt=""
+            className="h-6 w-6 rounded-md object-contain bg-surface-2 border border-border shrink-0"
+          />
+        ) : (
+          <span className="h-6 w-6 rounded-md grid place-items-center text-[13px] font-bold bg-primary text-primary-fg shrink-0">
+            {active?.name.slice(0, 1).toUpperCase() ?? '?'}
+          </span>
+        )}
         <span className="text-[15px] font-medium max-w-32 tablet:max-w-44 truncate">
           {active?.name ?? 'Nessuna azienda'}
         </span>
@@ -60,9 +68,17 @@ export function CompanySwitcher() {
                 value={company.id}
                 className="w-full h-9 touch:min-h-11 px-2 rounded-lg flex items-center gap-2.5 outline-none data-[highlighted]:bg-surface-3 transition-colors cursor-pointer"
               >
-                <span className="h-5 w-5 rounded grid place-items-center text-[12px] font-bold bg-primary text-primary-fg shrink-0">
-                  {company.name.slice(0, 1).toUpperCase()}
-                </span>
+                {company.logo ? (
+                  <img
+                    src={company.logo}
+                    alt=""
+                    className="h-5 w-5 rounded object-contain bg-surface-2 border border-border shrink-0"
+                  />
+                ) : (
+                  <span className="h-5 w-5 rounded grid place-items-center text-[12px] font-bold bg-primary text-primary-fg shrink-0">
+                    {company.name.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
                 <span className="text-[15px] truncate flex-1 text-left">{company.name}</span>
                 <DropdownMenu.ItemIndicator>
                   <Check size={14} className="text-primary shrink-0" />
