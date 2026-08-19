@@ -8,7 +8,8 @@ import {
   YAxis,
 } from 'recharts'
 import { euro, monthLabel, num } from '@/lib/format'
-import { CHART, SERIES_LABELS, TOOLTIP_STYLE } from './chartTheme'
+import { useReducedMotion } from '@/app/data'
+import { CHART, chartAnimation, SERIES_LABELS, TOOLTIP_STYLE } from './chartTheme'
 import { ChartSeriesKey } from './ChartSeriesKey'
 import type { MonthlyPoint } from './analytics'
 
@@ -22,6 +23,8 @@ function compactEuro(value: number): string {
 }
 
 export function CostTrendChart({ data }: { data: MonthlyPoint[] }) {
+  const animation = chartAnimation(useReducedMotion())
+
   return (
     <>
       <ChartSeriesKey
@@ -66,6 +69,7 @@ export function CostTrendChart({ data }: { data: MonthlyPoint[] }) {
               stroke={CHART.series[key]}
               strokeWidth={1.6}
               fill={`url(#grad-${key})`}
+              {...animation}
             />
           ))}
         </AreaChart>

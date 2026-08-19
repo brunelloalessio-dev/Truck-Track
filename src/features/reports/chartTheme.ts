@@ -29,6 +29,22 @@ export const SERIES_LABELS = {
   altro: 'Altro',
 } as const
 
+/**
+ * Durata dell'animazione dei grafici, dentro la scala delle _Regole grafiche_ (150-250 ms).
+ *
+ * Il valore predefinito di Recharts è 1500 ms: sei volte il massimo ammesso, e su un cruscotto
+ * che si apre otto ore al giorno è un'attesa pagata ogni volta. Va impostata, non ereditata.
+ */
+export const CHART_ANIMATION_MS = 220
+
+/** Le due proprietà da appoggiare su ogni serie. Sotto «riduci il movimento» il grafico appare già disegnato. */
+export function chartAnimation(reducedMotion: boolean) {
+  return {
+    isAnimationActive: !reducedMotion,
+    animationDuration: CHART_ANIMATION_MS,
+  } as const
+}
+
 export const TOOLTIP_STYLE = {
   background: 'var(--surface)',
   border: '1px solid var(--border)',

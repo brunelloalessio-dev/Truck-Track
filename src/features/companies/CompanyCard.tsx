@@ -2,6 +2,7 @@ import { Pencil, Trash2, Truck } from 'lucide-react'
 import { Badge, Button, Card, useConfirm } from '@/components/ui'
 import { useVehicles } from '@/app/data'
 import { companyRepo, settingsRepo } from '@/db/repositories'
+import { reportFailure } from '@/app/errors'
 import type { Company } from '@/entities/types'
 import { toast } from 'sonner'
 
@@ -57,7 +58,11 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
           {!isActive && (
             <Button
               size="sm"
-              onClick={() => void settingsRepo.update({ activeCompanyId: company.id })}
+              onClick={() =>
+                void settingsRepo
+                  .update({ activeCompanyId: company.id })
+                  .catch(reportFailure('Non è stato possibile cambiare azienda attiva.'))
+              }
             >
               Rendi attiva
             </Button>

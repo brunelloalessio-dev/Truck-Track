@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { EmptyState, useConfirm } from '@/components/ui'
 import { MapView, type MapMarker, type MapRouteLine } from '@/components/MapView'
 import { PageContainer } from '@/app/layout/PageContainer'
-import { usePlaces, useSettings } from '@/app/data'
+import { useOrsApiKey, usePlaces, useSettings } from '@/app/data'
+import { apiKeyForRequests } from '@/services/apiKey'
 import { stopRepo, tripRepo } from '@/db/repositories'
+import { reportFailure } from '@/app/errors'
 import { reverseGeocode } from '@/services/geocoding'
 import { StopList } from './StopList'
 import { StopSearchBox } from './StopSearchBox'
@@ -14,10 +16,13 @@ import { TripSummaryPanel } from './TripSummaryPanel'
 import { useTripPlanner } from './useTripPlanner'
 import { toast } from 'sonner'
 
+const ADD_STOP_FAILED = 'Non è stato possibile aggiungere la tappa.'
+
 export function TripPlannerPage() {
   const { tripId } = useParams()
   const navigate = useNavigate()
   const settings = useSettings()
+  const apiKey = useOrsApiKey()
   const planner = useTripPlanner(tripId)
   const places = usePlaces(planner.trip?.companyId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -84,7 +89,7 @@ export function TripPlannerPage() {
   }
 
   const addFromMap = async (lng: number, lat: number) => {
-    const found = await reverseGeocode(lng, lat, settings.orsApiKey || undefined)
+    const found = await reverseGeocode(lng, lat, apiKeyForRequests(apiKey))
     await addStop({
       label: found?.label || 'Tappa sulla mappa',
       address: found?.address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
@@ -127,7 +132,11 @@ export function TripPlannerPage() {
         trip={trip}
         vehicles={vehicles}
         selectedVehicleId={vehicle?.id}
-        onVehicleChange={(id) => void planner.setVehicle(id)}
+        onVehicleChange={(id) =>
+          void planner
+            .setVehicle(id)
+            .catch(reportFailure('Non è stato possibile cambiare il mezzo del viaggio.'))
+        }
         onDelete={() => void remove()}
       />
 
@@ -135,9 +144,9 @@ export function TripPlannerPage() {
         <div className="w-[380px] shrink-0 border-r border-border bg-surface flex flex-col min-h-0">
           <div className="p-3">
             <StopSearchBox
-              apiKey={settings.orsApiKey || undefined}
+              apiKey={apiKeyForRequests(apiKey)}
               places={places}
-              onPick={(item) => void addStop(item)}
+              onPick={(item) => void addStop(item).catch(reportFailure(ADD_STOP_FAILED))}
             />
           </div>
 
@@ -155,7 +164,11 @@ export function TripPlannerPage() {
             calculating={planner.calculating}
             isStale={planner.isStale}
             savedMeters={planner.savedMeters}
-            onOptimize={() => void planner.optimize()}
+            onOptimize={() =>
+              void planner
+                .optimize()
+                .catch(reportFailure('Non è stato possibile riordinare le tappe.'))
+            }
             onCalculate={() => void planner.calculate()}
           />
 
@@ -171,7 +184,7 @@ export function TripPlannerPage() {
           routes={routeLines}
           selectedId={selectedId}
           onSelect={setSelectedId}
-          onMapClick={(lng, lat) => void addFromMap(lng, lat)}
+          onMapClick={(lng, lat) => void addFromMap(lng, lat).catch(reportFailure(ADD_STOP_FAILED))}
           fitKey={`${trip.id}-${stops.length}-${route?.id ?? ''}`}
         />
       </div>

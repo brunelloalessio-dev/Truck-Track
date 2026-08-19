@@ -2,15 +2,17 @@ import { useMemo, useState } from 'react'
 import { MapPin, Search } from 'lucide-react'
 import { Card, EmptyState, Input, PageHeader } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
-import { useActiveCompanyId, usePlaces, useSettings } from '@/app/data'
+import { useActiveCompanyId, useOrsApiKey, usePlaces } from '@/app/data'
+import { apiKeyForRequests } from '@/services/apiKey'
 import { placeRepo } from '@/db/repositories'
+import { reportFailure } from '@/app/errors'
 import { StopSearchBox } from '@/features/trips/StopSearchBox'
 import { PlaceRow } from './PlaceRow'
 
 export function PlacesPage() {
   const companyId = useActiveCompanyId()
   const places = usePlaces(companyId)
-  const settings = useSettings()
+  const apiKey = useOrsApiKey()
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(() => {
@@ -44,9 +46,13 @@ export function PlacesPage() {
 
       <div className="grid gap-3 tablet:grid-cols-2 mb-4">
         <StopSearchBox
-          apiKey={settings.orsApiKey || undefined}
+          apiKey={apiKeyForRequests(apiKey)}
           places={[]}
-          onPick={(item) => void add(item)}
+          onPick={(item) =>
+            void add(item).catch(
+              reportFailure('Non è stato possibile salvare il luogo in rubrica.'),
+            )
+          }
         />
         <div className="relative">
           <Search

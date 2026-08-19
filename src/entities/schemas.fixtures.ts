@@ -137,7 +137,6 @@ export function sampleSettings(): Settings {
     id: 'global',
     fuelPrices: { diesel: 1.72, petrol: 1.81, lpg: 0.79, cng: 1.35, electric: 0.28 },
     currency: 'EUR',
-    orsApiKey: '',
     avoidTolls: false,
     tollPerKm: 0.09,
     defaultDriverCostPerHour: 22,

@@ -1,5 +1,5 @@
 import { db, SCHEMA_VERSION } from './db'
-import { BACKUP_TABLES } from './backupSchema'
+import { backupFileSchema, BACKUP_TABLES, settingsRowForBackup } from './backupSchema'
 
 export interface BackupFile {
   app: 'truck-track'
@@ -12,7 +12,8 @@ export interface BackupFile {
 export async function exportAll(): Promise<BackupFile> {
   const data: Record<string, unknown[]> = {}
   for (const table of BACKUP_TABLES) {
-    data[table] = await db.table(table).toArray()
+    const rows: unknown[] = await db.table(table).toArray()
+    data[table] = table === 'settings' ? rows.map(settingsRowForBackup) : rows
   }
   return {
     app: 'truck-track',
@@ -64,7 +65,31 @@ export async function importAll(backup: BackupFile): Promise<ImportSummary> {
   return summary
 }
 
-export async function readBackupFile(file: File): Promise<BackupFile> {
-  const text = await file.text()
-  return JSON.parse(text) as BackupFile
+/**
+ * Legge un file e lo restituisce **solo se è davvero un backup**.
+ *
+ * La validazione precede qualsiasi scrittura, e non è una formalità: l'importazione svuota le
+ * tabelle prima di riempirle, quindi un file troncato o corrotto che passasse inosservato
+ * cancellerebbe i dati buoni senza lasciare nulla al loro posto. Qui non c'è un server da cui
+ * recuperare.
+ *
+ * Sta in un posto solo perché i punti da cui si importa sono due — le impostazioni e il primo
+ * avvio — e due controlli scritti a mano divergono al primo cambiamento dello schema.
+ */
+export async function readValidatedBackup(file: File): Promise<BackupFile> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(await file.text())
+  } catch {
+    throw new Error('Il file non è leggibile come JSON e non è stato importato.')
+  }
+
+  const validation = backupFileSchema.safeParse(parsed)
+  if (!validation.success) {
+    const where = validation.error.issues[0]?.path.join(' → ')
+    throw new Error(
+      `Il file non è un backup valido e non è stato importato.${where ? ` Primo problema: ${where}.` : ''}`,
+    )
+  }
+  return validation.data
 }

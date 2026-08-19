@@ -2,6 +2,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronDown } from 'lucide-react'
 import { useActiveCompanyId, useCompanies } from '@/app/data'
 import { settingsRepo } from '@/db/repositories'
+import { reportFailure } from '@/app/errors'
 
 /**
  * Selettore dell'azienda attiva.
@@ -21,7 +22,11 @@ export function CompanySwitcher() {
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="h-9 touch:min-h-11 pl-2 pr-2.5 rounded-lg flex items-center gap-2.5 border border-border bg-surface-2 hover:border-border-strong transition-colors">
+      {/* `min-w-0` non è decorativo: senza, questo pulsante non scende mai sotto la larghezza del
+          nome dell'azienda, e a 375 px la barra superiore sborda di 4 px — misurati — appena le si
+          aggiunge un'altra pastiglia. Con `min-w-0` il nome si accorcia con i puntini soltanto
+          quando lo spazio manca davvero, e a schermo largo non cambia niente. */}
+      <DropdownMenu.Trigger className="h-9 touch:min-h-11 min-w-0 pl-2 pr-2.5 rounded-lg flex items-center gap-2.5 border border-border bg-surface-2 hover:border-border-strong transition-colors">
         <span className="h-6 w-6 rounded-md grid place-items-center text-[13px] font-bold bg-primary text-primary-fg shrink-0">
           {active?.name.slice(0, 1).toUpperCase() ?? '?'}
         </span>
@@ -43,7 +48,11 @@ export function CompanySwitcher() {
 
           <DropdownMenu.RadioGroup
             value={activeId ?? ''}
-            onValueChange={(id) => void settingsRepo.update({ activeCompanyId: id })}
+            onValueChange={(id) =>
+              void settingsRepo
+                .update({ activeCompanyId: id })
+                .catch(reportFailure('Non è stato possibile cambiare azienda attiva.'))
+            }
           >
             {companies.map((company) => (
               <DropdownMenu.RadioItem

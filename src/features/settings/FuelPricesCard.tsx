@@ -1,11 +1,14 @@
 import { Card, CardBody, CardHeader, Field, NumberInput } from '@/components/ui'
 import { FUEL_LABELS } from '@/entities/vehicleTypes'
 import { settingsRepo } from '@/db/repositories'
+import { reportFailure } from '@/app/errors'
 import type { FuelType, Settings } from '@/entities/types'
 
 export function FuelPricesCard({ settings }: { settings: Settings }) {
   const update = (fuel: FuelType, value: number) => {
-    void settingsRepo.update({ fuelPrices: { ...settings.fuelPrices, [fuel]: value } })
+    void settingsRepo
+      .update({ fuelPrices: { ...settings.fuelPrices, [fuel]: value } })
+      .catch(reportFailure('Non è stato possibile salvare il prezzo del carburante.'))
   }
 
   return (

@@ -88,3 +88,32 @@ export function clock(minutesFromMidnight: number): string {
 export function percent(value: number, decimals = 0): string {
   return `${num(value * 100, decimals)}%`
 }
+
+/**
+ * Byte → «12,4 MB». Multipli di 1000, non di 1024: sono quelli con cui si legge la capacità di
+ * un disco, ed è a un disco che l'utente confronta il numero.
+ *
+ * Il valore che ci arriva da `storage.estimate()` è comunque **un ordine di grandezza e non una
+ * misura** — i browser lo arrotondano apposta ([D27](../../docs/work-plan/00-decisioni-tecniche.md)) —
+ * quindi qui non si va oltre la prima cifra decimale: darne di più significherebbe promettere
+ * una precisione che il dato non ha.
+ */
+const BYTE_UNITS = ['byte', 'kB', 'MB', 'GB', 'TB'] as const
+
+export function bytes(value: number): string {
+  if (!Number.isFinite(value) || value < 0) return '—'
+  let scaled = value
+  let unit = 0
+  while (scaled >= 1000 && unit < BYTE_UNITS.length - 1) {
+    scaled /= 1000
+    unit++
+  }
+  return `${num(scaled, unit === 0 || scaled >= 10 ? 0 : 1)} ${BYTE_UNITS[unit]}`
+}
+
+/** Giorni interi trascorsi → «oggi», «ieri», «12 giorni fa». */
+export function daysAgo(days: number): string {
+  if (!Number.isFinite(days) || days <= 0) return 'oggi'
+  if (days === 1) return 'ieri'
+  return `${num(days)} giorni fa`
+}

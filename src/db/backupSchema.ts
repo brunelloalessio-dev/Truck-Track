@@ -57,6 +57,28 @@ export const backupDataSchema = z.object({
   settings: z.array(settingsSchema),
 })
 
+/** Le chiavi che `Settings` dichiara **oggi**, prese dallo schema e non ricopiate a mano. */
+const DECLARED_SETTINGS_KEYS = new Set(Object.keys(settingsSchema.shape))
+
+/**
+ * La riga delle impostazioni come deve entrare nel file: solo i campi che il modello dichiara.
+ *
+ * È la seconda serratura sulla stessa porta, e serve. La prima è che `orsApiKey` è uscita da
+ * `Settings` col blocco 2 bis. Ma la riga **già scritta** da chi la chiave l'aveva viene ripulita
+ * da una manutenzione che parte dopo l'avvio e non viene attesa: fra i due momenti esiste una
+ * finestra, stretta e reale, in cui un'esportazione partirebbe con la chiave ancora dentro.
+ * Filtrando qui, la promessa «la chiave non è nel file» non dipende dall'ordine di due promesse.
+ *
+ * L'elenco è **derivato dallo schema**, non scritto: un campo che esce dal modello esce dal file
+ * per il fatto di essere uscito dal modello, senza che nessuno debba ricordarsene. Vive in questo
+ * modulo, e non accanto all'esportazione, perché qui non si conosce Dexie — ed è ciò che rende la
+ * regola collaudabile senza aprire un database.
+ */
+export function settingsRowForBackup(row: unknown): unknown {
+  if (typeof row !== 'object' || row === null) return row
+  return Object.fromEntries(Object.entries(row).filter(([key]) => DECLARED_SETTINGS_KEYS.has(key)))
+}
+
 export const backupFileSchema = z.object({
   app: z.literal('truck-track'),
   // La compatibilità con lo schema corrente resta a `importAll`, che conosce SCHEMA_VERSION:

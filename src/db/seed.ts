@@ -212,9 +212,3 @@ export async function resetDatabase(): Promise<void> {
     },
   )
 }
-
-/** Al primo avvio il database è vuoto: si popola con i dati dimostrativi. */
-export async function ensureSeeded(): Promise<void> {
-  const count = await db.companies.count()
-  if (count === 0) await seedDemoData()
-}

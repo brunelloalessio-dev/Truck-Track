@@ -1,4 +1,5 @@
 import { ApiUsageBadge } from './ApiUsageBadge'
+import { BackupAgeBadge } from './BackupAgeBadge'
 import { CompanySwitcher } from './CompanySwitcher'
 import { SidebarPanel } from './SidebarPanel'
 import { ThemeToggle } from './ThemeToggle'
@@ -12,6 +13,7 @@ export function Topbar() {
         <SidebarPanel />
         <CompanySwitcher />
         <div className="flex-1" />
+        <BackupAgeBadge />
         <ApiUsageBadge />
         <ThemeToggle />
       </div>

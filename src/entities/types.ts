@@ -141,7 +141,11 @@ export interface Settings {
   id: 'global'
   fuelPrices: Record<FuelType, number>
   currency: 'EUR'
-  orsApiKey: string
+  /**
+   * La chiave di OpenRouteService **non sta qui**, e la sua assenza è una scelta: `settings` è fra
+   * le tabelle esportate, quindi finché ci stava viaggiava in chiaro nel file di backup. Vive in
+   * `src/services/apiKey.ts`, fuori da Dexie, ed è esclusa dall'esportazione per costruzione.
+   */
   avoidTolls: boolean
   tollPerKm: number
   defaultDriverCostPerHour: number

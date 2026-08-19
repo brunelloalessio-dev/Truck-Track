@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BACKUP_TABLES, backupDataSchema, backupFileSchema } from './backupSchema'
+import {
+  BACKUP_TABLES,
+  backupDataSchema,
+  backupFileSchema,
+  settingsRowForBackup,
+} from './backupSchema'
 import type { BackupFile } from './backup'
 import {
   sampleCompany,
@@ -89,8 +94,9 @@ describe('backupFileSchema', () => {
   })
 
   it('respinge un JSON valido che però non è un backup', () => {
-    // `readBackupFile` fa `JSON.parse(text) as BackupFile`: qualunque JSON arriva fin qui senza
-    // un solo controllo, quindi lo schema è l'unica cosa che separa i dati buoni dal resto.
+    // `readValidatedBackup` fa `JSON.parse` e poi si affida a questo schema: qualunque JSON arriva
+    // fin qui senza un altro controllo, quindi lo schema è l'unica cosa che separa i dati buoni
+    // dal resto — e l'importazione svuota le tabelle prima di riempirle.
     const payloads: unknown[] = [{}, [], null, 42, 'testo', [sampleBackup()], { data: {} }]
     for (const payload of payloads) {
       expect(backupFileSchema.safeParse(payload).success).toBe(false)
@@ -128,5 +134,35 @@ describe('backupFileSchema', () => {
       stops: [{ ...sampleStop(), demandKg: -50 }],
     }
     expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(false)
+  })
+})
+
+describe('settingsRowForBackup', () => {
+  it('non porta nel file un campo che ha lasciato il modello', () => {
+    // È la promessa del blocco 2 bis: la chiave del servizio di routing non sta nel backup. Chi
+    // usava l'applicazione da prima ce l'ha ancora scritta nella riga, e la ripulitura una-tantum
+    // gira **dopo** l'avvio: se l'esportazione si fidasse solo di quella, esisterebbe una finestra
+    // in cui il file esce con la chiave dentro.
+    const vecchia = { ...sampleSettings(), orsApiKey: 'chiave-personale-5f3a' }
+    const esportata = settingsRowForBackup(vecchia)
+    expect(esportata).not.toHaveProperty('orsApiKey')
+    expect(esportata).toEqual(sampleSettings())
+  })
+
+  it('lascia intatto tutto ciò che il modello dichiara', () => {
+    expect(settingsRowForBackup(sampleSettings())).toEqual(sampleSettings())
+  })
+
+  it('non si rompe su una riga che non è un oggetto', () => {
+    // Le righe arrivano dal database e non sono validate in uscita: se un giorno lì dentro ci
+    // fosse spazzatura, l'esportazione deve comunque produrre un file — sarà la validazione in
+    // importazione a rifiutarlo, che è il posto dove il rifiuto serve.
+    expect(settingsRowForBackup(null)).toBeNull()
+    expect(settingsRowForBackup('testo')).toBe('testo')
+  })
+
+  it('un backup con la riga ripulita resta valido per lo schema', () => {
+    const data = { ...sampleBackup().data, settings: [settingsRowForBackup(sampleSettings())] }
+    expect(backupFileSchema.safeParse({ ...sampleBackup(), data }).success).toBe(true)
   })
 })

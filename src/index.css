@@ -63,10 +63,19 @@
   --primary-fg: #ffffff;
   --primary-soft: color-mix(in oklab, var(--primary) 9%, transparent);
 
-  /* Gli unici colori dell'applicazione. Indicano uno stato e nient'altro. */
-  --success: #12885e;
-  --warn: #b06f00;
-  --danger: #d33b3b;
+  /* Gli unici colori dell'applicazione. Indicano uno stato e nient'altro.
+
+     I tre valori sono stati **misurati** nel contesto in cui finiscono davvero — testo di 13-15 px
+     sopra la pastiglia `bg-X/12`, che è il fondo più scuro su cui capitano — e i precedenti non
+     arrivavano al 4,5:1 di WCAG AA: 3,42 il verde, 3,17 l'ambra, 3,55 il rosso. Sono stati
+     abbassati di luminosità mantenendo tinta e saturazione, fino a 4,56:1 nel caso peggiore. Il
+     tema scuro passava già ovunque e non è stato toccato.
+
+     Il bordo `border-X/25` resta sotto il 3:1 apposta: non è lui a comunicare lo stato — lo fanno
+     testo e fondo — e alzarlo trasformerebbe una pastiglia in un riquadro colorato. */
+  --success: #0f704d;
+  --warn: #8b5700;
+  --danger: #b82929;
   --info: #5f5f68;
 
   /* Serie dei grafici: una rampa di grigi, dal più scuro al più chiaro. */
@@ -229,6 +238,33 @@
     animation: fade-rise 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /*
+   * Il collegamento «Vai al contenuto»: fuori dallo schermo, e dentro appena lo si raggiunge da
+   * tastiera.
+   *
+   * Scritto qui e non con la forma canonica `sr-only focus:not-sr-only`, per un motivo di
+   * verificabilità. Quella forma poggia sull'ordine con cui Tailwind emette due utility di **pari
+   * specificità**: se un giorno l'ordine cambia, il collegamento resta invisibile anche a fuoco e
+   * nessun errore lo segnala. Queste due regole poggiano invece su `:focus`, che porta una
+   * specificità in più e vince qualunque sia l'ordine.
+   *
+   * La differenza conta perché il comportamento a fuoco **non si può misurare qui**: nel browser
+   * automatico `document.hasFocus()` è falso e nessun elemento corrisponde a `:focus`. È la stessa
+   * famiglia di trappole di [D13](../../docs/work-plan/00-decisioni-tecniche.md), ed è il motivo
+   * per cui fra due strade equivalenti si prende quella che non ha bisogno di essere verificata.
+   */
+  .skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 50;
+    translate: 0 -200%;
+    transition: translate 150ms ease-out;
+  }
+  .skip-link:focus {
+    translate: 0 0;
+  }
+
   /* Il pannello della navigazione arriva da sinistra, cioè da dove sta la barra quando lo
      schermo è largo: il movimento dice da dove viene, non decora. */
   .animate-in-left {
@@ -244,6 +280,40 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/*
+ * Chi ha chiesto al sistema operativo di ridurre il movimento lo ha chiesto sul serio: sotto
+ * questa preferenza resta la comparsa e sparisce lo spostamento.
+ *
+ * Le animazioni non si spengono del tutto, e non è un dettaglio: Radix aspetta la fine
+ * dell'animazione prima di smontare un elemento, e una durata azzerata al punto giusto è più
+ * sicura di un `animation: none` che cambia il modo in cui Radix decide. Le transizioni invece si
+ * riducono per *proprietà*: restano colore, opacità e ombra, sparisce `transform` — il pollice
+ * dell'interruttore, i pannelli che entrano di lato, le frecce che ruotano.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  .animate-in-left {
+    animation: fade-only 0.12s ease-out both;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-property:
+      color, background-color, border-color, outline-color, fill, stroke, opacity, box-shadow !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 

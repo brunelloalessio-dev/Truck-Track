@@ -1,11 +1,21 @@
+import { useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 import { DEFAULT_SETTINGS, settingsRepo } from '@/db/repositories'
+import { getOrsApiKey, subscribeOrsApiKey } from '@/services/apiKey'
+import { getLastBackupAt, subscribeLastBackup } from '@/services/backupJournal'
+import { prefersReducedMotion, subscribeReducedMotion } from '@/lib/reducedMotion'
 import type { Settings } from '@/entities/types'
 
 /**
  * Hook di lettura reattiva. Dexie notifica i componenti quando i dati cambiano,
  * quindi non serve uno stato globale duplicato.
+ *
+ * **Due letture non passano da Dexie, ed è deliberato.** La chiave del servizio di routing e la
+ * data dell'ultimo backup vivono fuori dalle tabelle, per restare fuori dal file di backup: la
+ * loro sorgente non è una query, quindi la reattività arriva da `useSyncExternalStore` invece che
+ * da `useLiveQuery`. Restano qui perché è qui che l'interfaccia va a leggere — la convenzione che
+ * conta è quella, non lo strumento.
  */
 
 export function useSettings(): Settings {
@@ -130,4 +140,25 @@ export function useCompanyStops(companyId?: string) {
     [companyId],
     [],
   )
+}
+
+/**
+ * La chiave di OpenRouteService, così com'è scritta. Chi deve usarla per una chiamata la passa
+ * prima da `apiKeyForRequests`, che la ripulisce e distingue «vuota» da «assente».
+ */
+export function useOrsApiKey(): string {
+  return useSyncExternalStore(subscribeOrsApiKey, getOrsApiKey, getOrsApiKey)
+}
+
+/** Data dell'ultima esportazione riuscita, o `null` se non ne è mai stata fatta una. */
+export function useLastBackupAt(): string | null {
+  return useSyncExternalStore(subscribeLastBackup, getLastBackupAt, getLastBackupAt)
+}
+
+/**
+ * La preferenza di sistema «riduci il movimento». Non è un dato dell'archivio, ma sta qui per lo
+ * stesso motivo delle due letture sopra: è qui che l'interfaccia va a chiedere le cose.
+ */
+export function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, prefersReducedMotion)
 }

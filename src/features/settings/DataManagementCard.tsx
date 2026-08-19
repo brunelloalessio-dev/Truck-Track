@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, Download, RotateCcw, Upload } from 'lucide-react'
+import { Download, KeyRound, RotateCcw, TriangleAlert, Upload } from 'lucide-react'
 import { Button, Card, CardBody, CardHeader, useConfirm } from '@/components/ui'
-import { downloadBackup, exportAll, importAll, readBackupFile } from '@/db/backup'
-import { backupFileSchema } from '@/db/backupSchema'
+import { downloadBackup, exportAll, importAll, readValidatedBackup } from '@/db/backup'
 import { resetDatabase, seedDemoData } from '@/db/seed'
+import { recordBackup } from '@/services/backupJournal'
+import { describeError } from '@/lib/errorMessage'
 import { dateShort } from '@/lib/format'
+import { BackupAgeNote } from './BackupAgeNote'
 import { toast } from 'sonner'
 
 /** Quanti elementi contiene un backup, per dirlo prima di sostituire tutto. */
@@ -19,32 +21,30 @@ export function DataManagementCard() {
   const [error, setError] = useState<string | null>(null)
 
   const exportData = async () => {
-    downloadBackup(await exportAll())
-    setMessage('Backup scaricato.')
-    setError(null)
+    try {
+      const backup = await exportAll()
+      downloadBackup(backup)
+      // Si registra il momento in cui il file è stato prodotto e consegnato al browser. Che poi
+      // l'utente lo salvi davvero non è osservabile da qui: nessuna API lo dice, e promettere di
+      // saperlo sarebbe peggio che dichiarare che cosa si sta misurando.
+      recordBackup(backup.exportedAt)
+      setMessage('Backup scaricato.')
+      setError(null)
+    } catch (caught) {
+      const text = describeError(caught, 'Esportazione non riuscita.')
+      setError(text)
+      setMessage(null)
+      toast.error(text)
+    }
   }
 
   const importData = async (file: File) => {
     try {
-      const parsed = await readBackupFile(file)
+      // La validazione precede qualsiasi scrittura, e non è una formalità: l'importazione svuota
+      // le tabelle prima di riempirle. Il controllo vive in `readValidatedBackup`, condiviso con
+      // la schermata del primo avvio: due copie divergerebbero al primo cambiamento di schema.
+      const backup = await readValidatedBackup(file)
 
-      // La validazione precede qualsiasi scrittura, e non è una formalità: l'importazione
-      // svuota le tabelle prima di riempirle, quindi un file troncato o corrotto che passasse
-      // inosservato cancellerebbe i dati buoni senza lasciare nulla al loro posto. Qui non c'è
-      // un server da cui recuperare.
-      const validation = backupFileSchema.safeParse(parsed)
-      if (!validation.success) {
-        const firstIssue = validation.error.issues[0]
-        const issuePath = firstIssue?.path.join(' → ')
-        setError(
-          `Il file non è un backup valido e non è stato importato.${issuePath ? ` Primo problema: ${issuePath}.` : ''}`,
-        )
-        setMessage(null)
-        toast.error('Backup non valido: nessun dato è stato modificato.')
-        return
-      }
-
-      const backup = validation.data
       const confirmed = await confirm({
         title: 'Sostituire i dati attuali con quelli del backup?',
         description: `Il backup è del ${dateShort(backup.exportedAt)} e contiene ${countRows(backup)} elementi. I dati attuali verranno cancellati.`,
@@ -55,14 +55,19 @@ export function DataManagementCard() {
 
       const summary = await importAll(backup)
       const total = Object.values(summary).reduce((sum, count) => sum + count, 0)
-      setMessage(`Importati ${total} elementi dal backup del ${dateShort(backup.exportedAt)}.`)
+      // Dopo un ripristino l'ultimo backup è il file appena letto, con la data che porta scritta
+      // dentro: non «oggi», e nemmeno «mai».
+      recordBackup(backup.exportedAt)
+      setMessage(
+        `Importati ${total} elementi dal backup del ${dateShort(backup.exportedAt)}. La chiave di OpenRouteService non era nel file: se ti serve, reinseriscila qui accanto.`,
+      )
       setError(null)
       toast.success(`Importati ${total} elementi.`)
     } catch (caught) {
-      const errorText = caught instanceof Error ? caught.message : 'Importazione non riuscita'
-      setError(errorText)
+      const text = describeError(caught, 'Importazione non riuscita.')
+      setError(text)
       setMessage(null)
-      toast.error(errorText)
+      toast.error(text)
     }
   }
 
@@ -81,9 +86,11 @@ export function DataManagementCard() {
       setMessage('Dati dimostrativi ripristinati.')
       setError(null)
       toast.success('Dati dimostrativi ripristinati.')
-    } catch {
-      setError('Non è stato possibile ripristinare i dati dimostrativi.')
-      toast.error('Non è stato possibile ripristinare i dati dimostrativi.')
+    } catch (caught) {
+      const text = describeError(caught, 'Non è stato possibile ripristinare i dati dimostrativi.')
+      setError(text)
+      setMessage(null)
+      toast.error(text)
     }
   }
 
@@ -94,8 +101,13 @@ export function DataManagementCard() {
         subtitle="I dati vivono in questo browser: senza backup si perdono svuotando i dati del sito"
       />
       <CardBody className="space-y-3">
+        <BackupAgeNote />
+
+        {/* I pulsanti stanno tutti qui e non nell'intestazione della scheda: a 375 px lo spazio
+            accanto al titolo non basta, e un `whitespace-nowrap` che non entra non stringe il
+            pulsante — gli fa **uscire il testo dai bordi**. Misurato, non dedotto: 21 px fuori. */}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void exportData()}>
+          <Button variant="primary" onClick={() => void exportData()}>
             <Download size={15} /> Esporta backup
           </Button>
           <Button onClick={() => fileInput.current?.click()}>
@@ -117,10 +129,21 @@ export function DataManagementCard() {
           />
         </div>
 
+        {/* Va detto prima, non scoperto dopo: il file è una copia fedele dei dati, non del
+            computer su cui girano. */}
+        <p className="flex items-start gap-2 text-[13px] text-subtle leading-relaxed">
+          <KeyRound size={13} className="shrink-0 mt-0.5" />
+          <span>
+            Il file contiene aziende, mezzi, rubrica, viaggi e impostazioni. Non contiene la chiave
+            di OpenRouteService, che sta fuori dall'archivio apposta: chi riceve il backup usa la
+            propria.
+          </span>
+        </p>
+
         {message && <p className="text-[14px] text-success">{message}</p>}
         {error && (
           <p className="flex items-center gap-1.5 text-[14px] text-danger">
-            <AlertTriangle size={13} /> {error}
+            <TriangleAlert size={13} /> {error}
           </p>
         )}
       </CardBody>

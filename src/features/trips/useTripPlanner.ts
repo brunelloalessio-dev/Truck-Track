@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useDepots, useRoutes, useSettings, useStops, useTrip, useVehicles } from '@/app/data'
+import {
+  useDepots,
+  useOrsApiKey,
+  useRoutes,
+  useSettings,
+  useStops,
+  useTrip,
+  useVehicles,
+} from '@/app/data'
 import { routeRepo, stopRepo, tripRepo } from '@/db/repositories'
+import { apiKeyForRequests } from '@/services/apiKey'
 import { calculateRoute } from '@/services/routing'
 import { computeCost, emptyCost } from '@/services/costs'
 import { optimizeOrder } from '@/services/optimizer'
@@ -32,6 +41,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
   const vehicles = useVehicles(trip?.companyId)
   const routes = useRoutes(tripId)
   const settings = useSettings()
+  const orsApiKey = apiKeyForRequests(useOrsApiKey())
 
   const [calculating, setCalculating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +77,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
         coordinates,
         vehicle,
         { avoidTolls: settings.avoidTolls },
-        settings.orsApiKey || undefined,
+        orsApiKey,
       )
       await routeRepo.save({
         tripId: trip.id,
@@ -83,16 +93,16 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
     } finally {
       setCalculating(false)
     }
-  }, [trip, vehicle, coordinates, settings.avoidTolls, settings.orsApiKey, stopIds])
+  }, [trip, vehicle, coordinates, settings.avoidTolls, orsApiKey, stopIds])
 
   // Senza chiave API il calcolo è locale e gratuito: si può aggiornare da solo.
   // Con la chiave configurata ogni ricalcolo consuma quota, quindi resta manuale.
   useEffect(() => {
-    if (settings.orsApiKey) return
+    if (orsApiKey) return
     if (!isStale || calculating) return
     const timer = setTimeout(() => void calculate(), 500)
     return () => clearTimeout(timer)
-  }, [isStale, calculating, calculate, settings.orsApiKey])
+  }, [isStale, calculating, calculate, orsApiKey])
 
   const optimize = useCallback(async () => {
     if (!depot || stops.length < 2 || !trip) return

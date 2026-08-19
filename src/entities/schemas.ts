@@ -220,7 +220,9 @@ export const settingsSchema = z.object({
   // Con chiave enum Zod pretende tutte le voci: un carburante senza prezzo è un costo mancante.
   fuelPrices: z.record(fuelTypeSchema, nonNegativeNumber),
   currency: z.literal('EUR'),
-  orsApiKey: z.string(),
+  // Nessuna `orsApiKey`: la chiave è uscita da `Settings` col blocco 2 bis. I backup più vecchi
+  // continuano a passare — `z.object` scarta le chiavi che non conosce — e la chiave che vi è
+  // scritta viene semplicemente **lasciata cadere** invece di rientrare nell'archivio.
   avoidTolls: z.boolean(),
   tollPerKm: nonNegativeNumber,
   defaultDriverCostPerHour: nonNegativeNumber,

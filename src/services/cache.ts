@@ -36,6 +36,18 @@ export function hashKey(kind: CacheKind, input: unknown): string {
 
 const inFlight = new Map<string, Promise<unknown>>()
 
+/**
+ * I contatori di quota si scrivono se si può, e se non si può non lo sa nessuno.
+ *
+ * Il `catch` non è una svista ed è nato con il gestore globale delle promesse rifiutate: senza,
+ * un contatore che non si scrive diventerebbe una notifica d'errore in faccia all'utente, per un
+ * numero che serve solo a dire quanta quota si è risparmiata. Le scritture che l'utente vede
+ * passano invece tutte da `showError`.
+ */
+function bestEffort(work: Promise<unknown>): void {
+  void work.catch(() => undefined)
+}
+
 function today(): string {
   return new Date().toISOString().slice(0, 10)
 }
@@ -115,14 +127,14 @@ export async function cachedFetch<T>({
 }: CachedFetchOptions<T>): Promise<T> {
   const entry = await apiCacheRepo.get(key)
   if (entry && entry.expiresAt > Date.now()) {
-    void apiCacheRepo.countHit(key, entry.hits + 1)
-    void bumpUsage(service, 'cacheHits')
+    bestEffort(apiCacheRepo.countHit(key, entry.hits + 1))
+    bestEffort(bumpUsage(service, 'cacheHits'))
     return entry.payload as T
   }
 
   const pending = inFlight.get(key)
   if (pending) {
-    void bumpUsage(service, 'cacheHits')
+    bestEffort(bumpUsage(service, 'cacheHits'))
     return pending as Promise<T>
   }
 
@@ -137,7 +149,7 @@ export async function cachedFetch<T>({
       expiresAt: Date.now() + TTL[kind],
       hits: 0,
     })
-    void bumpUsage(service, 'calls')
+    bestEffort(bumpUsage(service, 'calls'))
     return payload
   })()
 

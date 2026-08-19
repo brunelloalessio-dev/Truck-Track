@@ -3,6 +3,7 @@ import { ArrowLeft, Trash2 } from 'lucide-react'
 import { Button, Input, Select } from '@/components/ui'
 import { TRIP_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { tripRepo } from '@/db/repositories'
+import { reportFailure } from '@/app/errors'
 import type { Trip, TripStatus, Vehicle } from '@/entities/types'
 
 export interface TripPlannerHeaderProps {
@@ -12,6 +13,17 @@ export interface TripPlannerHeaderProps {
   onVehicleChange: (vehicleId: string) => void
   onDelete: () => void
 }
+
+const SAVE_FAILED = 'Non è stato possibile salvare la modifica al viaggio.'
+
+/*
+ * Nessuno di questi controlli dichiara la propria altezza, e non è una dimenticanza: la prende da
+ * `CONTROL_CLASS`, che è la scala. Fino al 19 agosto 2026 erano forzati a `h-9` — 36 px invece di
+ * 38 — per far stare tutto su una riga, e nessuno si era accorto che fossero fuori scala perché due
+ * pixel non si vedono. Ma la barra è alta 56 px e li contiene comunque, quindi la compattazione non
+ * comprava niente e costava l'unica cosa che la scala deve dare: una misura sola. Chi dovesse
+ * rimetterla, sappia che la sta rimettendo per scelta.
+ */
 
 export function TripPlannerHeader({
   trip,
@@ -30,8 +42,12 @@ export function TripPlannerHeader({
 
       <Input
         value={trip.name}
-        onChange={(event) => void tripRepo.update(trip.id, { name: event.target.value })}
-        className="w-64 h-9 bg-transparent border-transparent hover:border-border font-medium"
+        onChange={(event) =>
+          void tripRepo
+            .update(trip.id, { name: event.target.value })
+            .catch(reportFailure(SAVE_FAILED))
+        }
+        className="w-64 bg-transparent border-transparent hover:border-border font-medium"
         aria-label="Nome del viaggio"
       />
 
@@ -52,18 +68,22 @@ export function TripPlannerHeader({
         onChange={(event) => {
           const parsed = new Date(event.target.value)
           if (Number.isNaN(parsed.getTime())) return
-          void tripRepo.update(trip.id, { date: parsed.toISOString() })
+          void tripRepo
+            .update(trip.id, { date: parsed.toISOString() })
+            .catch(reportFailure(SAVE_FAILED))
         }}
-        className="w-40 h-9"
+        className="w-40"
         aria-label="Data del viaggio"
       />
 
       <Select
         value={trip.status}
         onChange={(event) =>
-          void tripRepo.update(trip.id, { status: event.target.value as TripStatus })
+          void tripRepo
+            .update(trip.id, { status: event.target.value as TripStatus })
+            .catch(reportFailure(SAVE_FAILED))
         }
-        className="w-36 h-9"
+        className="w-36"
         aria-label="Stato del viaggio"
       >
         {Object.entries(TRIP_STATUS_LABELS).map(([value, label]) => (
@@ -76,7 +96,7 @@ export function TripPlannerHeader({
       <Select
         value={selectedVehicleId ?? ''}
         onChange={(event) => onVehicleChange(event.target.value)}
-        className="w-56 h-9"
+        className="w-56"
         aria-label="Mezzo assegnato"
       >
         <option value="">Nessun mezzo assegnato</option>
