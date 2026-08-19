@@ -1,4 +1,5 @@
 import { db } from './db'
+import { initialPricing } from './pricingRepositories'
 import { newId, nowIso } from '@/lib/id'
 import type { Company, Depot, ID, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 
@@ -29,6 +30,14 @@ export { apiCacheRepo, apiUsageRepo } from './apiRepositories'
  */
 export { DEFAULT_SETTINGS, settingsRepo } from './settingsRepository'
 
+/*
+ * I prezzi dei carburanti e le tariffe operative sono usciti in `pricingRepositories.ts` col
+ * blocco 5: sono ciò che `Settings` ha ceduto quando ha smesso di essere una riga sola per tutte
+ * le aziende — [D33](../../docs/work-plan/00-decisioni-tecniche.md). Quarta uscita, sempre per H3.
+ */
+export { companySettingsRepo, fuelPriceRepo, initialPricing } from './pricingRepositories'
+export { DEFAULT_COMPANY_SETTINGS, DEFAULT_FUEL_PRICES, FUEL_TYPES } from './pricingMigration'
+
 /**
  * Quante righe citano ciò che si vorrebbe cancellare.
  *
@@ -56,9 +65,24 @@ function summarize(byTable: Record<string, number>): DependentCount {
 export const companyRepo = {
   list: () => db.companies.orderBy('name').toArray(),
   get: (id: ID) => db.companies.get(id),
+  /**
+   * **Un'azienda nasce con i propri prezzi e le proprie tariffe**, e le tre scritture stanno in una
+   * transazione sola.
+   *
+   * Senza, ogni viaggio della nuova azienda costerebbe zero di carburante fino a quando qualcuno
+   * non se ne accorge — e il caso 3 di `priceAt` esiste per il file di backup di qualcun altro,
+   * non per un'azienda che questa applicazione ha appena creato. Un'azienda scritta a metà, con i
+   * prezzi ma senza tariffe, sarebbe peggio di nessuna azienda: per questo la transazione.
+   */
   async create(data: Omit<Company, 'id' | 'createdAt' | 'updatedAt'>): Promise<Company> {
-    const company: Company = { ...data, id: newId('co'), createdAt: nowIso(), updatedAt: nowIso() }
-    await db.companies.add(company)
+    const now = nowIso()
+    const company: Company = { ...data, id: newId('co'), createdAt: now, updatedAt: now }
+    const pricing = initialPricing(company.id, now)
+    await db.transaction('rw', [db.companies, db.fuelPrices, db.companySettings], async () => {
+      await db.companies.add(company)
+      await db.fuelPrices.bulkAdd(pricing.fuelPrices)
+      await db.companySettings.add(pricing.companySettings)
+    })
     return company
   },
   update: (id: ID, patch: Partial<Company>) =>
@@ -79,6 +103,8 @@ export const companyRepo = {
         db.drivers,
         db.maintenanceRecords,
         db.maintenanceSchedules,
+        db.fuelPrices,
+        db.companySettings,
       ],
       async () => {
         await db.stops.where('tripId').anyOf(tripIds).delete()
@@ -93,6 +119,10 @@ export const companyRepo = {
         await db.vehicles.where('companyId').equals(id).delete()
         await db.places.where('companyId').equals(id).delete()
         await db.depots.where('companyId').equals(id).delete()
+        // Prezzi e tariffe se ne vanno con l'azienda: nessun altro li cita, e restare sarebbe solo
+        // un modo per far ricomparire vecchi numeri sotto un'azienda nuova con lo stesso nome.
+        await db.fuelPrices.where('companyId').equals(id).delete()
+        await db.companySettings.delete(id)
         await db.companies.delete(id)
       },
     )

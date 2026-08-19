@@ -1,11 +1,12 @@
 import { db } from './db'
-import { DEFAULT_SETTINGS } from './repositories'
+import { DEFAULT_COMPANY_SETTINGS, DEFAULT_SETTINGS } from './repositories'
 import { newId, nowIso } from '@/lib/id'
 import { DETOUR_FACTOR, haversine, type LngLat } from '@/lib/geo'
 import {
   buildDrivers,
   buildVehicle,
   CITIES,
+  demoFuelPrices,
   FLEET_A,
   FLEET_B,
   makeRandom,
@@ -111,6 +112,21 @@ export async function seedDemoData(): Promise<void> {
       createdAt: nowIso(),
     })),
   )
+
+  /*
+   * **I prezzi e le tariffe nascono con le aziende, anche qui.** Il seme scrive le righe in blocco
+   * senza passare da `companyRepo.create`, quindi la promessa «un'azienda nasce con i propri
+   * prezzi» va mantenuta due volte o non è mantenuta: senza queste righe i dati dimostrativi
+   * mostrerebbero otto mesi di viaggi a costo carburante **zero**, cioè il contrario di ciò che
+   * servono a dimostrare.
+   *
+   * I prezzi hanno una **storia** e non un valore solo: il perché sta su `demoFuelPrices`.
+   */
+  const fuelPrices = companies.flatMap((company) => demoFuelPrices(company.id, nowIso()))
+  const companySettings = companies.map((company) => ({
+    ...DEFAULT_COMPANY_SETTINGS,
+    companyId: company.id,
+  }))
 
   const trips: Trip[] = []
   const stops: Stop[] = []
@@ -243,12 +259,16 @@ export async function seedDemoData(): Promise<void> {
       db.stops,
       db.routes,
       db.settings,
+      db.fuelPrices,
+      db.companySettings,
       db.drivers,
       db.maintenanceRecords,
       db.maintenanceSchedules,
     ],
     async () => {
       await db.companies.bulkAdd(companies)
+      await db.fuelPrices.bulkAdd(fuelPrices)
+      await db.companySettings.bulkAdd(companySettings)
       await db.depots.bulkAdd(depots)
       await db.drivers.bulkAdd(drivers)
       await db.vehicles.bulkAdd(vehicles)
@@ -275,6 +295,8 @@ export async function resetDatabase(): Promise<void> {
       db.stops,
       db.routes,
       db.settings,
+      db.fuelPrices,
+      db.companySettings,
       db.drivers,
       db.maintenanceRecords,
       db.maintenanceSchedules,
@@ -291,6 +313,8 @@ export async function resetDatabase(): Promise<void> {
         db.stops.clear(),
         db.routes.clear(),
         db.settings.clear(),
+        db.fuelPrices.clear(),
+        db.companySettings.clear(),
         db.drivers.clear(),
         db.maintenanceRecords.clear(),
         db.maintenanceSchedules.clear(),

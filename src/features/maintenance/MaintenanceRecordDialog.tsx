@@ -5,7 +5,7 @@ import { maintenanceTypesFor } from '@/entities/maintenanceTypes'
 import { maintenanceRecordRepo } from '@/db/repositories'
 import { showError } from '@/app/errors'
 import { SubjectPicker } from './SubjectPicker'
-import { todayIso } from './dates'
+import { todayIso } from '@/lib/day'
 import { numberText, optionalNumber } from './numberField'
 import type {
   Driver,

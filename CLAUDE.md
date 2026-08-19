@@ -44,6 +44,20 @@ Regole vincolanti per chiunque (persona o agente) lavori su questo repository.
   diventa rosso se se ne dimentica. **`BACKUP_SCHEMA_VERSION` non è `db.version(n)`**: il primo
   versiona la forma del _file_, il secondo gli _indici_ di questo browser, e da D31 i due numeri
   divergono — riallinearli sembra una correzione e non lo è.
+- **Il costo di un viaggio si calcola alla data del viaggio.** `computeCost` riceve `date`, `rates`
+  (le tariffe dell'azienda) e `fuelPrices` (il suo storico), e il prezzo lo sceglie `priceAt` di
+  `src/services/fuelPrices.ts`. Chi aggiunge un chiamante gli passa la data del viaggio, mai «oggi»:
+  valorizzare il passato al prezzo di adesso è il difetto che [D33](docs/work-plan/00-decisioni-tecniche.md)
+  esiste per togliere. La **regola del ripiego** va conosciuta: un viaggio più vecchio di tutto lo
+  storico prende il prezzo **più vecchio conosciuto** — non quello di oggi, e non zero.
+- **`Settings` è una riga sola per tutte le aziende, quindi ci sta solo ciò che non cambia cambiando
+  azienda**: oggi `currency`, `theme` e `activeCompanyId`. Le tariffe operative stanno in
+  `companySettings` e i prezzi in `fuelPrices`, per azienda. Il criterio da applicare prima di
+  aggiungere un campo: **se cambiando azienda la risposta cambia, non appartiene a quella riga**.
+- **`FuelType` è ciò che si compra e ha un prezzo; come il mezzo si muove lo dice `Powertrain`.**
+  «Ibrido» non è un carburante: metterlo nel primo elenco vorrebbe dire inventare il prezzo
+  dell'ibrido, e da lì produrre costi sbagliati in silenzio. `CostBreakdown.fuelLiters` sono **solo
+  litri**, i kilowattora stanno in `energyKwh`, e il costo dei due resta una voce sola.
 - **Per cancellare un campo si passa `undefined` esplicito**, non si omette la chiave: `Table.update`
   di Dexie scorre le chiavi che riceve e tratta `undefined` come cancellazione, mentre una chiave
   assente non è un'istruzione e lascia in archivio il valore precedente.

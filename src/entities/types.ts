@@ -4,7 +4,33 @@ export type IsoDate = string
 export type VehicleTypeId =
   'car' | 'pickup' | 'van' | 'small_truck' | 'truck' | 'semi' | 'refrigerated' | 'tanker'
 
+/**
+ * Il vettore energetico che si **compra**: è l'elenco delle cose che hanno un prezzo.
+ *
+ * **«Ibrido» non sta qui, e non è una dimenticanza.** Un ibrido non si rifornisce di ibrido: brucia
+ * gasolio o benzina, e un plug-in prende anche corrente. Metterlo in questo elenco vorrebbe dire
+ * chiedere il «prezzo dell'ibrido» in una tabella di prezzi, cioè inventare un numero che non
+ * esiste — e da lì produrre costi sbagliati **in silenzio**, che per un'applicazione che serve a
+ * calcolare i costi è il peggior modo di sbagliare. Come si muove il mezzo lo dice `Powertrain`.
+ */
 export type FuelType = 'diesel' | 'petrol' | 'lpg' | 'cng' | 'electric'
+
+/**
+ * Come il mezzo si muove, cioè **quante fonti di energia paga e in che ordine**.
+ *
+ * È l'asse che `FuelType` non poteva descrivere, e i due insieme dicono tutto: un plug-in a
+ * gasolio è `powertrain: 'plugin_hybrid'` con `fuelType: 'diesel'`.
+ *
+ * - `combustion` — una sola fonte, il carburante di `fuelType`, al consumo di `consumptionKmPerL`
+ * - `hybrid` — un motore elettrico c'è, ma **non si ricarica dalla rete**: l'energia viene tutta
+ *   dal carburante, e il recupero in frenata si vede già dentro un `consumptionKmPerL` migliore.
+ *   Per il calcolo è identico a `combustion`, e questo è il motivo per cui non ha campi propri
+ * - `plugin_hybrid` — **due fonti vere**: si parte a corrente fino a `electricRangeKm`, oltre si
+ *   brucia carburante. È l'unico che si ricarica dalla presa, ed è per questo che è l'unico a
+ *   costare in due modi nello stesso viaggio
+ * - `electric` — solo corrente, al consumo di `consumptionKwhPer100Km`
+ */
+export type Powertrain = 'combustion' | 'hybrid' | 'plugin_hybrid' | 'electric'
 
 export type VehicleStatus = 'active' | 'maintenance' | 'inactive'
 
@@ -108,8 +134,39 @@ export interface Vehicle {
   capacityPallets?: number
 
   // Consumi
+  /**
+   * Come si muove. Decide quali degli altri campi di questo gruppo vengono letti — vedi
+   * `Powertrain`, e `computeCost` di `src/services/costs.ts`, che è l'unico posto in cui la
+   * decisione si prende.
+   */
+  powertrain: Powertrain
+  /**
+   * Il carburante del motore **termico**. Su un `electric` puro vale `'electric'` e nessuno lo
+   * legge; su un `plugin_hybrid` è il carburante che si brucia oltre l'autonomia elettrica.
+   */
   fuelType: FuelType
+  /** Chilometri per litro del motore termico. Non si legge su un `electric` puro. */
   consumptionKmPerL: number
+  /**
+   * kWh per 100 km. **Obbligatorio in pratica su `electric` e `plugin_hybrid`**, assente sugli
+   * altri, ed è opzionale nel tipo perché sulla maggior parte dei mezzi non ha alcun significato.
+   *
+   * L'unità è quella dell'etichetta energetica e del cruscotto, come i chilometri dell'odometro in
+   * [D32](../../docs/work-plan/00-decisioni-tecniche.md): si converte ciò che si misura, non ciò
+   * che si legge da un quadrante.
+   */
+  consumptionKwhPer100Km?: number
+  /**
+   * Quanti chilometri il plug-in percorre a corrente prima che il termico si accenda. Solo su
+   * `plugin_hybrid`: è il punto di passaggio fra le due fonti.
+   *
+   * **Si assume che il mezzo parta carico a ogni viaggio**, perché la ricarica avviene alla sede
+   * fra un giro e l'altro. La conseguenza è che l'autonomia si applica una volta per **percorso**
+   * — cioè per riga di `VehicleRoute` — e non una volta al giorno: due viaggi nello stesso giorno
+   * si valorizzano ciascuno con la propria parte elettrica. È l'ipotesi che rende il calcolo
+   * possibile senza modellare lo stato di carica, e va conosciuta prima di leggere un numero.
+   */
+  electricRangeKm?: number
   tankLiters: number
 
   // Costi
@@ -254,31 +311,23 @@ export interface VehicleRoute {
   computedAt: IsoDate
 }
 
+/**
+ * Le impostazioni **dell'applicazione**: una riga sola, valida per tutte le aziende.
+ *
+ * **Ciò che descrive come lavora un'azienda è uscito di qui** — [D33](../../docs/work-plan/00-decisioni-tecniche.md).
+ * I prezzi dei carburanti sono diventati la tabella `fuelPrices`, e le tre tariffe operative la
+ * tabella `companySettings`. Il criterio che decide che cosa resta è semplice e va applicato prima
+ * di aggiungere un campo qui: **se cambiando azienda la risposta cambia, non appartiene a questa
+ * riga.** Il tema e l'azienda attiva sono di chi guarda lo schermo; il prezzo del gasolio è di chi
+ * lo compra.
+ *
+ * La chiave di OpenRouteService **non sta qui**, e la sua assenza è una scelta: `settings` è fra
+ * le tabelle esportate, quindi finché ci stava viaggiava in chiaro nel file di backup. Vive in
+ * `src/services/apiKey.ts`, fuori da Dexie, ed è esclusa dall'esportazione per costruzione.
+ */
 export interface Settings {
   id: 'global'
-  fuelPrices: Record<FuelType, number>
   currency: 'EUR'
-  /**
-   * La chiave di OpenRouteService **non sta qui**, e la sua assenza è una scelta: `settings` è fra
-   * le tabelle esportate, quindi finché ci stava viaggiava in chiaro nel file di backup. Vive in
-   * `src/services/apiKey.ts`, fuori da Dexie, ed è esclusa dall'esportazione per costruzione.
-   */
-  avoidTolls: boolean
-  tollPerKm: number
-  defaultDriverCostPerHour: number
   theme: 'dark' | 'light'
   activeCompanyId?: ID
-}
-
-export interface CostBreakdown {
-  distanceM: number
-  durationS: number
-  fuelLiters: number
-  fuelCost: number
-  kmCost: number
-  fixedCost: number
-  driverCost: number
-  tollCost: number
-  total: number
-  co2Kg: number
 }

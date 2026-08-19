@@ -7,7 +7,13 @@ import {
   withArchivedAt,
   withCompanyIdFromTrip,
 } from './maintenanceMigration'
+import {
+  migratedVehiclePowertrain,
+  pricingFromSettingsRow,
+  settingsRowWithoutPricing,
+} from './pricingMigration'
 import type { Driver, MaintenanceRecord, MaintenanceSchedule } from '@/entities/maintenance'
+import type { CompanySettings, FuelPrice } from '@/entities/pricing'
 import type {
   Company,
   Depot,
@@ -46,6 +52,8 @@ export class TruckTrackDb extends Dexie {
   stops!: EntityTable<Stop, 'id'>
   routes!: EntityTable<VehicleRoute, 'id'>
   settings!: EntityTable<Settings, 'id'>
+  fuelPrices!: EntityTable<FuelPrice, 'id'>
+  companySettings!: EntityTable<CompanySettings, 'companyId'>
   drivers!: EntityTable<Driver, 'id'>
   maintenanceRecords!: EntityTable<MaintenanceRecord, 'id'>
   maintenanceSchedules!: EntityTable<MaintenanceSchedule, 'id'>
@@ -53,7 +61,7 @@ export class TruckTrackDb extends Dexie {
   apiUsage!: EntityTable<ApiUsageEntry, 'day'>
 
   /**
-   * **Le versioni sono due, e la seconda è la prima migrazione vera del progetto.**
+   * **Le versioni sono tre, e le ultime due sono migrazioni vere.**
    *
    * Qui si dichiarano gli **indici**: un campo che non compare in `stores()` non esiste per Dexie,
    * quindi una riga che ne guadagna uno non indicizzato non le dà niente da migrare. È il motivo
@@ -63,9 +71,10 @@ export class TruckTrackDb extends Dexie {
    * che gli ascoltatori `blocked` e `versionchange` dell'avvio avrebbero pure reso visibile
    * all'utente, per zero lavoro reale.
    *
-   * La `version(2)` invece serve davvero, perché **riscrive righe esistenti** e cambia gli indici.
+   * La `version(2)` e la `version(3)` invece servono davvero, perché **riscrivono righe esistenti**
+   * e portano tabelle nuove.
    *
-   * **La forma del file di backup ha un numero suo, che è già alla 3**: `BACKUP_SCHEMA_VERSION` in
+   * **La forma del file di backup ha un numero suo, che è già alla 4**: `BACKUP_SCHEMA_VERSION` in
    * `backupUpgrades.ts`. I due numeri divergono, ed è corretto che lo facciano —
    * [D31](../../docs/work-plan/00-decisioni-tecniche.md) esiste perché riallinearli **sembra** una
    * correzione e non lo è. Il primo versiona gli indici di questo browser, il secondo che cosa deve
@@ -116,6 +125,28 @@ export class TruckTrackDb extends Dexie {
         maintenanceSchedules: 'id, companyId, [subjectKind+subjectId], dueDate',
       })
       .upgrade(upgradeToV2)
+
+    /*
+     * **Il blocco 5 porta due tabelle e una riscrittura**, e vale la stessa regola di sopra: qui
+     * si citano solo le tabelle i cui indici cambiano. `vehicles` guadagna `powertrain` e
+     * `settings` perde quattro chiavi, ma nessuno dei due tocca un indice — le loro righe vengono
+     * comunque riscritte dall'`upgrade`.
+     *
+     * L'indice composto `[companyId+fuelType]` è quello con cui si legge lo storico di un
+     * carburante di un'azienda, che è l'unica interrogazione che questa tabella riceve. `validFrom`
+     * **non** è indicizzato: l'ordinamento avviene su un elenco già ristretto a una decina di
+     * righe, e un indice in più costerebbe a ogni scrittura per non far risparmiare nulla.
+     *
+     * `companySettings` ha `companyId` come **chiave primaria** e nessun altro indice: la riga *è*
+     * l'azienda vista dal lato dei costi, e un identificativo proprio permetterebbe di scriverne
+     * due per la stessa azienda senza che nulla lo impedisca.
+     */
+    this.version(3)
+      .stores({
+        fuelPrices: 'id, companyId, [companyId+fuelType]',
+        companySettings: 'companyId',
+      })
+      .upgrade(upgradeToV3)
   }
 }
 
@@ -185,6 +216,48 @@ async function upgradeToV2(tx: Transaction): Promise<void> {
         ref.value = withCompanyIdFromTrip(row, byTripId)
       })
   }
+}
+
+/**
+ * La migrazione del blocco 5: i prezzi dei carburanti e le tariffe operative smettono di essere
+ * **una riga sola per tutte le aziende**.
+ *
+ * Tre riscritture in una, per la stessa ragione della `version(2)`: sono tutte modifiche alle
+ * stesse righe, e farne tre significherebbe far partire tre transazioni di cambio versione.
+ *
+ * 1. da `settings` nascono i prezzi per azienda e le tariffe per azienda
+ * 2. `settings` perde le quattro chiavi che ha appena ceduto
+ * 3. ogni mezzo dichiara la propria motorizzazione ([D33](../../docs/work-plan/00-decisioni-tecniche.md))
+ *
+ * **L'ordine conta, come nella `version(2)`:** i prezzi si ricavano dalla riga delle impostazioni
+ * **prima** che quella riga perda i campi da cui si ricavano.
+ *
+ * Le decisioni stanno tutte in `pricingMigration.ts`, che è puro, collaudato, e condiviso con il
+ * passo `3→4` della catena del backup. Qui c'è solo l'ordine in cui si applicano.
+ */
+async function upgradeToV3(tx: Transaction): Promise<void> {
+  const now = nowIso()
+
+  const settingsRow = await tx.table('settings').get('global')
+  const companies = await tx.table('companies').toArray()
+  const { fuelPrices, companySettings } = pricingFromSettingsRow(settingsRow, companies, newId, now)
+
+  if (fuelPrices.length > 0) await tx.table('fuelPrices').bulkAdd(fuelPrices)
+  if (companySettings.length > 0) await tx.table('companySettings').bulkAdd(companySettings)
+
+  await tx
+    .table('settings')
+    .toCollection()
+    .modify((row: unknown, ref: { value: unknown }) => {
+      ref.value = settingsRowWithoutPricing(row)
+    })
+
+  await tx
+    .table('vehicles')
+    .toCollection()
+    .modify((row: unknown, ref: { value: unknown }) => {
+      ref.value = migratedVehiclePowertrain(row)
+    })
 }
 
 export const db = new TruckTrackDb()

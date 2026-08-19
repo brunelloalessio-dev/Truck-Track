@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  useCompanySettings,
   useDepots,
+  useFuelPrices,
   useOrsApiKey,
   useRoutes,
-  useSettings,
   useStops,
   useTrip,
   useVehicles,
@@ -14,7 +15,8 @@ import { calculateRoute } from '@/services/routing'
 import { computeCost, emptyCost } from '@/services/costs'
 import { optimizeOrder } from '@/services/optimizer'
 import type { LngLat } from '@/lib/geo'
-import type { CostBreakdown, Stop, Vehicle } from '@/entities/types'
+import type { CostBreakdown } from '@/entities/pricing'
+import type { Stop, Vehicle } from '@/entities/types'
 
 export interface TripPlannerState {
   trip: ReturnType<typeof useTrip>
@@ -46,7 +48,10 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
    */
   const vehicles = useVehicles(trip?.companyId, { includeArchived: true })
   const routes = useRoutes(tripId)
-  const settings = useSettings()
+  // Le tariffe sono dell'azienda del viaggio, non dell'azienda attiva: si arriva qui da un
+  // collegamento, e le due cose possono non coincidere.
+  const rates = useCompanySettings(trip?.companyId)
+  const fuelPrices = useFuelPrices(trip?.companyId)
   const orsApiKey = apiKeyForRequests(useOrsApiKey())
 
   const [calculating, setCalculating] = useState(false)
@@ -82,7 +87,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
       const result = await calculateRoute(
         coordinates,
         vehicle,
-        { avoidTolls: settings.avoidTolls },
+        { avoidTolls: rates.avoidTolls },
         orsApiKey,
       )
       await routeRepo.save({
@@ -104,7 +109,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
     } finally {
       setCalculating(false)
     }
-  }, [trip, vehicle, coordinates, settings.avoidTolls, orsApiKey, stopIds])
+  }, [trip, vehicle, coordinates, rates.avoidTolls, orsApiKey, stopIds])
 
   // Senza chiave API il calcolo è locale e gratuito: si può aggiornare da solo.
   // Con la chiave configurata ogni ricalcolo consuma quota, quindi resta manuale.
@@ -135,16 +140,21 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
   )
 
   const cost = useMemo(() => {
-    if (!vehicle || !route) return emptyCost()
+    if (!vehicle || !trip || !route) return emptyCost()
     const serviceMinutes = stops.reduce((sum, stop) => sum + stop.serviceMinutes, 0)
     return computeCost({
       vehicle,
-      settings,
+      rates,
+      fuelPrices,
+      // Un viaggio ancora da fare ha comunque la sua data, e si valorizza a quella: se è nel
+      // futuro `priceAt` restituisce il prezzo più recente conosciuto, che è la miglior previsione
+      // disponibile e non un'invenzione.
+      date: trip.date,
       distanceM: route.distanceM,
       durationS: route.durationS,
       serviceMinutes,
     })
-  }, [vehicle, route, stops, settings])
+  }, [vehicle, trip, route, stops, rates, fuelPrices])
 
   return {
     trip,

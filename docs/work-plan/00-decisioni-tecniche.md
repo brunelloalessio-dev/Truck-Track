@@ -1471,6 +1471,167 @@ quella: si converte ciò che si misura, non ciò che si legge da un quadrante.
 
 ---
 
+## D33 — Il blocco 5: un prezzo ha una data, un'azienda ha i suoi costi, e «ibrido» non è un carburante
+
+Cinque scelte del blocco 5. Le prime tre rispondono alla stessa domanda da tre lati — **che cosa
+rende vero un costo già consuntivato** — la quarta è di modello, la quinta è una domanda posta al
+committente prima di cominciare.
+
+### Il prezzo del carburante ha una data, e il ripiego è la parte che va conosciuta
+
+**Scelta:** i prezzi diventano la tabella `fuelPrices`, una riga per (azienda, carburante, giorno di
+validità), e `computeCost` riceve **la data del viaggio**. Il prezzo si sceglie con `priceAt` di
+`src/services/fuelPrices.ts`, con tre regole in quest'ordine:
+
+1. la voce più recente fra quelle che **precedono** la data;
+2. se nessuna la precede, **la voce più vecchia che si conosce**;
+3. se quel carburante non ha nemmeno una voce, **zero**.
+
+**Perché.** Fino a ieri un viaggio di marzo si valorizzava al prezzo di oggi: un rincaro alla pompa
+riscriveva all'indietro mesi di consuntivo già chiuso, e le serie mensili dei report — che esistono
+per confrontare marzo con giugno — confrontavano due volte lo stesso prezzo. È lo stesso difetto che
+[D26](#d26--non-si-cancella-ciò-che-lo-storico-cita-si-archivia) ha tolto sui mezzi archiviati, in
+un'altra forma: numeri già mostrati che cambiano da soli, senza che nessuno lo segnali.
+
+**La regola 2 è quella che si sbaglia, ed è la risposta a «dove sta il prezzo di un viaggio che lo
+storico non copre».** Le due alternative sono peggiori entrambe: il prezzo di **oggi** è esattamente
+il difetto da togliere, e **zero** farebbe crollare in silenzio un costo già consuntivato. Il prezzo
+più vecchio conosciuto è il più vicino nel tempo fra quelli che qualcuno ha davvero scritto.
+
+**E non è un caso limite: è la strada normale il giorno della migrazione.** I prezzi migrati nascono
+datati al **giorno in cui la migrazione gira**, quindi ogni viaggio in archivio è anteriore e cade
+sulla regola 2 — ottenendo **esattamente il valore con cui era già valorizzato**. È così che questo
+blocco cambia il modo di calcolare senza cambiare un solo numero già mostrato. La strada alternativa
+— una data sentinella nel 1970 — dava lo stesso risultato scrivendo in archivio un giorno che non è
+mai esistito per nessuno, e lasciando la regola 2 come codice che nessuno esercita.
+
+**Misurato, non dedotto.** Prima e dopo la migrazione, sugli stessi otto mesi di dati dimostrativi:
+azienda 1 **60.218 €** su 40 viaggi, azienda 2 **59.259 €** su 50 viaggi, cinque righe di confronto
+fra mezzi e otto righe di tappe — **identiche al centesimo**. Poi, aggiungendo un prezzo del gasolio
+a 1,20 € valido dal 1° gennaio, il totale è sceso a **53.579 €** ed è **tornato a 60.218 €**
+togliendolo. La funzionalità si vede, e non si vede quando non deve.
+
+**Il limite dichiarato:** un prezzo si aggiunge, non si corregge. L'unico caso in cui una riga si
+sovrascrive è **lo stesso giorno**, perché chi ricorregge un numero appena inserito sta rimediando a
+una battitura. A parità di giorno vince la voce con il `createdAt` più recente — **su entrambi i
+rami**, quello in vigore e il ripiego: se valesse solo sul primo, correggere il prezzo più antico
+dello storico non cambierebbe niente per i viaggi che quel prezzo lo prendono dal ripiego, cioè
+proprio per quelli a cui la correzione serviva. `priceAt` **chiama** `priceInForce` invece di avere
+un ciclo proprio, così le due non possono divergere.
+
+**Togliere un prezzo si conferma**, ed è l'unica cancellazione dell'applicazione che riscrive numeri
+del passato: senza quella voce `priceAt` ne sceglie un'altra per le stesse date, e i totali dei mesi
+che copriva si spostano. Lasciarlo accadere da un'icona di cestino sarebbe la beffa, in un blocco che
+esiste per impedire ai costi di cambiare in silenzio.
+
+### `Settings` si spezza: ciò che cambia cambiando azienda non è globale
+
+**Scelta:** `Settings` resta una riga sola con `currency`, `theme` e `activeCompanyId`. I prezzi dei
+carburanti diventano `fuelPrices`, e le tre tariffe operative — `avoidTolls`, `tollPerKm`,
+`defaultDriverCostPerHour` — la tabella `companySettings`, con `companyId` come **chiave primaria**.
+
+**Perché ora.** Era nell'elenco «che cosa NON entra» dello [Step 02](02-modello-dati.md), rimandato
+qui con il motivo scritto: due aziende condividevano un solo prezzo del gasolio, e la seconda a
+salvare sovrascriveva la prima senza dirlo. Non era un dettaglio prima e diventa un errore adesso,
+perché da oggi quel prezzo ha una data e vale all'indietro su mesi di consuntivo.
+
+**Il criterio, da applicare prima di aggiungere un campo a `Settings`:** se cambiando azienda la
+risposta cambia, non appartiene a quella riga. Il tema è di chi guarda lo schermo; il prezzo del
+gasolio è di chi lo compra.
+
+**Una riga che manca non è un errore.** `companySettingsRepo.get` fonde con i predefiniti come fa
+già `settingsRepo.get`: un backup di un archivio più vecchio, o un'azienda nata da un percorso che
+non passa dal repository, non devono lasciare l'applicazione con un costo dell'autista a zero.
+`companyRepo.create` scrive azienda, prezzi e tariffe **in una transazione sola**, e il seme dei dati
+dimostrativi fa lo stesso: la promessa «un'azienda nasce con i propri prezzi» va mantenuta due volte
+o non è mantenuta.
+
+### «Ibrido» non è un carburante: nasce `Powertrain`
+
+**Scelta:** `FuelType` **non cresce**. Resta l'elenco di ciò che si compra — gasolio, benzina, GPL,
+metano, corrente — cioè di ciò che ha un prezzo. Come il mezzo si muove lo dice un tipo nuovo:
+`Powertrain = 'combustion' | 'hybrid' | 'plugin_hybrid' | 'electric'`.
+
+**Perché, ed è il punto che lo Step 08 aveva già scritto.** Un ibrido non si rifornisce di ibrido:
+brucia gasolio o benzina, e un plug-in prende anche corrente. Metterlo fra i carburanti vorrebbe dire
+chiedere «il prezzo dell'ibrido» in una tabella di prezzi, cioè inventare un numero che non esiste —
+e da lì produrre costi sbagliati **in silenzio**, che per un'applicazione che serve a calcolare i
+costi è il peggior modo di sbagliare.
+
+**L'ibrido semplice non ha campi propri, e non è una svista:** non si ricarica dalla rete, quindi
+tutta la sua energia viene dal carburante e il recupero in frenata sta già dentro un
+`consumptionKmPerL` migliore. Per il calcolo è un termico. **Il plug-in è l'unico caso a due
+tratti**, e ha `consumptionKwhPer100Km` ed `electricRangeKm`: fino all'autonomia si paga la corrente,
+oltre il carburante, e la CO₂ esce solo dai chilometri termici.
+
+**L'ipotesi che rende possibile il calcolo va conosciuta: il mezzo parte carico a ogni percorso.**
+L'autonomia si applica una volta per riga di `VehicleRoute`, non una volta al giorno, perché la
+ricarica avviene alla sede fra un giro e l'altro. Modellare lo stato di carica sarebbe un'altra cosa.
+
+**`CostBreakdown.fuelLiters` significa da oggi solo litri**, e guadagna accanto `energyKwh`. Fino a
+ieri conteneva i kWh di un mezzo elettrico — un mezzo aveva una fonte sola e il numero non poteva
+essere ambiguo. Con due fonti nello stesso viaggio, un campo che cambia unità a seconda del mezzo
+sarebbe un litro sommato a un kilowattora. Il **costo** invece resta una voce sola, `fuelCost`:
+spezzarlo obbligherebbe ogni lettore dei report a ricordarsi di sommarne due.
+
+**`consumptionKwhPer100Km` ed `electricRangeKm` sono deroghe a S1 come l'odometro di
+[D32](#d32--il-blocco-4-le-decisioni-che-si-prendono-scrivendo-il-codice-e-non-prima)**: sono
+letture di uno strumento e di una scheda tecnica, non distanze calcolate. L'unità sta nel nome.
+
+### L'ottimizzatore smette di avere una formula propria
+
+**Scelta:** `costPerKm` di `src/services/optimizer.ts` chiama `computeCost` su una distanza di
+confronto dichiarata di **100 km**, e ne somma carburante, usura e pedaggio.
+
+**Perché.** Era il rilievo dello [Step 08](08-costi-carburante.md): due formule per lo stesso costo
+significavano assegnare le tappe a un numero e rendicontarle a un altro. **Costo fisso e costo
+dell'autista restano fuori, e non è un cambiamento**: il fisso è per viaggio e non per chilometro,
+l'autista si paga a tempo e a quel punto il tempo non esiste ancora. Erano esclusi anche prima, quindi
+per ogni mezzo non plug-in il numero è identico a quello di ieri.
+
+**I 100 km servono solo al plug-in**, ed è il motivo per cui sono dichiarati invece che scelti: per
+ogni altra motorizzazione il costo di un chilometro non dipende da quanti se ne fanno. Misurato su un
+chilometro solo, un plug-in sembrerebbe il mezzo più economico della flotta e vincerebbe **ogni**
+confronto, per un motivo che sulla strada non esiste.
+
+### `costPerKmExtra` non si sostituisce: gli si affianca
+
+**Decisione del committente, 19 agosto 2026**, posta come domanda prima di scrivere il codice — è la
+ragione per cui lo [Step 17](17-manutenzioni-scadenze.md) precede questo blocco
+([D21](#d21--la-manutenzione-entra-prima-del-modello-dei-costi)).
+
+**Scelta:** `Vehicle.costPerKmExtra` resta il valore scritto a mano che entra in `computeCost`.
+Accanto compare un indicatore ricavato dalle spese vere del registro, con il periodo e i chilometri
+su cui è calcolato. **Entrano tutte le voci intestate al mezzo**, comprese assicurazione, bollo e
+revisione; patenti, CQC e voci dell'azienda no.
+
+**Perché non sostituirlo.** Un mezzo con le spese registrate a metà risulterebbe **più economico** di
+uno per cui nessuno ha registrato niente: un errore che si presenta come una precisione, e che
+nessuna schermata distingue da un dato vero. Nella forma scelta, invece, chi vede uno scarto decide
+se correggere il campo — e nessun numero già mostrato cambia da solo.
+
+**Il limite che ne consegue è dichiarato:** con le spese a calendario dentro il conto, un mezzo fermo
+per metà del periodo mostra un €/km alto perché bollo e assicurazione sono corsi lo stesso. È il
+motivo per cui la finestra e il numero di voci si mostrano **accanto** al risultato invece di
+lasciarlo solo: un €/km senza il periodo su cui è calcolato non si legge.
+
+**La finestra è lo storico dei viaggi del mezzo**, dal primo all'ultimo, e non un intervallo scelto a
+tavolino: i chilometri li conosciamo solo attraverso i viaggi registrati, e prendere le spese di un
+periodo più largo gonfierebbe il numeratore lasciando fermo il denominatore.
+
+### Un difetto trovato misurando, e non leggendo
+
+Portando un plug-in a «Termica» dal form del mezzo, i due campi elettrici **restavano scritti in
+archivio**: `react-hook-form` conserva il valore di un controllo smontato, e il salvataggio riscriveva
+l'autonomia elettrica di un camion a gasolio. Non cambiava nessun costo — `computeCost` li legge solo
+dove servono — ma era un dato che diceva una cosa falsa sul mezzo, e che il primo lettore futuro
+avrebbe preso per buono. Ora li cancella la **motorizzazione**, non il fatto che il campo sia vuoto.
+Nella stessa misura è emerso che `Number(null)` vale zero: un campo facoltativo mai toccato arrivava
+a `setValueAs` come `null` e diventava uno zero, cioè «questo mezzo ha zero posti a pavimento». Il
+perché sta in `src/features/vehicles/blankableNumber.ts`.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                 |
@@ -1516,3 +1677,10 @@ quella: si converte ciò che si misura, non ciò che si legge da un quadrante.
 | 2026-08-19 | D32, D26     | **Difetto misurato e corretto**: con il filtro sugli archiviati al valore predefinito, archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo                                   |
 | 2026-08-19 | D32, Step 06 | **Corretta una premessa**: `legs` e il motivo del ripiego non richiedevano una migrazione dedicata; il motivo per farli ora è un altro                                                   |
 | 2026-08-19 | D32, S1      | L'odometro resta in chilometri: è la lettura di uno strumento, non una distanza calcolata. Eccezione dichiarata                                                                          |
+| 2026-08-19 | D33          | Blocco 5: il prezzo del carburante ha una data di validità; il ripiego è «il più vecchio conosciuto», ed è la strada normale il giorno della migrazione                                  |
+| 2026-08-19 | D33, Step 02 | **Attuata la separazione di `Settings`**, rimandata qui dal blocco 4: prezzi e tariffe operative diventano righe per azienda                                                             |
+| 2026-08-19 | D33          | `Powertrain` nasce separato da `FuelType`: «ibrido» è una motorizzazione e non ha un prezzo. `CostBreakdown.fuelLiters` significa solo litri, e `energyKwh` gli si affianca              |
+| 2026-08-19 | D33, D31     | File di backup alla **4** e Dexie alla **3**: i due numeri restano diversi di uno, come D31 pretende                                                                                     |
+| 2026-08-19 | D33          | Decisa dal committente: `costPerKmExtra` **si affianca** al costo reale ricavato dal registro invece di essere sostituito; entrano tutte le voci intestate al mezzo                      |
+| 2026-08-19 | D33, Step 08 | `optimizer.costPerKm` smette di avere una formula propria e chiama `computeCost`: l'ottimizzatore assegnava a costi diversi da quelli rendicontati                                       |
+| 2026-08-19 | D33          | **Difetto misurato e corretto**: tornando a «Termica», i campi elettrici restavano in archivio; e `Number(null)` trasformava un campo vuoto in uno zero                                  |

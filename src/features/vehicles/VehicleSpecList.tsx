@@ -1,4 +1,4 @@
-import { FUEL_LABELS, vehicleType } from '@/entities/vehicleTypes'
+import { FUEL_LABELS, POWERTRAIN_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { num } from '@/lib/format'
 import type { Vehicle } from '@/entities/types'
 
@@ -23,6 +23,38 @@ export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
     vehicle.capacityPallets === undefined
       ? []
       : [{ label: 'Bancali', value: `${num(vehicle.capacityPallets)} posti` }]
+
+  /*
+   * **Le righe dei consumi seguono la motorizzazione.** Mostrare «km/l» su un mezzo elettrico, o
+   * un serbatoio su chi non ce l'ha, sarebbe un numero vero al posto sbagliato: chi legge una
+   * scheda tecnica si fida di quello che c'è scritto. Il plug-in le vuole tutte, ed è l'unico.
+   */
+  const burnsFuel = vehicle.powertrain !== 'electric'
+  const takesCharge = vehicle.powertrain === 'electric' || vehicle.powertrain === 'plugin_hybrid'
+  const energyRows: Row[] = [
+    ...(burnsFuel
+      ? [
+          { label: 'Carburante', value: FUEL_LABELS[vehicle.fuelType] },
+          { label: 'Consumo termico', value: `${num(vehicle.consumptionKmPerL, 1)} km/l` },
+          { label: 'Serbatoio', value: `${num(vehicle.tankLiters)} l` },
+          {
+            label: 'Autonomia a carburante',
+            value: `${num(vehicle.tankLiters * vehicle.consumptionKmPerL)} km`,
+          },
+        ]
+      : []),
+    ...(takesCharge && vehicle.consumptionKwhPer100Km !== undefined
+      ? [
+          {
+            label: 'Consumo elettrico',
+            value: `${num(vehicle.consumptionKwhPer100Km, 1)} kWh/100 km`,
+          },
+        ]
+      : []),
+    ...(vehicle.powertrain === 'plugin_hybrid' && vehicle.electricRangeKm !== undefined
+      ? [{ label: 'Autonomia elettrica', value: `${num(vehicle.electricRangeKm)} km` }]
+      : []),
+  ]
 
   const groups: { title: string; rows: Row[] }[] = [
     {
@@ -53,13 +85,8 @@ export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
         { label: 'Portata', value: `${num(vehicle.capacityKg)} kg` },
         { label: 'Volume', value: `${num(vehicle.capacityM3, 1)} m³` },
         ...palletRow,
-        { label: 'Carburante', value: FUEL_LABELS[vehicle.fuelType] },
-        { label: 'Consumo', value: `${num(vehicle.consumptionKmPerL, 1)} km/l` },
-        { label: 'Serbatoio', value: `${num(vehicle.tankLiters)} l` },
-        {
-          label: 'Autonomia stimata',
-          value: `${num(vehicle.tankLiters * vehicle.consumptionKmPerL)} km`,
-        },
+        { label: 'Motorizzazione', value: POWERTRAIN_LABELS[vehicle.powertrain] },
+        ...energyRows,
       ],
     },
     {

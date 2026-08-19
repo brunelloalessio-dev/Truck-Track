@@ -9,8 +9,10 @@ import { BACKUP_SCHEMA_VERSION } from './backupUpgrades'
 import type { BackupFile } from './backup'
 import {
   sampleCompany,
+  sampleCompanySettings,
   sampleDepot,
   sampleDriver,
+  sampleFuelPrice,
   sampleMaintenanceRecord,
   sampleMaintenanceSchedule,
   samplePlace,
@@ -36,6 +38,8 @@ function sampleBackup(): BackupFile {
       stops: [sampleStop()],
       routes: [sampleRoute()],
       settings: [sampleSettings()],
+      fuelPrices: [sampleFuelPrice()],
+      companySettings: [sampleCompanySettings()],
       drivers: [sampleDriver()],
       maintenanceRecords: [sampleMaintenanceRecord()],
       maintenanceSchedules: [sampleMaintenanceSchedule()],

@@ -29,8 +29,17 @@ function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
     // Nessun predefinito di catalogo per i bancali, e non è una dimenticanza: un predefinito lo
     // renderebbe sempre presente, cioè il contrario di ciò che «opzionale» significa qui.
     capacityPallets: null,
+    /*
+     * **La motorizzazione non è un predefinito di tipologia**, e non compare fra i
+     * `TECHNICAL_KEYS` qui sotto: un furgone può essere a gasolio o elettrico, e cambiando
+     * tipologia non si sta dicendo niente su come il mezzo si muove. Nasce `combustion` perché è
+     * ciò che quasi ogni mezzo di una flotta è, e perché è la scelta che non aggiunge campi.
+     */
+    powertrain: 'combustion',
     fuelType: defaults.fuelType,
     consumptionKmPerL: defaults.consumptionKmPerL,
+    consumptionKwhPer100Km: null,
+    electricRangeKm: null,
     tankLiters: defaults.tankLiters,
     costPerKmExtra: defaults.costPerKmExtra,
     fixedCostPerTrip: 20,
@@ -135,6 +144,8 @@ function toDraft(vehicle: Vehicle): VehicleDraft {
   return {
     ...rest,
     capacityPallets: vehicle.capacityPallets ?? null,
+    consumptionKwhPer100Km: vehicle.consumptionKwhPer100Km ?? null,
+    electricRangeKm: vehicle.electricRangeKm ?? null,
     driverId: vehicle.driverId ?? '',
   }
 }

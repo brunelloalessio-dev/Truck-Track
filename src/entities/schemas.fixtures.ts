@@ -1,5 +1,6 @@
 import type { Company, Depot, Place, Settings, Stop, Trip, Vehicle, VehicleRoute } from './types'
 import type { Driver, MaintenanceRecord, MaintenanceSchedule } from './maintenance'
+import type { CompanySettings, FuelPrice } from './pricing'
 
 /**
  * Entità valide per i test, ricalcate sui dati dimostrativi di `src/db/seed.ts`.
@@ -55,6 +56,7 @@ export function sampleVehicle(): Vehicle {
     hazmat: false,
     capacityKg: 1400,
     capacityM3: 13,
+    powertrain: 'combustion',
     fuelType: 'diesel',
     consumptionKmPerL: 10.2,
     tankLiters: 90,
@@ -144,13 +146,29 @@ export function sampleRoute(): VehicleRoute {
 export function sampleSettings(): Settings {
   return {
     id: 'global',
-    fuelPrices: { diesel: 1.72, petrol: 1.81, lpg: 0.79, cng: 1.35, electric: 0.28 },
     currency: 'EUR',
+    theme: 'dark',
+    activeCompanyId: 'co_demo1',
+  }
+}
+
+export function sampleFuelPrice(): FuelPrice {
+  return {
+    id: 'fp_demo1',
+    companyId: 'co_demo1',
+    fuelType: 'diesel',
+    price: 1.72,
+    validFrom: '2026-01-01',
+    createdAt: '2026-01-01T06:00:00.000Z',
+  }
+}
+
+export function sampleCompanySettings(): CompanySettings {
+  return {
+    companyId: 'co_demo1',
     avoidTolls: false,
     tollPerKm: 0.09,
     defaultDriverCostPerHour: 22,
-    theme: 'dark',
-    activeCompanyId: 'co_demo1',
   }
 }
 

@@ -25,8 +25,13 @@ export interface VehicleFormDialogProps {
  * esplicito e non omesso: `Table.update` di Dexie scorre le chiavi che riceve, e una chiave
  * assente non cancella niente. Chi togliesse un valore già scritto se lo ritroverebbe lì.
  */
-function cleaned(draft: VehicleDraft): Omit<VehicleDraft, 'capacityPallets'> & {
+function cleaned(draft: VehicleDraft): Omit<
+  VehicleDraft,
+  'capacityPallets' | 'consumptionKwhPer100Km' | 'electricRangeKm'
+> & {
   capacityPallets?: number
+  consumptionKwhPer100Km?: number
+  electricRangeKm?: number
 } {
   return {
     ...draft,
@@ -35,7 +40,27 @@ function cleaned(draft: VehicleDraft): Omit<VehicleDraft, 'capacityPallets'> & {
     // chiave omessa non sarebbe un'istruzione e lascerebbe in archivio il riferimento vecchio.
     driverId: draft.driverId || undefined,
     capacityPallets: draft.capacityPallets ?? undefined,
+    /*
+     * **I due campi elettrici li cancella la motorizzazione, non il fatto che siano vuoti**, ed è
+     * una differenza misurata nel browser: portando un plug-in a «Termica» i campi spariscono
+     * dallo schermo ma restano nella bozza — `react-hook-form` conserva il valore di un controllo
+     * smontato — e il salvataggio riscriveva in archivio l'autonomia elettrica di un camion a
+     * gasolio. Oggi non cambia nessun costo, perché `computeCost` li legge solo dove servono, ma è
+     * un dato che dice una cosa falsa sul mezzo e che il primo lettore futuro prenderebbe per
+     * buona. `undefined` **esplicito** e non chiave omessa: `Table.update` di Dexie cancella
+     * ricevendo `undefined`, mentre una chiave assente non è un'istruzione per nessuno.
+     */
+    consumptionKwhPer100Km: takesCharge(draft)
+      ? (draft.consumptionKwhPer100Km ?? undefined)
+      : undefined,
+    electricRangeKm:
+      draft.powertrain === 'plugin_hybrid' ? (draft.electricRangeKm ?? undefined) : undefined,
   }
+}
+
+/** Chi si ricarica dalla presa, e quindi ha un consumo elettrico da dichiarare. */
+function takesCharge(draft: VehicleDraft): boolean {
+  return draft.powertrain === 'electric' || draft.powertrain === 'plugin_hybrid'
 }
 
 export function VehicleFormDialog({ open, onClose, companyId, vehicle }: VehicleFormDialogProps) {

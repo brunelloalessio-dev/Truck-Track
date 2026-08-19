@@ -258,17 +258,10 @@ describe('settingsSchema', () => {
     expect(settingsSchema.safeParse(sampleSettings()).success).toBe(true)
   })
 
-  it('rifiuta un listino carburanti incompleto', () => {
-    const { electric, ...partialPrices } = sampleSettings().fuelPrices
-    const result = settingsSchema.safeParse({ ...sampleSettings(), fuelPrices: partialPrices })
-    expect(result.success).toBe(false)
-    if (!result.success) expect(result.error.issues[0].path).toEqual(['fuelPrices', 'electric'])
-  })
-
-  it('rifiuta un prezzo del carburante negativo', () => {
-    const fuelPrices = { ...sampleSettings().fuelPrices, diesel: -1 }
-    expect(settingsSchema.safeParse({ ...sampleSettings(), fuelPrices }).success).toBe(false)
-  })
+  /*
+   * I due casi sul listino carburanti sono passati a `pricingSchemas.test.ts`: dal blocco 5 i
+   * prezzi non stanno più in questa riga, e le regole che li riguardano si collaudano dove vivono.
+   */
 
   it('rifiuta una valuta o un tema non previsti', () => {
     expect(settingsSchema.safeParse({ ...sampleSettings(), currency: 'USD' }).success).toBe(false)

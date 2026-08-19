@@ -122,6 +122,9 @@ export const vehicleTypeIdSchema = z.enum([
 
 export const fuelTypeSchema = z.enum(['diesel', 'petrol', 'lpg', 'cng', 'electric'])
 
+/** Vedi `Powertrain` in `types.ts`: «ibrido» è una motorizzazione, non un carburante. */
+export const powertrainSchema = z.enum(['combustion', 'hybrid', 'plugin_hybrid', 'electric'])
+
 export const vehicleStatusSchema = z.enum(['active', 'maintenance', 'inactive'])
 
 export const tripStatusSchema = z.enum(['draft', 'planned', 'running', 'done', 'cancelled'])
@@ -184,9 +187,20 @@ export const vehicleSchema = z.object({
   capacityM3: nonNegativeNumber,
   capacityPallets: palletCountSchema.optional(),
 
+  powertrain: powertrainSchema,
   fuelType: fuelTypeSchema,
   // Un consumo pari a zero manderebbe a infinito i litri stimati nel calcolo dei costi.
   consumptionKmPerL: positiveNumber,
+  /*
+   * I due campi elettrici sono **opzionali qui e obbligatori nel form**, e la differenza è
+   * deliberata. Questo schema valida anche ciò che arriva da un file di backup: pretenderli su un
+   * `plugin_hybrid` significherebbe respingere l'intero archivio di chi ha una riga incompleta,
+   * mentre `computeCost` sa già che cosa fare con un dato che manca — e lo dichiara. Il posto in
+   * cui un plug-in senza autonomia va impedito è il momento in cui qualcuno lo scrive, cioè
+   * `vehicleFormSchema.ts`, dove l'errore ha davanti la persona che può correggerlo.
+   */
+  consumptionKwhPer100Km: positiveNumber.optional(),
+  electricRangeKm: nonNegativeNumber.optional(),
   // Il serbatoio invece ammette lo zero: un mezzo elettrico non ne ha uno.
   tankLiters: nonNegativeNumber,
 
@@ -303,15 +317,16 @@ export const vehicleRouteSchema = z.object({
 
 export const settingsSchema = z.object({
   id: z.literal('global'),
-  // Con chiave enum Zod pretende tutte le voci: un carburante senza prezzo è un costo mancante.
-  fuelPrices: z.record(fuelTypeSchema, nonNegativeNumber),
   currency: z.literal('EUR'),
   // Nessuna `orsApiKey`: la chiave è uscita da `Settings` col blocco 2 bis. I backup più vecchi
   // continuano a passare — `z.object` scarta le chiavi che non conosce — e la chiave che vi è
   // scritta viene semplicemente **lasciata cadere** invece di rientrare nell'archivio.
-  avoidTolls: z.boolean(),
-  tollPerKm: nonNegativeNumber,
-  defaultDriverCostPerHour: nonNegativeNumber,
+  //
+  // Nemmeno `fuelPrices`, `avoidTolls`, `tollPerKm` e `defaultDriverCostPerHour`: sono uscite col
+  // blocco 5 nelle tabelle `fuelPrices` e `companySettings`, perché descrivono **un'azienda** e
+  // questa riga è una sola per tutte — [D33](../../docs/work-plan/00-decisioni-tecniche.md). Un
+  // file più vecchio le porta ancora, e il passo `v3→v4` della catena le trasferisce **prima** che
+  // questo schema le lasci cadere: è il motivo per cui l'innalzamento precede la validazione.
   theme: z.enum(['dark', 'light']),
   activeCompanyId: idSchema.optional(),
 }) satisfies z.ZodType<Settings>

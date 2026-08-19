@@ -2,8 +2,11 @@ import { useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 import {
+  companySettingsRepo,
+  DEFAULT_COMPANY_SETTINGS,
   DEFAULT_SETTINGS,
   driverRepo,
+  fuelPriceRepo,
   maintenanceRecordRepo,
   maintenanceScheduleRepo,
   settingsRepo,
@@ -13,6 +16,7 @@ import type { MaintenanceSubjectKind } from '@/entities/maintenance'
 import { getOrsApiKey, subscribeOrsApiKey } from '@/services/apiKey'
 import { getLastBackupAt, subscribeLastBackup } from '@/services/backupJournal'
 import { prefersReducedMotion, subscribeReducedMotion } from '@/lib/reducedMotion'
+import type { CompanySettings, FuelPrice } from '@/entities/pricing'
 import type { Settings } from '@/entities/types'
 
 /**
@@ -28,6 +32,40 @@ import type { Settings } from '@/entities/types'
 
 export function useSettings(): Settings {
   return useLiveQuery(async () => settingsRepo.get(), [], DEFAULT_SETTINGS) ?? DEFAULT_SETTINGS
+}
+
+/**
+ * Le tariffe operative dell'azienda: costo dell'autista, pedaggi, strade a pedaggio.
+ *
+ * **Senza `companyId` restituisce i predefiniti invece di niente**, e la scelta si vede solo nel
+ * momento in cui conta: un componente che stia ancora aspettando l'azienda attiva riceverebbe
+ * altrimenti tariffe a zero e mostrerebbe un costo dell'autista nullo per una frazione di secondo,
+ * cioè un numero sbagliato invece di uno provvisorio.
+ */
+export function useCompanySettings(companyId?: string): CompanySettings {
+  const fallback: CompanySettings = { ...DEFAULT_COMPANY_SETTINGS, companyId: companyId ?? '' }
+  return (
+    useLiveQuery(
+      async () => (companyId ? companySettingsRepo.get(companyId) : fallback),
+      [companyId],
+      fallback,
+    ) ?? fallback
+  )
+}
+
+/**
+ * Lo storico dei prezzi dei carburanti dell'azienda.
+ *
+ * Si legge **intero** e non filtrato per data, perché è `priceAt` a scegliere la voce giusta per
+ * ciascun viaggio: una pagina di report valorizza otto mesi di viaggi con date tutte diverse, e
+ * una query per data sarebbe una query per viaggio. Sono una decina di righe per azienda.
+ */
+export function useFuelPrices(companyId?: string): FuelPrice[] {
+  return useLiveQuery(
+    async () => (companyId ? fuelPriceRepo.listByCompany(companyId) : []),
+    [companyId],
+    [],
+  )
 }
 
 export function useCompanies() {

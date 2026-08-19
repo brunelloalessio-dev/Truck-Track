@@ -1,7 +1,8 @@
 import { AlertCircle, Gauge, Leaf, Timer } from 'lucide-react'
 import { Badge } from '@/components/ui'
-import { duration, euro, km, liters, num } from '@/lib/format'
-import type { CostBreakdown, RouteProvider } from '@/entities/types'
+import { duration, euro, km, kwh, liters, num } from '@/lib/format'
+import type { CostBreakdown } from '@/entities/pricing'
+import type { RouteProvider } from '@/entities/types'
 
 export interface TripSummaryPanelProps {
   cost: CostBreakdown
@@ -10,8 +11,23 @@ export interface TripSummaryPanelProps {
 }
 
 export function TripSummaryPanel({ cost, provider, isStale }: TripSummaryPanelProps) {
+  /*
+   * **Il nome della voce segue le fonti di energia**, e non è cosmesi: su un plug-in il costo
+   * comprende litri **e** kilowattora, e chiamarlo «carburante» mostrando solo i litri lascerebbe
+   * credere che una parte del conto sia sparita. Le quantità si mostrano entrambe solo quando
+   * esistono entrambe: un mezzo a gasolio non deve leggere «0 kWh».
+   */
+  const hasFuel = cost.fuelLiters > 0
+  const hasEnergy = cost.energyKwh > 0
+  const quantity = [hasFuel && liters(cost.fuelLiters), hasEnergy && kwh(cost.energyKwh)]
+    .filter((part): part is string => typeof part === 'string')
+    .join(' + ')
+
   const rows: { label: string; value: string }[] = [
-    { label: 'Carburante', value: `${euro(cost.fuelCost)} · ${liters(cost.fuelLiters)}` },
+    {
+      label: hasEnergy && hasFuel ? 'Carburante ed energia' : hasEnergy ? 'Energia' : 'Carburante',
+      value: quantity ? `${euro(cost.fuelCost)} · ${quantity}` : euro(cost.fuelCost),
+    },
     { label: 'Usura e manutenzione', value: euro(cost.kmCost) },
     { label: 'Pedaggi stimati', value: euro(cost.tollCost) },
     { label: 'Autista', value: euro(cost.driverCost) },

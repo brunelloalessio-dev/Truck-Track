@@ -1,56 +1,124 @@
-import type { CostBreakdown, Settings, Vehicle } from '@/entities/types'
+import { priceAt } from './fuelPrices'
+import type { CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
+import type { FuelType, IsoDate, Vehicle } from '@/entities/types'
 
-/** Chilogrammi di CO₂ per litro bruciato. */
-const CO2_PER_LITER: Record<string, number> = {
+/**
+ * Chilogrammi di CO₂ per litro bruciato.
+ *
+ * L'elettrico non compare, e il motivo va detto invece di leggerlo come uno zero dimenticato: si
+ * contano le emissioni **allo scarico**, che è ciò che un mezzo produce lungo la strada. Quelle
+ * della centrale che ha fatto la corrente esistono, dipendono dal mix elettrico del paese e non da
+ * questo mezzo, e stimarle qui vorrebbe dire scrivere in un rendiconto un numero che nessuno ha
+ * misurato.
+ */
+const CO2_PER_LITER: Record<FuelType, number> = {
   diesel: 2.64,
   petrol: 2.31,
   lpg: 1.61,
   cng: 2.75,
-  electric: 0.0,
+  electric: 0,
 }
 
 export interface CostInput {
   vehicle: Vehicle
-  settings: Settings
+  /** Le tariffe operative **dell'azienda del mezzo**, non quelle globali: vedi `CompanySettings`. */
+  rates: CompanySettings
+  /** Lo storico dei prezzi dell'azienda. Il prezzo lo sceglie `priceAt`, alla data qui sotto. */
+  fuelPrices: readonly FuelPrice[]
+  /**
+   * **La data del viaggio**, ed è il parametro che questo blocco aggiunge.
+   *
+   * Senza, il carburante di ogni viaggio passato si pagava al prezzo di oggi e i consuntivi chiusi
+   * si riscrivevano a ogni rincaro alla pompa. È obbligatorio di proposito: un valore predefinito
+   * a «oggi» avrebbe lasciato il difetto in piedi per ogni chiamante che si fosse dimenticato di
+   * passarla, cioè esattamente nel modo in cui era già successo.
+   */
+  date: IsoDate
   distanceM: number
   durationS: number
   serviceMinutes?: number
 }
 
+/** Quanta energia consuma il mezzo su questa distanza, divisa per fonte. */
+interface EnergyUse {
+  liters: number
+  kwh: number
+}
+
+/**
+ * Litri e kilowattora, secondo la motorizzazione.
+ *
+ * **Il plug-in è l'unico caso a due tratti**, e la ragione sta in `Powertrain`: è l'unico che si
+ * ricarica dalla rete, quindi l'unico in cui una parte del viaggio si paga in bolletta e il resto
+ * alla pompa. L'ibrido semplice prende tutta l'energia dal carburante — il recupero in frenata sta
+ * già dentro un `consumptionKmPerL` migliore — e per il calcolo è un termico.
+ *
+ * **Un dato che manca non ferma il conto e non lo inventa**: un plug-in senza autonomia dichiarata
+ * si comporta da termico, un elettrico senza consumo dichiarato consuma zero. È la forma in cui un
+ * campo vuoto si vede — un costo che manca si nota — invece di produrre un numero plausibile che
+ * nessuno andrebbe a controllare. Il posto in cui quei campi si pretendono è il form del mezzo.
+ */
+function energyUse(vehicle: Vehicle, distanceKm: number): EnergyUse {
+  const kmPerL = vehicle.consumptionKmPerL > 0 ? vehicle.consumptionKmPerL : 1
+  const kwhPer100 = vehicle.consumptionKwhPer100Km ?? 0
+
+  if (vehicle.powertrain === 'electric') {
+    return { liters: 0, kwh: (distanceKm / 100) * kwhPer100 }
+  }
+
+  if (vehicle.powertrain === 'plugin_hybrid') {
+    // Il mezzo parte carico a ogni percorso: l'ipotesi è dichiarata su `Vehicle.electricRangeKm`.
+    const electricKm = Math.min(distanceKm, Math.max(0, vehicle.electricRangeKm ?? 0))
+    const thermalKm = distanceKm - electricKm
+    return { liters: thermalKm / kmPerL, kwh: (electricKm / 100) * kwhPer100 }
+  }
+
+  return { liters: distanceKm / kmPerL, kwh: 0 }
+}
+
 /**
  * Da chilometri e ore a euro.
  *
- * Funzione pura: nessuna dipendenza dal database o dall'interfaccia, così è
- * verificabile con test e riutilizzabile nell'ottimizzatore dentro il Web Worker.
+ * Funzione pura: nessuna dipendenza dal database o dall'interfaccia, così è verificabile con test
+ * e riutilizzabile nell'ottimizzatore dentro il Web Worker.
+ *
+ * **È l'unico posto in cui il costo di un mezzo si calcola.** Fino al blocco 5 ce n'era un secondo
+ * — `costPerKm` in `optimizer.ts`, con una formula propria — e la conseguenza era che
+ * l'ottimizzatore assegnava le tappe a costi diversi da quelli poi rendicontati. Ora quella
+ * funzione chiama questa: chi cambia una formula qui la cambia per tutti e due.
  */
 export function computeCost({
   vehicle,
-  settings,
+  rates,
+  fuelPrices,
+  date,
   distanceM,
   durationS,
   serviceMinutes = 0,
 }: CostInput): CostBreakdown {
   const distanceKm = distanceM / 1000
-  const consumption = vehicle.consumptionKmPerL > 0 ? vehicle.consumptionKmPerL : 1
-  const fuelLiters = distanceKm / consumption
-  const fuelPrice = settings.fuelPrices[vehicle.fuelType] ?? 0
-  const fuelCost = fuelLiters * fuelPrice
+  const { liters, kwh } = energyUse(vehicle, distanceKm)
+
+  const fuelCost =
+    liters * priceAt(fuelPrices, vehicle.fuelType, date) +
+    kwh * priceAt(fuelPrices, 'electric', date)
 
   const kmCost = distanceKm * vehicle.costPerKmExtra
   const fixedCost = vehicle.fixedCostPerTrip
 
-  const hourlyRate = vehicle.driverCostPerHour || settings.defaultDriverCostPerHour
+  const hourlyRate = vehicle.driverCostPerHour || rates.defaultDriverCostPerHour
   const workedHours = durationS / 3600 + serviceMinutes / 60
   const driverCost = workedHours * hourlyRate
 
-  const tollCost = settings.avoidTolls ? 0 : distanceKm * settings.tollPerKm
+  const tollCost = rates.avoidTolls ? 0 : distanceKm * rates.tollPerKm
 
-  const co2Kg = fuelLiters * (CO2_PER_LITER[vehicle.fuelType] ?? 0)
+  const co2Kg = liters * CO2_PER_LITER[vehicle.fuelType]
 
   return {
     distanceM,
     durationS,
-    fuelLiters,
+    fuelLiters: liters,
+    energyKwh: kwh,
     fuelCost,
     kmCost,
     fixedCost,
@@ -66,6 +134,7 @@ export function emptyCost(): CostBreakdown {
     distanceM: 0,
     durationS: 0,
     fuelLiters: 0,
+    energyKwh: 0,
     fuelCost: 0,
     kmCost: 0,
     fixedCost: 0,
@@ -82,6 +151,7 @@ export function sumCosts(items: CostBreakdown[]): CostBreakdown {
       distanceM: acc.distanceM + item.distanceM,
       durationS: acc.durationS + item.durationS,
       fuelLiters: acc.fuelLiters + item.fuelLiters,
+      energyKwh: acc.energyKwh + item.energyKwh,
       fuelCost: acc.fuelCost + item.fuelCost,
       kmCost: acc.kmCost + item.kmCost,
       fixedCost: acc.fixedCost + item.fixedCost,

@@ -1,6 +1,6 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 16/25 fatti, 7 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 17/26 fatti, 7 a metà** · Taglia: **M** · Dipende da: Step 01
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026, e il blocco 3 ha chiuso le due caselle del **file** di backup; residuo distribuito nei blocchi 4 e 7.
 
@@ -11,18 +11,20 @@ permetterà di passare da IndexedDB a un server senza toccare l'interfaccia.
 
 ## Entità
 
-| Entità              | Ruolo                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `Company`           | Azienda proprietaria di mezzi e viaggi. Radice di tutti i dati.                     |
-| `Depot`             | Sede o magazzino: punto di partenza e ritorno dei viaggi                            |
-| `Vehicle`           | Mezzo: dati anagrafici, tecnici, consumo, capacità, costi                           |
-| `VehicleType`       | Tipologia standard con icona: furgone, camion, bilico, frigo, cisterna, autovettura |
-| `Place`             | Luogo salvato in rubrica, riutilizzabile tra viaggi                                 |
-| `Trip`              | Viaggio: insieme di tappe da servire in una data                                    |
-| `Stop`              | Tappa: luogo, carico, tempo di servizio, finestra oraria, mezzo richiesto           |
-| `VehicleRoute`      | Percorso calcolato di un mezzo: sequenza tappe, geometria, distanza, durata, costi  |
-| `Settings`          | Impostazioni globali: prezzi carburante, valuta, chiave API, parametri di default   |
-| `MaintenanceRecord` | Scadenze e interventi: revisione, assicurazione, bollo, tagliando                   |
+| Entità              | Ruolo                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `Company`           | Azienda proprietaria di mezzi e viaggi. Radice di tutti i dati.                          |
+| `Depot`             | Sede o magazzino: punto di partenza e ritorno dei viaggi                                 |
+| `Vehicle`           | Mezzo: dati anagrafici, tecnici, consumo, capacità, costi                                |
+| `VehicleType`       | Tipologia standard con icona: furgone, camion, bilico, frigo, cisterna, autovettura      |
+| `Place`             | Luogo salvato in rubrica, riutilizzabile tra viaggi                                      |
+| `Trip`              | Viaggio: insieme di tappe da servire in una data                                         |
+| `Stop`              | Tappa: luogo, carico, tempo di servizio, finestra oraria, mezzo richiesto                |
+| `VehicleRoute`      | Percorso calcolato di un mezzo: sequenza tappe, geometria, distanza, durata, costi       |
+| `Settings`          | Impostazioni **dell'applicazione**: valuta, tema, azienda attiva. Una riga per tutte     |
+| `CompanySettings`   | Tariffe operative **di un'azienda**: costo autista, pedaggi al km, evita pedaggi         |
+| `FuelPrice`         | Prezzo di un carburante di un'azienda, **da una data in poi**: uno storico, non un campo |
+| `MaintenanceRecord` | Scadenze e interventi: revisione, assicurazione, bollo, tagliando                        |
 
 ## Task
 
@@ -118,6 +120,9 @@ perdere nulla di importante; la seconda risolve un difetto che morde nel **blocc
 aziende smettono di condividere un solo prezzo del gasolio, ed è lì che va. Registrarlo serve a non
 riproporli a ogni revisione.
 
+> **La separazione di `Settings` è stata fatta**, nella `version(3)` del blocco 5 — la sezione qui
+> sotto. `updatedAt` resta dov'era, e per lo stesso motivo di allora.
+
 - [x] **La catena di innalzamento del file di backup, prima della validazione.** _Fatta nel blocco 3._ `src/db/backupUpgrades.ts`, puro e senza Dexie, entra in `readValidatedBackup` **prima**
       di `safeParse`; il gate «file troppo nuovo» si è spostato lì da `importAll`, così tutta la
       logica di versione sta in un posto solo. Il passo `v1→v2` è **dichiaratamente identità** — i
@@ -155,17 +160,36 @@ riproporli a ogni revisione.
       prezzo è dichiarato — da qui in poi ogni file di backup più vecchio ha bisogno che il passo di
       innalzamento glielo materializzi, o fallisce la validazione
 
+### La separazione di `Settings` · blocco 5
+
+> **Chiusa il 19 agosto 2026**, nella `version(3)` di Dexie. È la casella che questo documento aveva
+> rimandato dal blocco 4 con il motivo scritto, ed è arrivata dove doveva —
+> [D33](00-decisioni-tecniche.md).
+
+- [x] **`Settings` smette di essere una riga sola per tutte le aziende.** I prezzi dei carburanti
+      diventano la tabella `fuelPrices`, una riga per (azienda, carburante, giorno di validità); le
+      tre tariffe operative diventano `companySettings`, con `companyId` come chiave primaria. Nella
+      riga globale restano `currency`, `theme` e `activeCompanyId`, e il criterio che decide che cosa
+      può rientrarci è scritto: **se cambiando azienda la risposta cambia, non appartiene lì**. La
+      migrazione copia il valore condiviso su ogni azienda e lo data al giorno in cui gira, così
+      nessun consuntivo cambia — verificato nel browser, 60.218 € e 59.259 € identici prima e dopo.
+      Il file di backup passa alla **4** con il proprio passo `3→4`, mentre Dexie passa alla **3**:
+      i due numeri restano diversi di uno, come [D31](00-decisioni-tecniche.md) pretende
+
 ### Test
 
 - [ ] Test dei repository su database in memoria
 - [ ] Test del ciclo export → import (i dati devono tornare identici)
-- [~] Test di migrazione da versione precedente dello schema. **Il lato file c'è ed è cresciuto**:
-  diciotto casi in `backupUpgrades.test.ts` sul campione v1 congelato — la catena `1→2→3`, le tre
-  tabelle nuove, l'autista che diventa una persona, le due date che diventano scadenze,
+- [~] Test di migrazione da versione precedente dello schema. **Il lato file c'è ed è cresciuto
+  ancora**: venticinque casi in `backupUpgrades.test.ts` sul campione v1 congelato — la catena
+  `1→2→3→4`, le cinque tabelle nuove, i prezzi che nascono per azienda e la riga globale che perde le
+  quattro chiavi cedute, l'autista che diventa una persona, le due date che diventano scadenze,
   `archivedAt` e `companyId`, più i casi di sempre (ordine, purezza, buchi nella catena, file dal
   futuro, spazzatura che passa intatta). **Il lato Dexie ha sedici casi** in
-  `maintenanceMigration.test.ts`, che collaudano le funzioni pure su cui l'`upgrade()` poggia —
-  deduplicazione degli autisti, nomi vuoti, omonimi di aziende diverse, righe che non sono oggetti.
+  `maintenanceMigration.test.ts` **più diciannove** in `pricingMigration.test.ts`, che collaudano le
+  funzioni pure su cui l'`upgrade()` poggia — deduplicazione degli autisti, nomi vuoti, omonimi di
+  aziende diverse, righe che non sono oggetti, e per il blocco 5 la proprietà che conta davvero:
+  **dopo la migrazione un viaggio passato costa quanto costava**.
   L'`upgrade()` **in sé** resta senza test automatico, perché servirebbe `fake-indexeddb`: è stato
   provato nel browser su un archivio alla `version(1)` costruito apposta, e il risultato è scritto
   nello [Step 17](17-manutenzioni-scadenze.md)

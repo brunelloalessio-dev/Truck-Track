@@ -8,6 +8,7 @@ import { showError } from '@/app/errors'
 import { VehicleDetailHeader } from './VehicleDetailHeader'
 import { VehicleFormDialog } from './VehicleFormDialog'
 import { VehicleKpiRow } from './VehicleKpiRow'
+import { VehicleCostComparison } from './VehicleCostComparison'
 import { VehicleSpecList } from './VehicleSpecList'
 import { VehicleTripHistory } from './VehicleTripHistory'
 import { VehicleMaintenance } from './VehicleMaintenance'
@@ -126,6 +127,7 @@ export function VehicleDetailPage() {
           <TabTrigger value="trips">Viaggi ({stats.trips})</TabTrigger>
         </TabsList>
         <TabPanel value="specs">
+          <VehicleCostComparison vehicle={vehicle} stats={stats} />
           <VehicleSpecList vehicle={vehicle} driverName={driver?.name} />
         </TabPanel>
         <TabPanel value="maintenance">

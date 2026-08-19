@@ -6,7 +6,9 @@ import {
   upgradeBackupFile,
 } from './backupUpgrades'
 import { backupFileSchema } from './backupSchema'
+import { priceAt } from '@/services/fuelPrices'
 import backupV1 from './backup-v1.fixture.json'
+import type { FuelPrice } from '@/entities/pricing'
 
 /**
  * La catena si collauda **senza database**, ed è il motivo per cui è fatta di funzioni pure: il
@@ -40,12 +42,12 @@ describe('upgradeBackupFile', () => {
   })
 
   it('lascia intatte le tabelle su cui nessun passo ha qualcosa da dire', () => {
-    // Il passo v1 → v2 è dichiaratamente identità, e v2 → v3 tocca solo mezzi, sedi, luoghi,
-    // tappe e percorsi. Aziende, viaggi e impostazioni non le riguarda nessuno dei due, e la
-    // catena non deve toccarle per il fatto di essere passata di lì.
+    // Il passo v1 → v2 è dichiaratamente identità; v2 → v3 tocca mezzi, sedi, luoghi, tappe e
+    // percorsi; v3 → v4 mezzi e impostazioni. Aziende e viaggi non li riguarda nessuno dei tre, e
+    // la catena non deve toccarli per il fatto di essere passata di lì.
     const upgraded = upgradeBackupFile(v1()) as { data: Record<string, unknown> }
     const original = v1().data as Record<string, unknown>
-    for (const table of ['companies', 'trips', 'settings']) {
+    for (const table of ['companies', 'trips']) {
       expect(upgraded.data[table]).toEqual(original[table])
     }
   })
@@ -166,6 +168,88 @@ describe('v2 → v3: la manutenzione, la rubrica e le due date che lasciano il m
     // `legs` è opzionale: un percorso salvato prima che il campo esistesse non ne ha, e
     // materializzarle a elenco vuoto direbbe «calcolato senza tratte» invece di «non si sa».
     for (const route of upgradedData().routes) expect(route).not.toHaveProperty('legs')
+  })
+})
+
+/**
+ * Il passo `3 → 4` è quello del blocco 5: i prezzi e le tariffe smettono di essere una riga sola
+ * per tutte le aziende. Gira sullo **stesso campione v1**, che arriva qui dopo i due passi
+ * precedenti — ed è il motivo per cui la catena si collauda dalla partenza e non da metà.
+ */
+describe('v3 → v4: i prezzi diventano righe per azienda, con la loro data', () => {
+  function upgradedData(): Record<string, Record<string, unknown>[]> {
+    const upgraded = upgradeBackupFile(v1()) as {
+      data: Record<string, Record<string, unknown>[]>
+    }
+    return upgraded.data
+  }
+
+  it('nascono i prezzi di ogni azienda, non un elenco vuoto', () => {
+    // È la differenza fra un ripristino fedele e uno che perde dati in silenzio: i prezzi sono
+    // **dentro** la riga `settings` del file v3, e con `fuelPrices` a elenco vuoto ogni viaggio
+    // ripristinato costerebbe zero di carburante. Il file li conterrebbe ancora, e nessuno li
+    // leggerebbe più.
+    const data = upgradedData()
+    const aziende = data.companies.length
+    expect(aziende).toBeGreaterThan(0)
+    expect(data.fuelPrices).toHaveLength(aziende * 5)
+    expect(data.companySettings).toHaveLength(aziende)
+  })
+
+  it('ogni azienda si porta i prezzi che erano di tutte', () => {
+    const data = upgradedData()
+    const settingsV1 = (v1().data as Record<string, Record<string, unknown>[]>).settings[0]
+    const listino = settingsV1.fuelPrices as Record<string, number>
+
+    for (const company of data.companies) {
+      const suoi = data.fuelPrices.filter((row) => row.companyId === company.id)
+      expect(suoi.find((row) => row.fuelType === 'diesel')?.price).toBe(listino.diesel)
+    }
+  })
+
+  it('le tariffe operative seguono la stessa strada', () => {
+    const data = upgradedData()
+    const settingsV1 = (v1().data as Record<string, Record<string, unknown>[]>).settings[0]
+
+    for (const row of data.companySettings) {
+      expect(row.tollPerKm).toBe(settingsV1.tollPerKm)
+      expect(row.defaultDriverCostPerHour).toBe(settingsV1.defaultDriverCostPerHour)
+      expect(row.avoidTolls).toBe(settingsV1.avoidTolls)
+    }
+  })
+
+  it('la riga globale perde le quattro chiavi che ha ceduto', () => {
+    for (const row of upgradedData().settings) {
+      expect(row).not.toHaveProperty('fuelPrices')
+      expect(row).not.toHaveProperty('avoidTolls')
+      expect(row).not.toHaveProperty('tollPerKm')
+      expect(row).not.toHaveProperty('defaultDriverCostPerHour')
+      // Ciò che resta non si tocca: il tema e l'azienda attiva sono di chi guarda lo schermo.
+      expect(row.id).toBe('global')
+      expect(row.theme).toBeDefined()
+    }
+  })
+
+  it('ogni mezzo dichiara la propria motorizzazione', () => {
+    for (const vehicle of upgradedData().vehicles) {
+      expect(vehicle.powertrain).toBe('combustion')
+    }
+  })
+
+  it('un viaggio del file ripristinato costa quello che costava', () => {
+    // La proprietà che rende innocuo un ripristino. Dopo la migrazione ogni carburante ha **una
+    // voce sola**, quindi qualunque data cada prima o dopo la sua validità porta allo stesso
+    // numero: quella prima passa dal ripiego di `priceAt`, quella dopo dalla regola normale. Che
+    // il ripiego sia giusto lo verifica `pricingMigration.test.ts` su date di ogni epoca.
+    const data = upgradedData()
+    const settingsV1 = (v1().data as Record<string, Record<string, unknown>[]>).settings[0]
+    const listino = settingsV1.fuelPrices as Record<string, number>
+    const prezzi = data.fuelPrices as unknown as FuelPrice[]
+
+    for (const trip of data.trips) {
+      const suoi = prezzi.filter((row) => row.companyId === trip.companyId)
+      expect(priceAt(suoi, 'diesel', trip.date as string)).toBe(listino.diesel)
+    }
   })
 })
 

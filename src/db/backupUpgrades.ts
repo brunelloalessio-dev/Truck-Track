@@ -32,6 +32,11 @@ import {
   withArchivedAt,
   withCompanyIdFromTrip,
 } from './maintenanceMigration'
+import {
+  migratedVehiclePowertrain,
+  pricingFromSettingsRow,
+  settingsRowWithoutPricing,
+} from './pricingMigration'
 
 /**
  * La forma del file che l'esportazione produce **oggi**.
@@ -41,7 +46,7 @@ import {
  * mentre tutto il percorso di validazione di un backup deve poter girare senza database, che è la
  * ragione dichiarata per cui `backupSchema.ts` non lo conosce.
  */
-export const BACKUP_SCHEMA_VERSION = 3
+export const BACKUP_SCHEMA_VERSION = 4
 
 /** Un passo della catena: riceve il file nella versione di partenza, lo restituisce in quella dopo. */
 type BackupUpgrade = (file: Record<string, unknown>) => Record<string, unknown>
@@ -57,6 +62,7 @@ type BackupUpgrade = (file: Record<string, unknown>) => Record<string, unknown>
 const UPGRADES: Readonly<Record<number, BackupUpgrade>> = {
   1: fromV1,
   2: fromV2,
+  3: fromV3,
 }
 
 /**
@@ -146,6 +152,58 @@ function fromV2(file: Record<string, unknown>): Record<string, unknown> {
       drivers: [...rows('drivers'), ...drivers],
       maintenanceRecords: rows('maintenanceRecords'),
       maintenanceSchedules: [...rows('maintenanceSchedules'), ...schedules],
+    },
+  }
+}
+
+/**
+ * v3 → v4: **i prezzi e le tariffe smettono di essere una riga sola per tutte le aziende.**
+ *
+ * Il blocco 5 mette due tabelle nuove fra le chiavi **obbligatorie** di `backupDataSchema`, quindi
+ * senza questo passo ogni file esportato prima di oggi verrebbe respinto con «il file non è un
+ * backup valido». Ma la perdita che eviterebbe la sola presenza delle chiavi non è la peggiore:
+ * **i prezzi dei carburanti sono dentro la riga `settings` del file v3**, e se le due tabelle
+ * nascessero vuote lo storico ripartirebbe da zero — cioè ogni viaggio del file si valorizzerebbe
+ * a costo carburante **nullo**. Il file conterrebbe ancora i numeri, e nessuno li leggerebbe più.
+ *
+ * **La data di validità è quella di adesso**, come nella migrazione di Dexie, e la conseguenza è
+ * la stessa: i viaggi del file sono tutti anteriori, quindi cadono sul ripiego di `priceAt` e
+ * mantengono **esattamente** il prezzo con cui erano valorizzati. Un ripristino non cambia i
+ * consuntivi, che è la sola cosa che un ripristino non deve fare.
+ *
+ * Fa la stessa conversione dell'`upgrade()` di Dexie e non una copia che le somiglia: le decisioni
+ * stanno tutte in `pricingMigration.ts`, che i due percorsi condividono.
+ */
+function fromV3(file: Record<string, unknown>): Record<string, unknown> {
+  const data = file.data
+  if (!isPlainObject(data)) return file
+
+  const rows = (key: string): unknown[] => (Array.isArray(data[key]) ? data[key] : [])
+  const now = nowIso()
+
+  // La riga globale si cerca per identificativo e non per posizione: `settings` è un elenco nel
+  // file, e un elenco con dentro dell'altro non deve far prendere la riga sbagliata.
+  const settingsRow = rows('settings').find((row) => isPlainObject(row) && row.id === 'global')
+  const { fuelPrices, companySettings } = pricingFromSettingsRow(
+    settingsRow,
+    rows('companies'),
+    newId,
+    now,
+  )
+
+  const mapTable = (key: string, transform: (row: unknown) => unknown): unknown[] | undefined =>
+    Array.isArray(data[key]) ? data[key].map(transform) : undefined
+
+  return {
+    ...file,
+    data: {
+      ...data,
+      ...maybe('vehicles', mapTable('vehicles', migratedVehiclePowertrain)),
+      ...maybe('settings', mapTable('settings', settingsRowWithoutPricing)),
+      // Ciò che il file già contiene viene prima: un file che portasse per suo conto delle righe
+      // di prezzo non deve perderle per il fatto che la migrazione ne aggiunge altre.
+      fuelPrices: [...rows('fuelPrices'), ...fuelPrices],
+      companySettings: [...rows('companySettings'), ...companySettings],
     },
   }
 }

@@ -1,6 +1,8 @@
-import type { Stop, Vehicle, Settings } from '@/entities/types'
-import type { LngLat } from '@/lib/geo'
+import { computeCost } from './costs'
 import { estimatedMatrix } from './routing'
+import type { CompanySettings, FuelPrice } from '@/entities/pricing'
+import type { IsoDate, Stop, Vehicle } from '@/entities/types'
+import type { LngLat } from '@/lib/geo'
 
 /**
  * Ottimizzazione dei percorsi.
@@ -96,12 +98,48 @@ export function optimizeOrder(points: LngLat[], returnToDepot: boolean): OrderRe
   return { order, beforeM, afterM, savedM: Math.max(0, beforeM - afterM) }
 }
 
-/** Costo indicativo al chilometro di un mezzo, usato per scegliere a chi assegnare una tappa. */
-export function costPerKm(vehicle: Vehicle, settings: Settings): number {
-  const consumption = vehicle.consumptionKmPerL > 0 ? vehicle.consumptionKmPerL : 1
-  const fuel = (settings.fuelPrices[vehicle.fuelType] ?? 0) / consumption
-  const toll = settings.avoidTolls ? 0 : settings.tollPerKm
-  return fuel + vehicle.costPerKmExtra + toll
+/**
+ * La distanza su cui si misura il costo chilometrico di confronto.
+ *
+ * **Serve solo al plug-in, ed è il motivo per cui è dichiarata invece che scelta.** Per ogni altra
+ * motorizzazione il costo di un chilometro non dipende da quanti se ne fanno, quindi qualunque
+ * distanza darebbe lo stesso numero. Un plug-in no: i suoi primi chilometri costano corrente e i
+ * successivi carburante, quindi misurato su un chilometro solo sembrerebbe il mezzo più economico
+ * della flotta e vincerebbe **ogni** confronto, per un motivo che sulla strada non esiste. Cento
+ * chilometri sono un giro plausibile, e su quella distanza il rapporto fra i due tratti è quello
+ * che si vede davvero.
+ */
+const COMPARISON_DISTANCE_M = 100_000
+
+/**
+ * Costo indicativo al chilometro di un mezzo, usato per scegliere a chi assegnare una tappa.
+ *
+ * **Non ha più una formula propria**, ed era il rilievo dello Step 08: fin qui ricalcolava
+ * carburante e pedaggi per conto suo, quindi l'ottimizzatore assegnava le tappe a costi diversi da
+ * quelli che il rendiconto avrebbe poi mostrato. Ora la formula è una sola, in `computeCost`.
+ *
+ * **Costo fisso e costo dell'autista restano fuori, e la scelta non è cambiata.** Il fisso è per
+ * viaggio e non per chilometro: dividerlo per una distanza inventata farebbe dipendere il
+ * confronto fra due mezzi da quella distanza. L'autista si paga a tempo, e qui il tempo non si
+ * conosce — `assignStopsToVehicles` lavora sulle tappe prima che esista un percorso. Erano
+ * entrambi esclusi anche prima: il criterio con cui si sceglie un mezzo non cambia con questo
+ * blocco, cambia solo il fatto che il numero venga da un posto solo.
+ */
+export function costPerKm(
+  vehicle: Vehicle,
+  rates: CompanySettings,
+  fuelPrices: readonly FuelPrice[],
+  date: IsoDate,
+): number {
+  const cost = computeCost({
+    vehicle,
+    rates,
+    fuelPrices,
+    date,
+    distanceM: COMPARISON_DISTANCE_M,
+    durationS: 0,
+  })
+  return (cost.fuelCost + cost.kmCost + cost.tollCost) / (COMPARISON_DISTANCE_M / 1000)
 }
 
 export interface AssignmentResult {
@@ -135,7 +173,9 @@ export interface AssignmentResult {
 export function assignStopsToVehicles(
   stops: Stop[],
   vehicles: Vehicle[],
-  settings: Settings,
+  rates: CompanySettings,
+  fuelPrices: readonly FuelPrice[],
+  date: IsoDate,
 ): AssignmentResult {
   const assignments: Record<string, string[]> = {}
   const unassigned: { stopId: string; reason: string }[] = []
@@ -174,7 +214,7 @@ export function assignStopsToVehicles(
 
     // A parità di costo si preferisce il mezzo meno carico, per bilanciare i giri.
     eligible.sort((a, b) => {
-      const delta = costPerKm(a, settings) - costPerKm(b, settings)
+      const delta = costPerKm(a, rates, fuelPrices, date) - costPerKm(b, rates, fuelPrices, date)
       if (Math.abs(delta) > 0.001) return delta
       return loadKg[a.id] / a.capacityKg - loadKg[b.id] / b.capacityKg
     })

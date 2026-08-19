@@ -1,13 +1,14 @@
 import { db } from './db'
 import type { Settings } from '@/entities/types'
 
+/**
+ * **Restano tre campi**, e la brevità è il risultato del blocco 5: prezzi dei carburanti e tariffe
+ * operative sono diventati righe per azienda — `DEFAULT_FUEL_PRICES` e `DEFAULT_COMPANY_SETTINGS`
+ * in `pricingMigration.ts`. Qui sta solo ciò che non cambia cambiando azienda.
+ */
 export const DEFAULT_SETTINGS: Settings = {
   id: 'global',
-  fuelPrices: { diesel: 1.75, petrol: 1.82, lpg: 0.72, cng: 1.35, electric: 0.28 },
   currency: 'EUR',
-  avoidTolls: false,
-  tollPerKm: 0.08,
-  defaultDriverCostPerHour: 22,
   theme: 'dark',
 }
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useCompanyRoutes, useSettings, useTrips } from '@/app/data'
+import { useCompanyRoutes, useCompanySettings, useFuelPrices, useTrips } from '@/app/data'
 import { computeCost } from '@/services/costs'
 import type { Vehicle } from '@/entities/types'
 
@@ -19,7 +19,8 @@ export interface VehicleStats {
 export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
   const trips = useTrips(vehicle?.companyId)
   const routes = useCompanyRoutes(vehicle?.companyId)
-  const settings = useSettings()
+  const rates = useCompanySettings(vehicle?.companyId)
+  const fuelPrices = useFuelPrices(vehicle?.companyId)
 
   return useMemo(() => {
     const empty: VehicleStats = {
@@ -44,9 +45,13 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
       const trip = tripById.get(route.tripId)
       if (!trip) continue
 
+      // Ogni viaggio si valorizza alla propria data: è quel che rende confrontabili le righe dello
+      // storico qui sotto, che altrimenti mostrerebbero tutte il prezzo del carburante di oggi.
       const cost = computeCost({
         vehicle,
-        settings,
+        rates,
+        fuelPrices,
+        date: trip.date,
         distanceM: route.distanceM,
         durationS: route.durationS,
       })
@@ -73,5 +78,5 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
     stats.costPerKm = stats.km > 0 ? stats.totalCost / stats.km : 0
     stats.history.sort((a, b) => b.date.localeCompare(a.date))
     return stats
-  }, [vehicle, trips, routes, settings])
+  }, [vehicle, trips, routes, rates, fuelPrices])
 }

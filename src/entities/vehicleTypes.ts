@@ -10,7 +10,7 @@ import {
   VanIcon,
   type VehicleIconProps,
 } from './vehicle-icons'
-import type { FuelType, StopPriority, VehicleTypeId } from './types'
+import type { FuelType, Powertrain, StopPriority, VehicleTypeId } from './types'
 
 export interface VehicleTypeDefaults {
   capacityKg: number
@@ -204,6 +204,17 @@ const BY_ID = new Map(VEHICLE_TYPES.map((type) => [type.id, type]))
 
 export function vehicleType(id: VehicleTypeId): VehicleTypeDef {
   return BY_ID.get(id) ?? VEHICLE_TYPES[2]
+}
+
+/**
+ * Come si muove il mezzo. Sono **motorizzazioni e non carburanti**: l'ibrido non si compra alla
+ * pompa, e per questo non sta in `FUEL_LABELS` — vedi `Powertrain` in `types.ts`.
+ */
+export const POWERTRAIN_LABELS: Record<Powertrain, string> = {
+  combustion: 'Termica',
+  hybrid: 'Ibrida',
+  plugin_hybrid: 'Ibrida plug-in',
+  electric: 'Elettrica',
 }
 
 export const FUEL_LABELS: Record<FuelType, string> = {

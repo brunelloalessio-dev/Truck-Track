@@ -10,6 +10,7 @@ import {
   vehicleRouteSchema,
   vehicleSchema,
 } from '@/entities/schemas'
+import { companySettingsSchema, fuelPriceSchema } from '@/entities/pricingSchemas'
 import {
   driverSchema,
   maintenanceRecordSchema,
@@ -43,6 +44,8 @@ export const BACKUP_TABLES = [
   'stops',
   'routes',
   'settings',
+  'fuelPrices',
+  'companySettings',
   'drivers',
   'maintenanceRecords',
   'maintenanceSchedules',
@@ -63,6 +66,14 @@ export const backupDataSchema = z.object({
   stops: z.array(stopSchema),
   routes: z.array(vehicleRouteSchema),
   settings: z.array(settingsSchema),
+  /*
+   * **I prezzi e le tariffe restano nel file, e per azienda.** Sono la parte che rende leggibile un
+   * consuntivo: senza lo storico dei prezzi, un archivio ripristinato rivaluterebbe otto mesi di
+   * viaggi al prezzo più vecchio che si ritrova, che è il difetto che il blocco 5 esiste per
+   * togliere — [D33](../../docs/work-plan/00-decisioni-tecniche.md).
+   */
+  fuelPrices: z.array(fuelPriceSchema),
+  companySettings: z.array(companySettingsSchema),
   /*
    * **La rubrica e le sue scadenze contengono dati personali, e restano nel file** — deciso dal
    * committente il 19 agosto 2026, [D25](../../docs/work-plan/00-decisioni-tecniche.md).

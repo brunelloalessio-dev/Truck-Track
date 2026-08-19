@@ -50,6 +50,11 @@ export function liters(value: number): string {
   return `${num(value, 1)} L`
 }
 
+/** Kilowattora presi dalla rete: la gemella di `liters` per ciò che si ricarica invece di bruciare. */
+export function kwh(value: number): string {
+  return `${num(value, 1)} kWh`
+}
+
 export function weight(kg: number): string {
   return kg >= 1000 ? `${num(kg / 1000, 1)} t` : `${num(kg)} kg`
 }

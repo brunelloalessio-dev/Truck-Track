@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useCompanyRoutes, useCompanyStops, useSettings, useVehicles } from '@/app/data'
+import { useCompanyRoutes, useCompanyStops, useVehicles } from '@/app/data'
 import { useTripSummaries } from '@/features/trips/useTripSummaries'
 import {
   monthlySeries,
@@ -25,7 +25,7 @@ export interface ReportData {
 
 /** Tutti gli aggregati della sezione report, calcolati una volta sola. */
 export function useReportData(months = 8): ReportData {
-  const { summaries, companyId } = useTripSummaries()
+  const { summaries, companyId, pricing } = useTripSummaries()
   const routes = useCompanyRoutes(companyId)
   const stops = useCompanyStops(companyId)
   /*
@@ -35,7 +35,6 @@ export function useReportData(months = 8): ReportData {
    * Si filtra dove un mezzo si sceglie, non dove si conta — [D26].
    */
   const vehicles = useVehicles(companyId, { includeArchived: true })
-  const settings = useSettings()
 
   return useMemo(() => {
     const monthly = monthlySeries(summaries, months)
@@ -58,11 +57,11 @@ export function useReportData(months = 8): ReportData {
     return {
       summaries,
       monthly,
-      usage: vehicleUsage(summaries, routes, vehicles, stops, settings),
+      usage: vehicleUsage(summaries, routes, vehicles, stops, pricing),
       stops: topStops(summaries, stops),
       weekdays: weekdayDistribution(summaries),
       totals,
       deltaCost,
     }
-  }, [summaries, routes, stops, vehicles, settings, months])
+  }, [summaries, routes, stops, vehicles, pricing, months])
 }

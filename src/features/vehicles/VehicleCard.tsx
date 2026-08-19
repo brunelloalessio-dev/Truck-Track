@@ -62,8 +62,12 @@ export function VehicleCard({ vehicle, driverName, expiry }: VehicleCardProps) {
             <span className="flex items-center gap-1 text-subtle">
               <Fuel size={11} /> Consumo
             </span>
+            {/* Su un elettrico i km/l non esistono: si mostra il consumo che quel mezzo ha
+                davvero, o la tessera direbbe un numero vero nell'unità sbagliata. */}
             <span className="block mt-0.5 text-fg font-medium tnum">
-              {num(vehicle.consumptionKmPerL, 1)} km/l
+              {vehicle.powertrain === 'electric'
+                ? `${num(vehicle.consumptionKwhPer100Km ?? 0, 1)} kWh/100 km`
+                : `${num(vehicle.consumptionKmPerL, 1)} km/l`}
             </span>
           </div>
           <div className="min-w-0">

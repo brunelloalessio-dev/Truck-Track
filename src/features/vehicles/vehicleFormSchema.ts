@@ -61,6 +61,22 @@ export const vehicleDraftSchema = vehicleSchema
     consumptionKmPerL: requiredNumber('Indica il consumo').positive(
       'Il consumo deve essere maggiore di zero',
     ),
+
+    /*
+     * I due campi elettrici seguono la forma dei bancali: `null` è «non dichiarato» e resta
+     * distinto da zero. Sono **obbligatori nel form** su un elettrico e su un plug-in — lo impone
+     * il `superRefine` più sotto — e **facoltativi nello schema di dominio**, che valida anche ciò
+     * che arriva da un file di backup: là respingerli farebbe rifiutare l'archivio intero di chi
+     * ha una riga incompleta, qui l'errore ha davanti la persona che può correggerlo.
+     */
+    consumptionKwhPer100Km: z
+      .number()
+      .positive('Il consumo elettrico deve essere maggiore di zero')
+      .nullable(),
+    electricRangeKm: z
+      .number()
+      .positive("L'autonomia elettrica deve essere maggiore di zero")
+      .nullable(),
     tankLiters: requiredNumber('Indica la capacità del serbatoio').positive(
       'Il serbatoio deve essere maggiore di zero',
     ),
@@ -93,6 +109,32 @@ export const vehicleDraftSchema = vehicleSchema
      * il form perderebbe ogni controllo sui propri campi.
      */
     driverId: z.string().optional(),
+  })
+  /*
+   * **Quello che una motorizzazione pretende, lo pretende qui.**
+   *
+   * `computeCost` sa già che cosa fare con un dato che manca — un elettrico senza consumo consuma
+   * zero, un plug-in senza autonomia si comporta da termico — ma quei ripieghi esistono per il
+   * file di backup di qualcun altro, non per un mezzo che qualcuno sta scrivendo adesso. Un
+   * elettrico salvato senza consumo produrrebbe **costo carburante zero su ogni suo viaggio**, e
+   * un costo che manca non si nota come si nota un errore in un form.
+   */
+  .superRefine((draft, ctx) => {
+    const needsElectric = draft.powertrain === 'electric' || draft.powertrain === 'plugin_hybrid'
+    if (needsElectric && draft.consumptionKwhPer100Km === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['consumptionKwhPer100Km'],
+        message: 'Indica il consumo elettrico',
+      })
+    }
+    if (draft.powertrain === 'plugin_hybrid' && draft.electricRangeKm === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['electricRangeKm'],
+        message: "Indica l'autonomia elettrica: è il punto in cui si accende il termico",
+      })
+    }
   })
 
 export type VehicleDraft = z.infer<typeof vehicleDraftSchema>

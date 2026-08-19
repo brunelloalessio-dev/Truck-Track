@@ -7,7 +7,9 @@
  */
 import { newId, nowIso } from '@/lib/id'
 import { vehicleType } from '@/entities/vehicleTypes'
+import { DEFAULT_FUEL_PRICES, FUEL_TYPES } from './pricingMigration'
 import type { Driver } from '@/entities/maintenance'
+import type { FuelPrice } from '@/entities/pricing'
 import type { ID, Vehicle, VehicleTypeId } from '@/entities/types'
 
 /** Generatore pseudocasuale con seme: i dati dimostrativi sono sempre gli stessi. */
@@ -248,6 +250,10 @@ export function buildVehicle(
     capacityKg: d.capacityKg,
     capacityM3: d.capacityM3,
     capacityPallets: spec.pallets,
+    // Tutta la flotta dimostrativa è a gasolio: l'ibrido e il plug-in esistono nel modello dal
+    // blocco 5, ma inventarne uno qui vorrebbe dire mostrare come dato di prova un mezzo che
+    // nessuna azienda di questo esempio possiede.
+    powertrain: 'combustion',
     fuelType: d.fuelType,
     consumptionKmPerL: spec.consumption,
     tankLiters: d.tankLiters,
@@ -275,3 +281,50 @@ export const TRIP_NAMES = [
   'Riassortimento punti vendita',
   'Consegna cantiere',
 ]
+
+/**
+ * Lo storico dei prezzi dei carburanti dei dati dimostrativi.
+ *
+ * **Un listino piatto renderebbe invisibile la cosa che il blocco 5 ha costruito.** I dati
+ * dimostrativi servono a giudicare l'applicazione, e con un prezzo solo da sempre il grafico dei
+ * costi mensili mostrerebbe soltanto quanti chilometri si sono fatti: la storicizzazione si vede
+ * unicamente quando due mesi con lo stesso chilometraggio costano cifre diverse. È lo stesso
+ * criterio con cui `seedMaintenance.ts` semina scadenze già scadute — uno stato va visto pieno per
+ * essere giudicato.
+ *
+ * I fattori sono gli stessi per tutti i carburanti, e non è una semplificazione pigra: alla pompa
+ * si muovono insieme, perché a muoverli è il costo della materia prima. L'ultimo è **1**, così il
+ * prezzo in vigore oggi resta quello predefinito e chi apre le impostazioni ritrova i numeri che
+ * il resto della documentazione cita.
+ */
+const DEMO_PRICE_CURVE: { monthsAgo: number; factor: number }[] = [
+  { monthsAgo: 9, factor: 0.92 },
+  { monthsAgo: 6, factor: 0.97 },
+  { monthsAgo: 4, factor: 1.06 },
+  { monthsAgo: 2, factor: 1.02 },
+  { monthsAgo: 0, factor: 1 },
+]
+
+/** Il giorno di `monthsAgo` mesi fa, primo del mese: un prezzo entra in vigore a inizio mese. */
+function monthStart(now: Date, monthsAgo: number): string {
+  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1))
+  return date.toISOString().slice(0, 10)
+}
+
+export function demoFuelPrices(companyId: ID, now: string): FuelPrice[] {
+  const today = new Date(now)
+  return DEMO_PRICE_CURVE.flatMap(({ monthsAgo, factor }) =>
+    FUEL_TYPES.map((fuelType) => ({
+      id: newId('fp'),
+      companyId,
+      fuelType,
+      // Tre decimali: alla pompa il gasolio si legge a millesimi, e arrotondare a due
+      // trasformerebbe i fattori in variazioni che su GPL ed elettrico sparirebbero.
+      price: Math.round(DEFAULT_FUEL_PRICES[fuelType] * factor * 1000) / 1000,
+      // L'ultimo scaglione vale da oggi, non dal primo del mese: è il prezzo che le impostazioni
+      // mostrano come «in vigore», e datarlo indietro lo farebbe sembrare vecchio di settimane.
+      validFrom: monthsAgo === 0 ? now.slice(0, 10) : monthStart(today, monthsAgo),
+      createdAt: now,
+    })),
+  )
+}

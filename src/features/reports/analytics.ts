@@ -1,5 +1,16 @@
 import { computeCost, emptyCost, sumCosts } from '@/services/costs'
-import type { CostBreakdown, Settings, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+import type { CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
+import type { Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+
+/**
+ * Le tariffe e i prezzi con cui si valorizza: viaggiano insieme perché insieme descrivono **che
+ * cosa paga questa azienda**, e perché passarli come due argomenti in fila lungo quattro funzioni
+ * li avrebbe fatti scambiare di posto prima o poi.
+ */
+export interface PricingContext {
+  rates: CompanySettings
+  fuelPrices: readonly FuelPrice[]
+}
 
 export interface TripSummary {
   trip: Trip
@@ -10,12 +21,19 @@ export interface TripSummary {
   cost: CostBreakdown
 }
 
+/**
+ * Il riepilogo di un viaggio, **valorizzato alla propria data**.
+ *
+ * `trip.date` è ciò che il blocco 5 aggiunge, ed è tutta la differenza: fino a ieri il carburante
+ * di un viaggio di marzo si pagava al prezzo di oggi, quindi le serie mensili qui sotto
+ * rivalutavano all'indietro mesi di consuntivo a ogni rincaro alla pompa.
+ */
 export function summarizeTrip(
   trip: Trip,
   routes: VehicleRoute[],
   vehicles: Vehicle[],
   stops: Stop[],
-  settings: Settings,
+  pricing: PricingContext,
 ): TripSummary {
   const tripRoutes = routes.filter((r) => r.tripId === trip.id)
   const byId = new Map(vehicles.map((v) => [v.id, v]))
@@ -30,7 +48,9 @@ export function summarizeTrip(
       .reduce((sum, s) => sum + s.serviceMinutes, 0)
     return computeCost({
       vehicle,
-      settings,
+      rates: pricing.rates,
+      fuelPrices: pricing.fuelPrices,
+      date: trip.date,
       distanceM: route.distanceM,
       durationS: route.durationS,
       serviceMinutes,
@@ -117,9 +137,11 @@ export function vehicleUsage(
   routes: VehicleRoute[],
   vehicles: Vehicle[],
   stops: Stop[],
-  settings: Settings,
+  pricing: PricingContext,
 ): VehicleUsage[] {
-  const tripIds = new Set(summaries.map((s) => s.trip.id))
+  // La data serve a valorizzare, e la porta il viaggio: un percorso non ne ha una propria, e
+  // `computedAt` direbbe quando è stato calcolato l'itinerario, non quando si è viaggiato.
+  const dateByTripId = new Map(summaries.map((s) => [s.trip.id, s.trip.date]))
   const rows = new Map<string, VehicleUsage>()
 
   for (const vehicle of vehicles) {
@@ -127,7 +149,8 @@ export function vehicleUsage(
   }
 
   for (const route of routes) {
-    if (!tripIds.has(route.tripId)) continue
+    const date = dateByTripId.get(route.tripId)
+    if (date === undefined) continue
     const row = rows.get(route.vehicleId)
     if (!row) continue
     const serviceMinutes = stops
@@ -135,7 +158,9 @@ export function vehicleUsage(
       .reduce((sum, s) => sum + s.serviceMinutes, 0)
     const cost = computeCost({
       vehicle: row.vehicle,
-      settings,
+      rates: pricing.rates,
+      fuelPrices: pricing.fuelPrices,
+      date,
       distanceM: route.distanceM,
       durationS: route.durationS,
       serviceMinutes,

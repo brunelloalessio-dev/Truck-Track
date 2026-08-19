@@ -12,8 +12,11 @@ const TECHNICAL_FIELDS = new Set<keyof VehicleDraft>([
   'capacityKg',
   'capacityM3',
   'capacityPallets',
+  'powertrain',
   'fuelType',
   'consumptionKmPerL',
+  'consumptionKwhPer100Km',
+  'electricRangeKm',
   'tankLiters',
 ])
 
