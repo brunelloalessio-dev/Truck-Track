@@ -38,7 +38,13 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
   const trip = useTrip(tripId)
   const stops = useStops(tripId)
   const depots = useDepots(trip?.companyId)
-  const vehicles = useVehicles(trip?.companyId)
+  /*
+   * **Archiviati compresi**, e per la stessa regola dei report: qui il mezzo non si sceglie — lo
+   * sceglie `TripFormDialog`, che infatti filtra — qui si legge quello che il viaggio ha già.
+   * Senza, aprendo un viaggio dell'anno scorso il cui mezzo è stato venduto, `vehicle` sarebbe
+   * `undefined` e con lui sparirebbero percorso, distanza, durata e costo. [D26]
+   */
+  const vehicles = useVehicles(trip?.companyId, { includeArchived: true })
   const routes = useRoutes(tripId)
   const settings = useSettings()
   const orsApiKey = apiKeyForRequests(useOrsApiKey())
@@ -86,6 +92,11 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
         geometry: result.geometry,
         distanceM: result.distanceM,
         durationS: result.durationS,
+        // Le tratte le calcola già `calculateRoute`, in **entrambi** i rami — reale e di ripiego —
+        // e fino a oggi `routeRepo.save` non aveva dove metterle: ogni percorso le perdeva, e
+        // riottenerle costa una chiamata di rete a quota limitata. Il consumatore arriva con il
+        // riepilogo per tratta dello Step 06; il produttore c'era già.
+        legs: result.legs,
         provider: result.provider,
       })
     } catch (caught) {

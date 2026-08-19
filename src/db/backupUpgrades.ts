@@ -24,6 +24,15 @@
  * difetto.
  */
 
+import { newId, nowIso } from '@/lib/id'
+import {
+  companyIdByTripId,
+  migratedVehicleRow,
+  planFromVehicleRows,
+  withArchivedAt,
+  withCompanyIdFromTrip,
+} from './maintenanceMigration'
+
 /**
  * La forma del file che l'esportazione produce **oggi**.
  *
@@ -32,7 +41,7 @@
  * mentre tutto il percorso di validazione di un backup deve poter girare senza database, che è la
  * ragione dichiarata per cui `backupSchema.ts` non lo conosce.
  */
-export const BACKUP_SCHEMA_VERSION = 2
+export const BACKUP_SCHEMA_VERSION = 3
 
 /** Un passo della catena: riceve il file nella versione di partenza, lo restituisce in quella dopo. */
 type BackupUpgrade = (file: Record<string, unknown>) => Record<string, unknown>
@@ -47,6 +56,7 @@ type BackupUpgrade = (file: Record<string, unknown>) => Record<string, unknown>
  */
 const UPGRADES: Readonly<Record<number, BackupUpgrade>> = {
   1: fromV1,
+  2: fromV2,
 }
 
 /**
@@ -65,6 +75,89 @@ const UPGRADES: Readonly<Record<number, BackupUpgrade>> = {
  */
 function fromV1(file: Record<string, unknown>): Record<string, unknown> {
   return file
+}
+
+/**
+ * v2 → v3: **il primo passo che fa qualcosa**, ed è quello per cui la catena era stata costruita.
+ *
+ * Il blocco 4 mette tre tabelle nuove fra le chiavi **obbligatorie** di `backupDataSchema` e
+ * riscrive righe che esistono. Senza questo passo, ogni file esportato prima di oggi fallisce
+ * `safeParse` e l'applicazione risponde «il file non è un backup valido» a chi ha in mano l'unica
+ * copia dei propri dati — non è una previsione, è la conseguenza meccanica dello schema.
+ *
+ * Fa **la stessa conversione** dell'`upgrade()` di Dexie, e non una copia che le somiglia: le
+ * decisioni stanno tutte in `maintenanceMigration.ts`, che i due percorsi condividono. Se fossero
+ * due, la riga che esce dall'archivio e quella che esce dal file divergerebbero al primo campo, e
+ * il primo a saperlo sarebbe chi reimporta un backup e trova dati diversi da quelli che aveva.
+ *
+ * **Gli identificativi generati qui non coincidono con quelli generati dalla migrazione di Dexie**,
+ * e non devono: sono due archivi distinti, e l'importazione sostituisce le tabelle per intero
+ * invece di fonderle. A dover coincidere è la **forma** delle righe, non i loro identificativi.
+ *
+ * Ciò che non riconosce lo lascia stare — una tabella che non è un elenco, una riga che non è un
+ * oggetto — perché a dire perché un file non va bene è la validazione, che sa indicare il campo.
+ */
+function fromV2(file: Record<string, unknown>): Record<string, unknown> {
+  const data = file.data
+  if (!isPlainObject(data)) return file
+
+  const rows = (key: string): unknown[] => (Array.isArray(data[key]) ? data[key] : [])
+  const now = nowIso()
+  const { drivers, schedules, driverIdByVehicleId } = planFromVehicleRows(
+    rows('vehicles'),
+    newId,
+    now,
+  )
+  const byTripId = companyIdByTripId(rows('trips'))
+
+  const mapTable = (key: string, transform: (row: unknown) => unknown): unknown[] | undefined =>
+    Array.isArray(data[key]) ? data[key].map(transform) : undefined
+
+  return {
+    ...file,
+    data: {
+      ...data,
+      // Ogni tabella si riscrive solo se il file ce l'ha in forma di elenco: `maybe` non emette
+      // la chiave altrimenti, così ciò che non si riconosce resta **com'era** e a respingerlo è la
+      // validazione, che sa dire dove.
+      ...maybe(
+        'vehicles',
+        mapTable('vehicles', (row) => migratedVehicleRow(row, idOf(row, driverIdByVehicleId))),
+      ),
+      ...maybe('depots', mapTable('depots', withArchivedAt)),
+      ...maybe('places', mapTable('places', withArchivedAt)),
+      ...maybe(
+        'stops',
+        mapTable('stops', (row) => withCompanyIdFromTrip(row, byTripId)),
+      ),
+      ...maybe(
+        'routes',
+        mapTable('routes', (row) => withCompanyIdFromTrip(row, byTripId)),
+      ),
+      /*
+       * **Le tre tabelle nuove nascono con quello che la migrazione ha prodotto, non vuote.**
+       *
+       * È la differenza fra un ripristino fedele e uno che perde dati in silenzio: le due date di
+       * scadenza che stavano sul mezzo sono **dentro il file v2**, e se `maintenanceSchedules`
+       * partisse a elenco vuoto sparirebbero — il file conterrebbe ancora `revisionDue`, ma
+       * nessuno lo leggerebbe più. I movimenti invece sono davvero vuoti: nella v2 non esisteva
+       * niente da cui ricavarli.
+       */
+      drivers: [...rows('drivers'), ...drivers],
+      maintenanceRecords: rows('maintenanceRecords'),
+      maintenanceSchedules: [...rows('maintenanceSchedules'), ...schedules],
+    },
+  }
+}
+
+/** Una chiave che compare solo se c'è qualcosa da scriverci: vedi il commento in `fromV2`. */
+function maybe(key: string, value: unknown[] | undefined): Record<string, unknown[]> {
+  return value === undefined ? {} : { [key]: value }
+}
+
+function idOf(row: unknown, byVehicleId: ReadonlyMap<string, string>): string | undefined {
+  if (!isPlainObject(row)) return undefined
+  return typeof row.id === 'string' ? byVehicleId.get(row.id) : undefined
 }
 
 /**

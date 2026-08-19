@@ -1,16 +1,51 @@
-import { db, type ApiCacheEntry, type ApiUsageEntry } from './db'
+import { db } from './db'
 import { newId, nowIso } from '@/lib/id'
-import type {
-  Company,
-  Depot,
-  ID,
-  Place,
-  Settings,
-  Stop,
-  Trip,
-  Vehicle,
-  VehicleRoute,
-} from '@/entities/types'
+import type { Company, Depot, ID, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+
+/*
+ * I repository della manutenzione e della rubrica vivono in `maintenanceRepositories.ts`, e da qui
+ * si riesportano: questo file era già a 290 righe e aggiungerne tre lo avrebbe portato oltre le 350
+ * di H3. **Il percorso di import resta uno solo** — `@/db/repositories` — perché è quello che le
+ * convenzioni dichiarano e perché due strade per la stessa cosa diventano due stili nel giro di un
+ * blocco.
+ */
+export {
+  driverRepo,
+  maintenanceRecordRepo,
+  maintenanceScheduleRepo,
+} from './maintenanceRepositories'
+
+/*
+ * Cache e conteggio delle chiamate a quota limitata sono usciti in `apiRepositories.ts`, e la
+ * divisione è caduta dove il commento la dichiarava già: non sono dati di dominio, sono
+ * l'infrastruttura che fa rispettare H5. Anche qui il percorso di import resta questo.
+ */
+export { apiCacheRepo, apiUsageRepo } from './apiRepositories'
+
+/*
+ * Le impostazioni sono uscite in `settingsRepository.ts`: sono una riga sola con una manutenzione
+ * propria — la vecchia chiave di OpenRouteService da togliere di mezzo — e non condividono niente
+ * con le entità che stanno qui. Terza e ultima uscita, e sempre per H3.
+ */
+export { DEFAULT_SETTINGS, settingsRepo } from './settingsRepository'
+
+/**
+ * Quante righe citano ciò che si vorrebbe cancellare.
+ *
+ * **La cancellazione fisica resta, ma solo dove non rompe niente** —
+ * [D26](../../docs/work-plan/00-decisioni-tecniche.md). Il conteggio costa poco perché gli indici
+ * per farlo esistono già, ed è ciò che permette all'interfaccia di offrire il gesto giusto invece
+ * di offrirne uno solo: si cancella un mezzo appena creato per sbaglio, si archivia quello venduto
+ * il cui costo sta dentro mesi di consuntivo.
+ */
+export interface DependentCount {
+  total: number
+  byTable: Record<string, number>
+}
+
+function summarize(byTable: Record<string, number>): DependentCount {
+  return { total: Object.values(byTable).reduce((sum, n) => sum + n, 0), byTable }
+}
 
 /**
  * Livello di accesso ai dati. La UI parla solo con questi oggetti, mai con Dexie.
@@ -33,11 +68,28 @@ export const companyRepo = {
     const tripIds = trips.map((t) => t.id)
     await db.transaction(
       'rw',
-      [db.companies, db.depots, db.vehicles, db.places, db.trips, db.stops, db.routes],
+      [
+        db.companies,
+        db.depots,
+        db.vehicles,
+        db.places,
+        db.trips,
+        db.stops,
+        db.routes,
+        db.drivers,
+        db.maintenanceRecords,
+        db.maintenanceSchedules,
+      ],
       async () => {
         await db.stops.where('tripId').anyOf(tripIds).delete()
         await db.routes.where('tripId').anyOf(tripIds).delete()
         await db.trips.where('companyId').equals(id).delete()
+        // Le tre tabelle nuove portano `companyId` proprio per poter essere raggiunte qui senza
+        // risalire all'intestatario: una scadenza di un mezzo cancellato con la sua azienda non
+        // ha nessuno che la citi, e resterebbe a comparire fra le incombenze di tutte le aziende.
+        await db.maintenanceRecords.where('companyId').equals(id).delete()
+        await db.maintenanceSchedules.where('companyId').equals(id).delete()
+        await db.drivers.where('companyId').equals(id).delete()
         await db.vehicles.where('companyId').equals(id).delete()
         await db.places.where('companyId').equals(id).delete()
         await db.depots.where('companyId').equals(id).delete()
@@ -50,30 +102,72 @@ export const companyRepo = {
 export const depotRepo = {
   listByCompany: (companyId: ID) => db.depots.where('companyId').equals(companyId).toArray(),
   get: (id: ID) => db.depots.get(id),
-  async create(data: Omit<Depot, 'id'>): Promise<Depot> {
-    const depot: Depot = { ...data, id: newId('dep') }
+  /**
+   * `archivedAt` non è nella firma, e nessun chiamante lo passa: una sede **nasce attiva**, e
+   * lasciarlo decidere a chi crea vorrebbe dire ammettere che una nasca già archiviata.
+   */
+  async create(data: Omit<Depot, 'id' | 'archivedAt'>): Promise<Depot> {
+    const depot: Depot = { ...data, id: newId('dep'), archivedAt: null }
     await db.depots.add(depot)
     return depot
   },
   update: (id: ID, patch: Partial<Depot>) => db.depots.update(id, patch),
+  archive: (id: ID) => db.depots.update(id, { archivedAt: nowIso() }),
+  unarchive: (id: ID) => db.depots.update(id, { archivedAt: null }),
+  /**
+   * Chi cita questa sede. Un viaggio ne porta il `depotId`, e cancellarla lo lascerebbe **senza
+   * punto di partenza e non più pianificabile** — il caso peggiore dei tre di
+   * [D26](../../docs/work-plan/00-decisioni-tecniche.md), perché il mezzo almeno si riassegna.
+   */
+  async dependents(id: ID): Promise<DependentCount> {
+    return summarize({ trips: await db.trips.filter((trip) => trip.depotId === id).count() })
+  },
   remove: (id: ID) => db.depots.delete(id),
 }
 
 export const vehicleRepo = {
   listByCompany: (companyId: ID) => db.vehicles.where('companyId').equals(companyId).toArray(),
   get: (id: ID) => db.vehicles.get(id),
-  async create(data: Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt'>): Promise<Vehicle> {
-    const vehicle: Vehicle = { ...data, id: newId('veh'), createdAt: nowIso(), updatedAt: nowIso() }
+  async create(data: Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt' | 'archivedAt'>) {
+    const vehicle: Vehicle = {
+      ...data,
+      id: newId('veh'),
+      archivedAt: null,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    }
     await db.vehicles.add(vehicle)
     return vehicle
   },
   update: (id: ID, patch: Partial<Vehicle>) =>
     db.vehicles.update(id, { ...patch, updatedAt: nowIso() }),
+  archive: (id: ID) => db.vehicles.update(id, { archivedAt: nowIso(), updatedAt: nowIso() }),
+  unarchive: (id: ID) => db.vehicles.update(id, { archivedAt: null, updatedAt: nowIso() }),
+  /**
+   * Chi cita questo mezzo.
+   *
+   * È il conteggio che decide fra archiviare e cancellare, e il difetto che chiude era peggio di
+   * come sembrava: `summarizeTrip`, senza il mezzo, prende il ramo `emptyCost()` — che è zero su
+   * **ogni** campo, distanza e durata comprese, non solo sugli euro. Vendere un camion riscriveva
+   * mesi di consuntivo all'indietro mentre la conferma diceva il contrario.
+   */
+  async dependents(id: ID): Promise<DependentCount> {
+    const [trips, stops, routes, records, schedules] = await Promise.all([
+      db.trips.filter((trip) => trip.vehicleIds.includes(id)).count(),
+      db.stops.where('assignedVehicleId').equals(id).count(),
+      db.routes.where('vehicleId').equals(id).count(),
+      db.maintenanceRecords.where('[subjectKind+subjectId]').equals(['vehicle', id]).count(),
+      db.maintenanceSchedules.where('[subjectKind+subjectId]').equals(['vehicle', id]).count(),
+    ])
+    return summarize({ trips, stops, routes, records, schedules })
+  },
   remove: (id: ID) => db.vehicles.delete(id),
   async duplicate(id: ID): Promise<Vehicle | undefined> {
     const source = await db.vehicles.get(id)
     if (!source) return undefined
-    const { id: _drop, createdAt: _c, updatedAt: _u, ...rest } = source
+    const { id: _drop, createdAt: _c, updatedAt: _u, archivedAt: _a, ...rest } = source
+    // La copia nasce attiva anche quando l'originale è archiviato: si duplica un mezzo per
+    // sostituirne uno che è uscito di flotta, ed è il caso più comune dei due.
     return vehicleRepo.create({ ...rest, name: `${source.name} (copia)`, plate: '' })
   },
 }
@@ -81,12 +175,18 @@ export const vehicleRepo = {
 export const placeRepo = {
   listByCompany: (companyId: ID) => db.places.where('companyId').equals(companyId).toArray(),
   get: (id: ID) => db.places.get(id),
-  async create(data: Omit<Place, 'id' | 'createdAt'>): Promise<Place> {
-    const place: Place = { ...data, id: newId('pl'), createdAt: nowIso() }
+  async create(data: Omit<Place, 'id' | 'createdAt' | 'archivedAt'>): Promise<Place> {
+    const place: Place = { ...data, id: newId('pl'), archivedAt: null, createdAt: nowIso() }
     await db.places.add(place)
     return place
   },
   update: (id: ID, patch: Partial<Place>) => db.places.update(id, patch),
+  archive: (id: ID) => db.places.update(id, { archivedAt: nowIso() }),
+  unarchive: (id: ID) => db.places.update(id, { archivedAt: null }),
+  /** Quante tappe già registrate lo citano: cancellarlo le lascerebbe con un `placeId` inesistente. */
+  async dependents(id: ID): Promise<DependentCount> {
+    return summarize({ stops: await db.stops.filter((stop) => stop.placeId === id).count() })
+  },
   remove: (id: ID) => db.places.delete(id),
 }
 
@@ -150,8 +250,19 @@ export const stopRepo = {
     const stops = await db.stops.where('tripId').equals(tripId).toArray()
     return stops.sort((a, b) => a.seq - b.seq)
   },
-  async create(data: Omit<Stop, 'id'>): Promise<Stop> {
-    const stop: Stop = { ...data, id: newId('stop') }
+  /**
+   * `companyId` **non è nella firma**, e non è una svista: lo scrive il repository risalendo al
+   * viaggio, mai il chiamante. È una denormalizzazione, e una denormalizzazione che ogni chiamante
+   * può scrivere per conto proprio è una denormalizzazione che prima o poi qualcuno sbaglia — e
+   * sbagliarla qui vuol dire mettere la tappa di un'azienda dentro i conti di un'altra.
+   *
+   * Un viaggio che non esiste fa fallire la creazione invece di scrivere una tappa orfana: senza
+   * viaggio quella tappa non comparirebbe da nessuna parte, e nessuno saprebbe di averla creata.
+   */
+  async create(data: Omit<Stop, 'id' | 'companyId'>): Promise<Stop> {
+    const trip = await db.trips.get(data.tripId)
+    if (!trip) throw new Error('Il viaggio a cui aggiungere la tappa non esiste più.')
+    const stop: Stop = { ...data, companyId: trip.companyId, id: newId('stop') }
     await db.stops.add(stop)
     return stop
   },
@@ -167,13 +278,17 @@ export const stopRepo = {
 
 export const routeRepo = {
   listByTrip: (tripId: ID) => db.routes.where('tripId').equals(tripId).toArray(),
-  async save(route: Omit<VehicleRoute, 'id' | 'computedAt'>): Promise<VehicleRoute> {
+  /** Vedi `stopRepo.create`: `companyId` lo scrive il repository, risalendo al viaggio. */
+  async save(route: Omit<VehicleRoute, 'id' | 'computedAt' | 'companyId'>): Promise<VehicleRoute> {
+    const trip = await db.trips.get(route.tripId)
+    if (!trip) throw new Error('Il viaggio di cui salvare il percorso non esiste più.')
     const existing = await db.routes
       .where('[tripId+vehicleId]')
       .equals([route.tripId, route.vehicleId])
       .first()
     const saved: VehicleRoute = {
       ...route,
+      companyId: trip.companyId,
       id: existing?.id ?? newId('rt'),
       computedAt: nowIso(),
     }
@@ -181,98 +296,4 @@ export const routeRepo = {
     return saved
   },
   removeByTrip: (tripId: ID) => db.routes.where('tripId').equals(tripId).delete(),
-}
-
-export const DEFAULT_SETTINGS: Settings = {
-  id: 'global',
-  fuelPrices: { diesel: 1.75, petrol: 1.82, lpg: 0.72, cng: 1.35, electric: 0.28 },
-  currency: 'EUR',
-  avoidTolls: false,
-  tollPerKm: 0.08,
-  defaultDriverCostPerHour: 22,
-  theme: 'dark',
-}
-
-/**
- * La riga delle impostazioni com'era prima del blocco 2 bis, quando la chiave del servizio di
- * routing viveva ancora qui dentro — e quindi dentro il file di backup.
- *
- * Il tipo esiste solo per poter leggere quel campo senza fingere che sia ancora nel modello:
- * `Settings` non lo dichiara più, e va bene così.
- */
-interface LegacySettingsRow extends Settings {
-  orsApiKey?: string
-}
-
-export const settingsRepo = {
-  /**
-   * Prende la vecchia chiave e la toglie dalla riga, una volta sola.
-   *
-   * Senza questo passaggio la promessa «la chiave non è nel backup» sarebbe falsa proprio per chi
-   * la chiave ce l'ha già: `exportAll()` legge le righe così come sono scritte, e un campo
-   * dimenticato nell'archivio continuerebbe a viaggiare nel file. Chi non l'ha mai inserita non
-   * paga niente — la lettura costa una riga.
-   */
-  async takeLegacyOrsApiKey(): Promise<string | undefined> {
-    // La transazione non è cerimonia: questa manutenzione gira mentre l'interfaccia è già viva, e
-    // legge-poi-riscrive l'intera riga. Senza, un cambio di tema arrivato nel frattempo verrebbe
-    // sovrascritto da chi salva per ultimo, in silenzio. Dexie accoda le transazioni `rw` sulla
-    // stessa tabella, quindi una `update` concorrente aspetta invece di perdersi.
-    return db.transaction('rw', db.settings, async () => {
-      const stored = (await db.settings.get('global')) as LegacySettingsRow | undefined
-      if (!stored || typeof stored.orsApiKey !== 'string') return undefined
-      const { orsApiKey, ...rest } = stored
-      await db.settings.put(rest)
-      return orsApiKey
-    })
-  },
-  async get(): Promise<Settings> {
-    const stored = await db.settings.get('global')
-    return { ...DEFAULT_SETTINGS, ...stored, id: 'global' }
-  },
-  async update(patch: Partial<Settings>): Promise<Settings> {
-    // Anche qui si legge e si riscrive la riga intera: due modifiche partite insieme — il tema da
-    // un lato, un prezzo del carburante dall'altro — senza transazione ne perderebbero una.
-    return db.transaction('rw', db.settings, async () => {
-      const current = await settingsRepo.get()
-      const next = { ...current, ...patch, id: 'global' as const }
-      await db.settings.put(next)
-      return next
-    })
-  },
-}
-
-/**
- * Cache e conteggio delle chiamate ai servizi esterni a quota limitata.
- *
- * Non sono dati di dominio: sono l'infrastruttura che fa rispettare H5. Vivono qui perché è
- * qui che sta Dexie, ma il modulo che li usa resta `src/services/cache.ts` — spostare *quello*
- * dentro `src/db/` ne farebbe un modulo di database che sa di HTTP, e H5 ne fa invece il punto
- * obbligato di ogni chiamata verso l'esterno.
- */
-export const apiCacheRepo = {
-  get: (key: string) => db.apiCache.get(key),
-  put: (entry: ApiCacheEntry) => db.apiCache.put(entry),
-  /**
-   * Registra un accesso servito dalla cache: è il numero che dice quanta quota si è risparmiata.
-   *
-   * Il conteggio arriva già incrementato da chi chiama, quindi due richieste concorrenti sulla
-   * stessa chiave possono leggere lo stesso valore e perdere un hit. È accettato: `hits` è un
-   * indicatore di quota risparmiata mostrato nelle impostazioni, non un dato di dominio. Se un
-   * domani dovesse diventare esatto, la forma giusta è `modify` di Dexie, che incrementa dentro
-   * la transazione — e cambia questa firma.
-   */
-  countHit: (key: string, hits: number) => db.apiCache.update(key, { hits }),
-  list: () => db.apiCache.toArray(),
-  clear: () => db.apiCache.clear(),
-  clearKind: (kind: ApiCacheEntry['kind']) => db.apiCache.where('kind').equals(kind).delete(),
-  /** Rimuove le voci già scadute alla data indicata. */
-  removeExpired: (now: number) => db.apiCache.where('expiresAt').below(now).delete(),
-}
-
-export const apiUsageRepo = {
-  /** La chiave è composita — giorno e servizio insieme — non il solo giorno. */
-  get: (key: string) => db.apiUsage.get(key),
-  put: (entry: ApiUsageEntry) => db.apiUsage.put(entry),
-  list: () => db.apiUsage.toArray(),
 }

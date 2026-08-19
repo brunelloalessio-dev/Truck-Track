@@ -39,9 +39,15 @@ describe('upgradeBackupFile', () => {
     expect(result.success).toBe(true)
   })
 
-  it('non tocca i dati del campione: v1 → v2 non ha niente da fare, e lo dichiara', () => {
-    const upgraded = upgradeBackupFile(v1()) as { data: unknown }
-    expect(upgraded.data).toEqual(v1().data)
+  it('lascia intatte le tabelle su cui nessun passo ha qualcosa da dire', () => {
+    // Il passo v1 → v2 è dichiaratamente identità, e v2 → v3 tocca solo mezzi, sedi, luoghi,
+    // tappe e percorsi. Aziende, viaggi e impostazioni non le riguarda nessuno dei due, e la
+    // catena non deve toccarle per il fatto di essere passata di lì.
+    const upgraded = upgradeBackupFile(v1()) as { data: Record<string, unknown> }
+    const original = v1().data as Record<string, unknown>
+    for (const table of ['companies', 'trips', 'settings']) {
+      expect(upgraded.data[table]).toEqual(original[table])
+    }
   })
 
   it("non inventa una priorità dove l'utente non l'ha messa", () => {
@@ -89,6 +95,77 @@ describe('upgradeBackupFile', () => {
       const rotto = { ...v1(), schemaVersion }
       expect(upgradeBackupFile(rotto)).toEqual(rotto)
     }
+  })
+})
+
+/**
+ * Il passo `2 → 3` è il primo della storia del progetto che **fa** qualcosa, ed è quello per cui la
+ * catena era stata costruita nel blocco 3. Gira sul campione congelato, che è la forma davvero in
+ * circolazione: due mezzi, uno con autista e due date di scadenza, uno senza né l'uno né le altre.
+ */
+describe('v2 → v3: la manutenzione, la rubrica e le due date che lasciano il mezzo', () => {
+  function upgradedData(): Record<string, Record<string, unknown>[]> {
+    const upgraded = upgradeBackupFile(v1()) as {
+      data: Record<string, Record<string, unknown>[]>
+    }
+    return upgraded.data
+  }
+
+  it('porta il campione fino alla versione corrente e lo fa passare dalla validazione', () => {
+    // È l'unica riga che separa un recupero riuscito da «il file non è un backup valido», detto a
+    // chi ha in mano l'unica copia dei propri dati: le tre tabelle nuove sono chiavi obbligatorie.
+    const result = backupFileSchema.safeParse(upgradeBackupFile(v1()))
+    expect(result.success).toBe(true)
+  })
+
+  it('le tre tabelle nuove ci sono, e non sono tutte vuote', () => {
+    const data = upgradedData()
+    expect(data.drivers).toHaveLength(1)
+    expect(data.maintenanceRecords).toEqual([])
+    // Le due date del primo mezzo: nella v2 erano dentro il file, e un elenco vuoto le avrebbe
+    // perse **in silenzio** — il file conterrebbe ancora `revisionDue`, e nessuno lo leggerebbe.
+    expect(data.maintenanceSchedules).toHaveLength(2)
+    expect(data.maintenanceSchedules.map((s) => s.typeId).sort()).toEqual(['insurance', 'revision'])
+  })
+
+  it("l'autista diventa una persona della rubrica, e il mezzo la punta", () => {
+    const data = upgradedData()
+    const driver = data.drivers[0]
+    expect(driver).toMatchObject({ name: 'Marco Rossi', archivedAt: null })
+    const withDriver = data.vehicles.find((v) => v.driverId !== undefined)
+    expect(withDriver?.driverId).toBe(driver.id)
+  })
+
+  it('il mezzo senza autista non ne guadagna uno', () => {
+    const data = upgradedData()
+    expect(data.vehicles.filter((v) => 'driverId' in v)).toHaveLength(1)
+  })
+
+  it('le tre chiavi vecchie spariscono dai mezzi', () => {
+    for (const vehicle of upgradedData().vehicles) {
+      expect(vehicle).not.toHaveProperty('driverName')
+      expect(vehicle).not.toHaveProperty('revisionDue')
+      expect(vehicle).not.toHaveProperty('insuranceDue')
+    }
+  })
+
+  it('mezzi, sedi e luoghi nascono non archiviati', () => {
+    const data = upgradedData()
+    for (const table of ['vehicles', 'depots', 'places']) {
+      for (const row of data[table]) expect(row.archivedAt).toBeNull()
+    }
+  })
+
+  it("tappe e percorsi ereditano l'azienda dal proprio viaggio", () => {
+    const data = upgradedData()
+    for (const stop of data.stops) expect(stop.companyId).toBe('co_v1a')
+    for (const route of data.routes) expect(route.companyId).toBe('co_v1a')
+  })
+
+  it('non inventa le tratte di un percorso che non le aveva', () => {
+    // `legs` è opzionale: un percorso salvato prima che il campo esistesse non ne ha, e
+    // materializzarle a elenco vuoto direbbe «calcolato senza tratte» invece di «non si sa».
+    for (const route of upgradedData().routes) expect(route).not.toHaveProperty('legs')
   })
 })
 

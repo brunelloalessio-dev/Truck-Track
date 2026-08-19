@@ -3,8 +3,8 @@
 Punto di ripartenza per una nuova sessione. Va aggiornato alla fine di ogni sessione di
 lavoro, così la successiva non deve ricostruire il contesto.
 
-**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 3 chiuso** (dettaglio della tappa) · **un ADR
-nuovo, [D31](00-decisioni-tecniche.md)**
+**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 4 chiuso** (manutenzioni e scadenze) · **un ADR
+nuovo, [D32](00-decisioni-tecniche.md)**
 
 ---
 
@@ -16,33 +16,77 @@ indirizzi, ottimizzazione dell'ordine delle tappe, calcolo costi, report su otto
 dimostrativi, backup JSON. Si usa anche su telefono e su tablet, salvo il pianificatore, che è
 deliberatamente rimasto indietro e ha il suo motivo.
 
-**Da oggi una tappa si può descrivere.** Era il buco più grosso rimasto fra modello e interfaccia:
-`stopRepo.update` non aveva **un solo chiamante** in tutto il progetto, quindi ogni tappa nasceva con
-0 kg e restava così per sempre, e i carichi realistici si vedevano solo perché li inventava il seed.
-Adesso carico, bancali, sosta, finestra oraria, priorità, tipologia richiesta e note si compilano da
-un dialogo — e i vincoli del blocco 6 avranno dati su cui mordere.
+**Da oggi il mezzo costa anche quando è fermo, e qualcuno lo guida.** Il blocco 4 ha aperto la
+**prima `version(2)` di Dexie della storia del progetto**: le due date di scadenza hanno lasciato il
+mezzo per diventare righe di un registro con storia, importo e cadenza; `driverName` è diventato
+`driverId` ed è nata la rubrica; mezzi, sedi e luoghi si **archiviano** invece di sparire.
+
+Il perimetro è quello di [D25](00-decisioni-tecniche.md), non «la manutenzione del mezzo»: entra
+tutto ciò che condiziona la circolazione, **patente, CQC, carta tachigrafica e visita medica di chi
+guida comprese**. È il motivo per cui l'intestatario è di tre specie — mezzo, persona, azienda — e
+per cui il cruscotto mostra una patente scaduta accanto a una revisione scaduta.
 
 L'avanzamento puntuale è in [README.md](README.md), la sequenza di lavoro pure.
 
-| Comando                | Esito, il 19 agosto 2026                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run build`        | verde                                                                                    |
-| `npx vitest run`       | **120 test verdi su 7 file** — erano 74 su 4                                             |
-| `npm run lint`         | esce con 0 — 15 avvisi, tutti preesistenti, errori nessuno                               |
-| `npm run format:check` | verde                                                                                    |
-| Verifica nel browser   | importazione di un backup v1, dialogo, cancellazione dei campi, duplicazione, tre soglie |
+| Comando                | Esito, il 19 agosto 2026                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run build`        | verde                                                                                                                                                                                |
+| `npx vitest run`       | **154 test verdi su 9 file** — erano 120 su 7                                                                                                                                        |
+| `npm run lint`         | esce con 0 — 16 avvisi, errori nessuno                                                                                                                                               |
+| `npm run format:check` | verde                                                                                                                                                                                |
+| Verifica nel browser   | `upgrade()` su un archivio v1 costruito a mano, backup v1 importato dall'interfaccia, «segna come fatta» su un mezzo e su una persona, archiviazione misurata sui totali, tre soglie |
 
 ## La prossima cosa da fare
 
-**Blocco 4 — [Step 17](17-manutenzioni-scadenze.md), le manutenzioni e le scadenze.** Il prompt
-pronto da incollare è in fondo a questo documento.
+**Blocco 5 — [Step 08](08-costi-carburante.md), il modello dei costi.** Il prompt pronto da incollare
+è in fondo a questo documento.
 
-È il blocco che apre la **prima `version(2)` di Dexie** della storia del progetto. E il suo perimetro
-è **più largo di com'era il 18 agosto**: con [D25](00-decisioni-tecniche.md) entrano anche patente,
-CQC, carta tachigrafica e visita medica di chi guida, quindi il blocco 4 dipende da una **rubrica
-autisti** che prima non era prevista.
+È il blocco che smette di far mentire i report sul passato: oggi ogni viaggio di otto mesi fa viene
+rivalorizzato al prezzo del gasolio di **oggi**, quindi un rincaro alla pompa riscrive all'indietro
+il costo di viaggi già chiusi.
 
-## Che cosa ha chiuso il blocco 3
+**Arriva con una domanda aperta che il blocco 4 gli lascia**, e va posta al committente invece che
+decisa dall'implementazione: il registro ora contiene anche spese che al chilometro non stanno in
+nessun modo — una patente non si consuma guidando.
+
+## Che cosa ha chiuso il blocco 4
+
+Tutto 17A — **25 caselle su 25** — più due dello [Step 02](02-modello-dati.md), due dello
+[Step 03](03-company-flotta.md) e una mezza dello [Step 06](06-pianificazione-percorso.md). Le
+scelte stanno in [D32](00-decisioni-tecniche.md); qui il senso.
+
+- **La prima `version(2)` di Dexie**, con quattro riscritture in una perché toccano le stesse righe:
+  la rubrica, le due scadenze che lasciano il mezzo, `archivedAt` su mezzi sedi e luoghi, `companyId`
+  su tappe e percorsi. Le decisioni vivono in `src/db/maintenanceMigration.ts` — puro, senza Dexie e
+  senza `Date.now()` — che l'`upgrade()` e il passo `2→3` del backup **condividono**: era la ragione
+  per cui quel modulo era stato previsto, e questo è il blocco in cui è servito.
+- **L'intestatario di tre specie**, con il criterio di [D25](00-decisioni-tecniche.md) scritto nel
+  catalogo dei tipi invece che ricordato: un tipo dichiara a quali specie si può attribuire, e il
+  form, i filtri e la validazione leggono tutti di lì. Cambiando specie da «Mezzo» a «Persona» il
+  campo dei chilometri **sparisce** e i tipi passano da revisione e bollo a patente e CQC.
+- **Il riquadro delle incombenze legge su tutte le aziende**, ed è la parte che vale di più: una
+  scadenza di un'altra azienda compare comunque, con il nome dell'azienda scritto sotto.
+- **`companyId` su `Stop` e `VehicleRoute`** toglie a `useCompanyStops` e `useCompanyRoutes` la
+  lettura delle tabelle intere di **tutte** le aziende — su `routes` ogni riga si trascinava dietro
+  la geometria del percorso.
+
+### Tre difetti trovati misurando, e nessuno dei tre leggendo il codice
+
+1. **Il filtro sugli archiviati aveva riportato dentro il difetto che [D26](00-decisioni-tecniche.md)
+   esiste per togliere.** Con i report al valore predefinito, archiviare un mezzo toglieva **4.585 €
+   e 6.808 km** da otto mesi di consuntivo già chiuso, mentre la conferma prometteva il contrario. La
+   regola che ne è uscita: _si filtra dove una cosa si sceglie, non dove si conta._
+2. **A 375 px la riga dell'elenco era illeggibile** — il nome del tipo ridotto a una lettera, «F»,
+   perché la pastiglia di stato e i tre pulsanti (sotto `touch:` sempre visibili, 44 px l'uno) si
+   prendevano metà riga. Ora va a capo come l'elenco viaggi di [D20](00-decisioni-tecniche.md).
+3. **«Da assegnare più avanti» non si riusciva a scegliere** nel dialogo del viaggio nuovo —
+   segnalato dal committente mentre il blocco si chiudeva, preesistente e fuori perimetro, corretto
+   comunque. L'effetto che precompilava il mezzo dipendeva dal valore, e appena il campo si svuotava
+   ci riscriveva dentro il primo mezzo della flotta.
+
+---
+
+## Storia: che cosa ha chiuso il blocco 3
 
 Quattro caselle dello [Step 06](06-pianificazione-percorso.md), una dello
 [Step 03](03-company-flotta.md) e due dello [Step 02](02-modello-dati.md). Le scelte stanno in
@@ -103,17 +147,37 @@ itinerario» è informazione di dominio, non un guasto — e **chi inserisce la 
 percorsi già salvati**, perché `isStale` guarda solo le tappe. Su un viaggio singolo basta premere
 «Calcola itinerario»; sullo storico serve un ricalcolo di massa, che costa quota ed è blocco 6.
 
+**Una quarta cosa è stata chiusa dal blocco 4:** le **tratte** che il client di routing calcolava e
+poi buttava. `VehicleRoute.legs` esiste, `routeRepo.save` lo scrive, e ogni percorso calcolato da
+oggi le conserva. Al riepilogo per tratta resta il solo componente — e nessuna migrazione davanti,
+perché quella premessa era sbagliata: vedi [D32](00-decisioni-tecniche.md).
+
 ## Cose da sapere prima di toccare il codice
 
 - **Regole vincolanti:** `CLAUDE.md` alla radice. Un componente per file, massimo 350 righe, niente
   `any`, la UI non importa mai Dexie direttamente, ogni chiamata esterna passa da
   `src/services/cache.ts`, due sole soglie responsive (`tablet:`, `desktop:`) più `touch:`.
 - **Nuovo da oggi:**
-  1. **La versione del file di backup e quella di Dexie sono due numeri diversi.** Chi aggiunge una
-     tabella al backup aggiunge un passo alla catena in `src/db/backupUpgrades.ts`, e c'è un test che
-     diventa rosso se se ne dimentica. Chi cambia gli **indici** tocca `db.version(n)`, che è un'altra
-     cosa. [D31](00-decisioni-tecniche.md).
-  2. **Per cancellare un campo si passa `undefined` esplicito**, non si omette la chiave.
+  1. **Si filtra dove una cosa si sceglie, non dove si conta.** Gli hook che leggono anagrafiche
+     archiviabili nascondono gli archiviati per impostazione predefinita; report, riepiloghi,
+     registro e conteggi chiedono `includeArchived: true`. Non è stile: al valore predefinito,
+     archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo. [D32](00-decisioni-tecniche.md).
+  2. **Un menu di scelta tiene dentro il valore già selezionato anche se archiviato**, o cade sul
+     vuoto e lo scrive in archivio al primo salvataggio. La regola è `src/lib/archivable.ts`.
+  3. **Le decisioni di una migrazione stanno in funzioni pure**, condivise fra l'`upgrade()` di Dexie
+     e il passo del backup: `src/db/maintenanceMigration.ts` è il modello da seguire. Due copie
+     divergono al primo campo, e a scoprirlo è chi reimporta un backup.
+  4. **Un tipo nuovo di voce del registro dichiara a quali specie di intestatario appartiene**, in
+     `src/entities/maintenanceTypes.ts`. Non è una regola di form: decide form, filtri e validazione
+     insieme, e un controllo di compilazione impedisce di aggiungerne uno senza descriverlo.
+- **Restano vive dal blocco 3:**
+  1. **La versione del file di backup e quella di Dexie sono due numeri diversi**, e da oggi sono
+     **2 e 3**. Chi aggiunge una tabella al backup aggiunge un passo alla catena in
+     `src/db/backupUpgrades.ts`, e c'è un test che diventa rosso se se ne dimentica. Chi cambia gli
+     **indici** tocca `db.version(n)`, che è un'altra cosa. [D31](00-decisioni-tecniche.md).
+  2. **Per cancellare un campo si passa `undefined` esplicito** a `Table.update`, non si omette la
+     chiave. In **creazione** invece `undefined` non cancella niente: lascia solo una chiave ambigua,
+     e i repository della manutenzione la tolgono.
   3. **`clock()` e `parseClock()`** di `src/lib/format.ts` sono le due metà della conversione fra
      "HH:MM" e i minuti dalla mezzanotte. Non se ne scrive una terza dentro un componente.
 - **Le due regole del blocco 2 bis restano vive:**
@@ -147,40 +211,28 @@ percorsi già salvati**, perché `isStale` guarda solo le tappe. Su un viaggio s
 
 ## Debiti tecnici aperti, in ordine di urgenza
 
-I primi tre della lista precedente sono chiusi: i campi della tappa si compilano, `tripRepo.duplicate`
-è raggiungibile, e il file di backup di oggi continuerà ad aprirsi dopo il blocco 4.
+I primi due della lista precedente sono chiusi dal blocco 4: **mezzi, sedi e luoghi si archiviano**
+invece di sparire, e **il registro di manutenzione esiste** con la rubrica degli autisti che le
+scadenze delle persone richiedevano.
 
-1. **Cancellare un mezzo azzera all'indietro i suoi consuntivi**, e cancellare una sede lascia il
-   viaggio senza punto di partenza. Blocco 4, [D26](00-decisioni-tecniche.md).
-2. **Nessun registro di manutenzione**, e dal 19 agosto il perimetro comprende le scadenze di chi
-   guida, quindi il blocco 4 dipende da una **rubrica autisti**.
-   [Step 17](17-manutenzioni-scadenze.md).
-3. **Zero test sul calcolo dei costi**, benché sia un modulo puro e benché `CLAUDE.md` imponga il
-   `critic` su ogni sua modifica. Blocco 5.
-4. **Il prezzo carburante non è storicizzato**, e i report rivalorizzano ogni viaggio passato al
-   prezzo di oggi. Blocco 5.
-5. **`optimizer.ts` ha una seconda formula dei costi** che ignora costo fisso e costo autista.
-   Blocco 5.
-6. **`src/app/data.ts` viola H4**, con 17 dipendenti, e due dei suoi hook leggono tabelle intere di
-   tutte le aziende. Blocco 7.
-7. **Nessun ambiente DOM per i test**, e manca `fake-indexeddb`. Il blocco 3 ha collaudato con test
-   puri tutto ciò che poteva — 46 test nuovi, tutti su funzioni pure — e ha dovuto verificare **a
-   mano nel browser** l'importazione di un backup v1, il salvataggio e la cancellazione dei campi, la
-   duplicazione e la persistenza. Con `fake-indexeddb` quella verifica sarebbe un test. Blocco 7, da
-   valutare se anticiparlo.
-8. **`VehicleRoute` non ha le tratte (`legs`)**, benché il client di routing le calcoli e le
-   restituisca: vengono scartate. È la casella «riepilogo per tratta» dello Step 06, e richiede una
-   migrazione vera — quindi conviene farla viaggiare con una che si fa comunque.
-9. **La gestione delle sedi non esiste dall'interfaccia:** `depotRepo` ha zero chiamanti in
-   scrittura. Quando nascerà, deve nascere **già con l'archiviazione**. Blocco 7.
-10. **Motorizzazioni ibride e plug-in.** Blocco 5.
-11. **Manca la schermata per le eccezioni di rendering:** nessun `errorElement`, nessun error
-    boundary. Blocco 7.
-12. **Il pianificatore su schermo stretto è ancora rotto**, ed è voluto. Step 16B, blocco 6 bis.
-13. **Tre sbordi orizzontali preesistenti**, censiti nello [Step 16](16-tablet-e-mobile.md): due dal
-    19 agosto mattina, il terzo — la notifica a 375 px — trovato dal blocco 3.
-14. **Nessuna copia dei dati fuori da questo browser.** Non è un debito di codice: è la domanda di
-    [D27](00-decisioni-tecniche.md), e aspetta il committente.
+1. **I report rivalorizzano il passato al prezzo di oggi.** Un rincaro alla pompa riscrive
+   all'indietro il costo di viaggi già chiusi. È il **blocco 5**, ed è la ragione per cui viene ora.
+2. **`assignStopsToVehicles` ha zero chiamanti**, il vincolo dei bancali non è implementato e manca
+   il terzo canale di `AssignmentResult` — blocco 6, [D24](00-decisioni-tecniche.md). La funzione
+   obiettivo minimizza metri, non euro.
+3. **Il pianificatore su schermo stretto**: a 375 px la mappa è larga 0 px, a 768 px si riduce a 160.
+   È lo Step 16B, blocco 6 bis. Fuori da lì lo sbordo è a zero.
+4. **Chi inserisce la chiave di OpenRouteService non riottiene i percorsi già stimati**, quindi lo
+   storico resta in linea d'aria e con lui ogni costo che ci poggia sopra — Step 06, blocco 6.
+5. **Il `set-state-in-effect` dei dialoghi**: sette componenti riempiono lo stato del form dentro un
+   effetto all'apertura, e il linter lo segnala su tutti. È uno schema solo e coerente, non sette
+   difetti diversi; se un giorno si cambia, si cambia in blocco — la strada è rimontare il dialogo
+   con `key` invece di riempirlo.
+6. **`src/app/data.ts` interroga Dexie direttamente** in tredici punti: è la violazione H4 censita da
+   [D15](00-decisioni-tecniche.md). I dodici hook aggiunti dal blocco 4 passano dai repository e non
+   ne hanno aggiunte.
+7. **Tre sbordi orizzontali preesistenti**, tutti con lo stesso profilo: `CardHeader` per due,
+   `AppToaster` per il terzo. Step 16.
 
 ## Decisioni prese
 
@@ -205,10 +257,18 @@ Step 15 è cancellato.
 - **Il futuro del database** (D27): non si sceglie. **Electron non si anticipa.** I dati personali
   restano nel backup e l'esportazione lo dichiara.
 
+**Il 19 agosto, una decisione in più del committente**, presa prima che il blocco 4 cominciasse:
+sulle **tratte (`legs`)** e sul motivo del ripiego di `VehicleRoute` — vedi
+[D32](00-decisioni-tecniche.md). `legs` è entrato, il motivo del ripiego no, e lungo la strada è stata
+**corretta la premessa** con cui la domanda era stata posta: nessuno dei due richiedeva una
+migrazione dedicata.
+
 **A valle dei blocchi**, in [D28](00-decisioni-tecniche.md), [D29](00-decisioni-tecniche.md),
-[D30](00-decisioni-tecniche.md) e [D31](00-decisioni-tecniche.md): le scelte di implementazione con i
-loro limiti dichiarati. D31 è del blocco 3 e riguarda le due versioni, la catena e la forma di
-`timeWindow` e `priority`.
+[D30](00-decisioni-tecniche.md), [D31](00-decisioni-tecniche.md) e
+[D32](00-decisioni-tecniche.md): le scelte di implementazione con i loro limiti dichiarati. D31 è del
+blocco 3 e riguarda le due versioni e la catena; **D32 è del blocco 4**: la regola della cadenza, la
+data che per le persone si chiede invece di calcolarsi, il filtro sugli archiviati, e l'odometro in
+chilometri come eccezione dichiarata a S1.
 
 ## Decisioni che aspettano ancora il committente
 
@@ -219,12 +279,14 @@ loro limiti dichiarati. D31 è del blocco 3 e riguarda le due versioni, la caten
   va **riletta contro i vincoli di D27** invece che presa com'è.
 - **Step 15:** le voci di costo attive su un viaggio personale, e il profilo di percorso per i
   motocicli.
-- **Step 17:** se la manutenzione registrata **sostituisce** `costPerKmExtra` o gli si affianca come
-  confronto. Spetta al blocco 5.
-- **Step 06, e va decisa prima che il blocco 4 cominci:** se le **tratte (`legs`)** e il **motivo del
-  ripiego** su `VehicleRoute` viaggino dentro la `version(2)` che il blocco 4 apre comunque. Due
-  righe adesso, una migrazione dedicata dopo. È la domanda nata dalla richiesta del committente sul
-  percorso che deve seguire le strade.
+- **Step 17, e arriva al blocco 5 aperta:** se la manutenzione registrata **sostituisce**
+  `costPerKmExtra` o gli si affianca come confronto. **La domanda è cambiata di forma con il blocco
+  4**: nel registro ci sono anche patenti, CQC e visite mediche, che al chilometro non stanno in
+  nessun modo — quindi il blocco 5 non troverà «la spesa di manutenzione» ma un insieme da cui va
+  prima estratta la parte che al mezzo appartiene.
+- **Step 06:** il **motivo del ripiego** su `VehicleRoute` resta da fare, ma non è più una domanda di
+  migrazione — è una casella di implementazione, e la sua parte difficile è distinguere le cause
+  dentro `calculateRoute`. La domanda sulle tratte è **chiusa**: `legs` è entrato con il blocco 4.
 - **Step 06:** se il riordino delle tappe a trascinamento serva davvero. La domanda è più tiepida di
   ieri: il riordino a frecce funziona, è accessibile da tastiera, e ora che la tappa ha una scheda
   propria il trascinamento è meno centrale di quanto sembrasse.
@@ -237,12 +299,11 @@ loro limiti dichiarati. D31 è del blocco 3 e riguarda le due versioni, la caten
 un'analisi multiagente il 19 agosto, verificate contro il codice, con l'evidenza `file:riga` per
 ciascuna. **Non sono piano**: sono materiale da cui il committente sceglie. Il blocco 2 bis ne ha
 chiuse sei — 1, 8, 9, 10, 32, 33 — e metà della 31; il **blocco 3** ne ha chiuse altre tre — la 3, la
-4 e la 5. Restano segnate «chiusa» in elenco invece di sparire, perché il numero è l'identificativo
+4 e la 5; il **blocco 4** le voci **6 e 7**, che avevano una finestra che si è chiusa con lui. Restano segnate «chiusa» in elenco invece di sparire, perché il numero è l'identificativo
 con cui le sezioni si citano a vicenda.
 
 Chi apre una sessione nuova non deve leggerlo tutto: serve quando ci si chiede «questa cosa l'ha già
-notata qualcuno?». Vale la pena guardare le voci **6 e 7**, che sono marcate _prima del blocco 4_ e
-quindi hanno una finestra che si chiude adesso.
+notata qualcuno?».
 
 ---
 
@@ -250,107 +311,121 @@ quindi hanno una finestra che si chiude adesso.
 
 ## Prompt per la prossima sessione
 
-Da incollare all'inizio di una nuova sessione. Copre **un solo blocco** e si ferma prima del
-successivo.
+Da incollare così com'è in una sessione nuova.
 
-```
-Progetto Truck Track. Oggi si fa il blocco 4 della sequenza, e solo quello: le manutenzioni e le
-scadenze, dallo Step 17. Lavora fino in fondo senza chiedermi il permesso a ogni passo: fermati solo
-se una decisione cambia davvero il prodotto.
+---
+
+Progetto Truck Track. Oggi si fa il blocco 5 della sequenza, e solo quello: il modello dei costi,
+dallo Step 08. Lavora fino in fondo senza chiedermi il permesso a ogni passo: fermati solo se una
+decisione cambia davvero il prodotto.
 
 ## Leggi prima
+
 CLAUDE.md alla radice (guardrail H1-H6 e S1-S6, regole grafiche, soglie di revisione multiagente),
 docs/work-plan/README.md per la sequenza, e nell'ordine:
-- docs/work-plan/17-manutenzioni-scadenze.md, la parte 17A — sono le caselle. 17B è dei report e
-  appartiene al blocco 8: non si anticipa
-- D25 in docs/work-plan/00-decisioni-tecniche.md — il criterio che decide quali scadenze entrano
-  («tutto ciò che condiziona la possibilità di far circolare il mezzo»), l'intestatario di tre
-  specie, e perché QUI il polimorfismo si adotta mentre in D23 si era rifiutato
-- D23 — le due date che lasciano Vehicle e diventano scadenze vere: è la migrazione, non un'aggiunta
-- D26 — archivedAt su Vehicle, Depot e Place: un meccanismo unico invece di tre soluzioni inventate
-- D31 — la versione del FILE di backup e quella di Dexie sono DUE NUMERI DIVERSI, e da oggi
+
+- docs/work-plan/08-costi-carburante.md — sono le caselle. Le sezioni «Impostazioni globali»,
+  «Motore di calcolo» e «Riepilogo costi» sono tue; guarda il contatore prima di fidarti dei segni
+- D21 in docs/work-plan/00-decisioni-tecniche.md — perché la manutenzione veniva PRIMA di questo
+  blocco, e che cosa quel blocco ti lascia in mano
+- D32 — le decisioni del blocco 4. Ti riguardano tre cose: la regola «si filtra dove una cosa si
+  sceglie, non dove si conta», l'odometro in chilometri come eccezione dichiarata a S1, e il fatto
+  che `legs` su VehicleRoute ora esiste e viene scritto
+- D31 — la versione del FILE di backup (3) e quella di Dexie (2) sono DUE NUMERI DIVERSI e
   divergono. Leggilo prima di toccare db.ts, o riallineerai due cose che non vanno riallineate
-- docs/work-plan/02-modello-dati.md, sezione «Ciò che deve entrare nella prima version(2)» — è il
-  TUO elenco, questa volta. Due delle cinque caselle le ha già chiuse il blocco 3
+- docs/work-plan/02-modello-dati.md, la sezione «Che cosa NON entra»: `updatedAt` su tutte le entità
+  e la separazione di `Settings` sono stati valutati per la migrazione del blocco 4 e SPOSTATI QUI.
+  La separazione di `Settings` risolve un difetto che morde in questo blocco — è il TUO elenco
 
 ## Perché questo blocco viene ora
-Sul mezzo ci sono due sole date di scadenza, senza storia, senza importo e senza avviso. Il blocco 5
-sta per chiudere il modello dei costi, e lo chiuderebbe senza sapere che esistono spese non
-chilometriche — è il motivo di D21. E i campi di scadenza sul mezzo, finché restano lì, guadagnano
-ogni giorno nuovi dipendenti da riscrivere.
 
-## Il perimetro è PIÙ LARGO di com'era il 18 agosto, e questa è la cosa da non sbagliare
-Con D25 il criterio non è «manutenzione del mezzo» ma «tutto ciò che condiziona la possibilità di
-far circolare»: ci entrano PATENTE, CQC, CARTA TACHIGRAFICA e VISITA MEDICA di chi guida. Ne segue
-una dipendenza che il piano del 18 agosto non prevedeva: le scadenze hanno un intestatario di tre
-specie — mezzo, persona, azienda — quindi serve una RUBRICA MINIMA DEGLI AUTISTI, e
-Vehicle.driverName, che oggi è una stringa libera, diventa driverId. La stessa persona su tre mezzi
-sono oggi tre stringhe, e a un testo non si attacca una patente.
+I report **rivalorizzano il passato al prezzo di oggi**: un rincaro alla pompa riscrive all'indietro
+il costo di viaggi chiusi mesi fa. È lo stesso difetto che D26 ha appena tolto sui mezzi archiviati,
+in un'altra forma — numeri già consuntivati che cambiano da soli, senza che nessuno lo segnali. E il
+blocco 6 sta per far diventare la funzione obiettivo dell'ottimizzatore un valore in euro: senza un
+costo che sia vero, ottimizzerebbe su un numero sbagliato.
+
+## Due cose che il blocco 4 ti lascia, e una domanda da porre al committente
+
+1. **Esistono spese non chilometriche, e da oggi sono in archivio.** Il registro di manutenzione
+   contiene assicurazioni, bolli, revisioni, tagliandi, gomme — e anche patenti, CQC, carte
+   tachigrafiche e visite mediche, che al chilometro non stanno in nessun modo: una patente non si
+   consuma guidando. Le tabelle sono `maintenanceRecords` e `maintenanceSchedules`, e ogni riga ha
+   un **intestatario di tre specie** (mezzo, persona, azienda).
+
+2. **LA DOMANDA ARRIVA QUI APERTA, E VA POSTA AL COMMITTENTE — non decisa dall'implementazione.**
+   `costPerKmExtra` è oggi un valore scritto a mano che vuol dire «gomme, usura, manutenzione». Con
+   le spese vere a disposizione può diventare **calcolato**. Le due strade sono «lo sostituisce» e
+   «gli si affianca come confronto», ed è la ragione per cui lo Step 17 precede questo blocco (D21).
+   **La domanda è cambiata di forma con il blocco 4**, e va posta nella forma nuova: non troverai
+   «la spesa di manutenzione», troverai un insieme da cui va **prima estratta la parte che al mezzo
+   appartiene**. Chiedila presto, perché cambia che cosa costruisci.
 
 ## Che cosa comprende
-1. La rubrica degli autisti: entità, repository, hook, schermata minima. Viene PRIMA delle scadenze,
-   perché è ciò a cui si agganciano.
-2. Le due tabelle nuove, MaintenanceRecord e MaintenanceSchedule, con l'intestatario di tre specie.
-3. La prima version(2) di Dexie della storia del progetto, con il suo upgrade(): le due date che
-   lasciano Vehicle (D23), driverName che diventa driverId, e archivedAt su Vehicle, Depot e Place
-   (D26). L'elenco completo è in 02-modello-dati.md, sezione «prima version(2)»: leggilo, è scritto
-   apposta e ha già tolto ciò che era stato valutato e rimandato.
-4. Il passo 2→3 della catena di innalzamento del FILE di backup. La catena ESISTE GIÀ, collaudata,
-   con il campione v1 congelato in src/db/backup-v1.fixture.json: NON riscriverla. Le si aggiunge un
-   passo, e i valori predefiniti vanno in un modulo unico condiviso con l'upgrade() di Dexie — è la
-   prima volta che quel modulo serve davvero, perché il blocco 3 non aveva predefiniti da condividere.
 
-## Una domanda da porre PRIMA di scrivere la migrazione, non dopo
-La version(2) di Dexie si fa comunque, e su VehicleRoute ci sono due campi che aspettano una
-migrazione che non hanno: le TRATTE (legs), già calcolate e restituite dal client di routing e oggi
-scartate perché il modello non ha dove metterle, e il MOTIVO DEL RIPIEGO, che serve a distinguere
-«nessuna chiave» da «per questo mezzo non esiste un itinerario» — sono le caselle nuove dello Step 06.
-Farli viaggiare con questa migrazione costa due righe; farli dopo costa una migrazione dedicata, che
-è il lavoro doppio che D14 esiste per togliere. NON è deciso, e non deciderlo tu: chiedilo, e se la
-risposta è sì entrano nell'elenco del punto 3.
+1. **Il prezzo storicizzato**, che è il cuore: una tabella dei prezzi con data di validità, e
+   `summarizeTrip` che valorizza ogni viaggio al prezzo **della sua data** invece che a quello di
+   oggi. Chiediti dove sta il prezzo di un viaggio già fatto quando lo storico non copre la sua data,
+   e scrivi la risposta invece di lasciarla al primo lettore.
+2. **La separazione di `Settings`**, che è nell'elenco dello Step 02 e morde proprio qui: oggi due
+   aziende condividono un solo prezzo del gasolio, e non è un dettaglio quando i prezzi diventano
+   storici.
+3. **Le due motorizzazioni mancanti**: ibrido e ibrido plug-in. Il plug-in **non è un valore in più**
+   nell'elenco dei carburanti — è il modello a **due fonti di energia**, ed è per questo che sta qui
+   e non fra le anagrafiche.
+4. **I test sul calcolo costi**, che oggi sono zero su una funzione pura che decide ogni numero
+   mostrato dall'applicazione. È il posto dove costano meno e valgono di più.
 
 ## Che cosa NON comprende, ed è deliberato
-I report di manutenzione (17B, blocco 8). Il modello dei costi e il prezzo storicizzato (blocco 5),
-compresa la domanda se la manutenzione registrata sostituisca costPerKmExtra: è del blocco 5 e va
-lasciata aperta. Il vincolo dei bancali nell'ottimizzatore e il terzo canale di AssignmentResult
-(blocco 6). Il pianificatore su schermo stretto (blocco 6 bis).
+
+Il vincolo dei bancali nell'ottimizzatore e il terzo canale di `AssignmentResult` (blocco 6). Il
+pianificatore su schermo stretto (blocco 6 bis). I report di manutenzione, 17B (blocco 8) — che però
+dipenderanno da come chiudi la domanda del punto 2. La rubrica, le sedi e la scheda del mezzo
+(blocco 7).
 
 ## Quattro cose verificate che ti risparmiano un giro
-1. La migrazione di Dexie è UNA. D23, D26 e la rubrica autisti entrano nello stesso upgrade(): sono
-   tutte riscritture di righe esistenti, e farne tre significa farle rileggere tre volte.
-2. La catena del backup ha un test che verifica che NON ABBIA BUCHI. Se aggiungi le due tabelle a
-   backupDataSchema senza scrivere il passo 2→3, quel test diventa rosso prima che tu te ne accorga
-   altrove. Fidati di lui e non aggirarlo.
-3. Aggiungere un campo NON indicizzato non richiede una version() di Dexie — il blocco 3 ne ha
-   aggiunti quattro senza. Qui invece la version(2) serve davvero, perché si riscrivono righe
-   esistenti e cambiano gli indici. La distinzione è in D31.
-4. Un campo che si cancella si scrive con `undefined` ESPLICITO: Table.update di Dexie scorre le
-   chiavi che riceve, e una chiave omessa non cancella niente. Vale anche dentro l'upgrade().
+
+1. **Il modulo di calcolo costi esiste già ed è puro**: `src/services/costs.ts`. Non si riscrive, gli
+   si cambia da dove arriva il prezzo.
+2. **Una migrazione di Dexie serve solo se cambiano gli INDICI.** Un campo nuovo non indicizzato non
+   ne richiede una — il blocco 3 ne ha aggiunti quattro senza. Una **tabella** nuova sì, e vuole
+   anche un passo `3→4` nella catena del backup: c'è un test che diventa rosso se te ne dimentichi.
+3. **La catena del backup ha già due passi collaudati** e un campione v1 congelato. Il passo `2→3`
+   del blocco 4 è il modello: funzioni pure in un modulo condiviso con l'`upgrade()` di Dexie, mai
+   due copie.
+4. **`legs` su `VehicleRoute` esiste e viene scritto** da `routeRepo.save`. Se ti serve la distanza
+   di una singola tratta per un costo, il dato c'è già.
 
 ## Disciplina
-Il blocco tocca src/db/ e apre la PRIMA MIGRAZIONE DI DEXIE del progetto, quindi il `critic` è
-obbligatorio a prescindere dalla dimensione, e il `supervisor` sul piano PRIMA di scrivere. Qui è
-meno reversibile che nel blocco 3: quella era una migrazione di FILE, che si può rieseguire su una
-copia; questa riscrive l'archivio di chi apre l'applicazione, e gira una volta sola.
-Misura, non dedurre. Nel blocco 3 la misura nel browser ha trovato una notifica che prometteva una
-cosa che il codice non faceva, e un terzo sbordo orizzontale che nessuna misura precedente vedeva.
-Un upgrade() si prova su un archivio preparato apposta, non si deduce dal codice.
+
+Il blocco tocca una funzione di calcolo costi, quindi il `critic` è **obbligatorio a prescindere
+dalla dimensione**. Il `supervisor` sul piano prima di scrivere, se tocchi più di 3 file o cambi lo
+schema.
+
+**Misura, non dedurre.** Nel blocco 4 la misura nel browser ha trovato un difetto che la lettura del
+codice non aveva visto: archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo, mentre la
+conferma prometteva il contrario. Qui il rischio è **identico e più grande**, perché tutto ciò che
+tocchi è un numero già mostrato: prima di cambiare il calcolo, **prendi nota dei totali dei report**,
+e ricontrollali dopo. Un costo che cambia in silenzio è il modo in cui questa applicazione non deve
+sbagliare.
 
 ## Cosa NON rifare
-I blocchi 1, 2, 2 bis e 3 sono chiusi, e lo Step 14 pure (34 caselle su 34). Prettier è già passato
-su codice e documenti: non rilanciarlo e non cambiare le impostazioni senza rileggere D17. Esistono e
-si usano, non si riscrivono: il modulo degli errori (src/app/errors.ts), la schermata di primo avvio,
-i moduli fuori da Dexie (src/lib/localValue.ts, src/services/apiKey.ts,
-src/services/backupJournal.ts), la catena di innalzamento del backup (src/db/backupUpgrades.ts) e le
-conversioni orarie di src/lib/format.ts.
+
+I blocchi 1, 2, 2 bis, 3 e 4 sono chiusi, e lo Step 14 pure. Prettier è già passato: non rilanciarlo
+e non cambiare le impostazioni senza rileggere D17. Esistono e si usano, non si riscrivono: il modulo
+degli errori (src/app/errors.ts), la schermata di primo avvio, i moduli fuori da Dexie
+(src/lib/localValue.ts, src/services/apiKey.ts, src/services/backupJournal.ts), la catena di
+innalzamento del backup (src/db/backupUpgrades.ts), le funzioni pure della migrazione
+(src/db/maintenanceMigration.ts), lo stato delle scadenze (src/lib/expiry.ts) e le conversioni orarie
+di src/lib/format.ts.
 
 ## Fine sessione
-Aggiorna i contatori dello Step 17, dello Step 02 e dello Step 03 e lo stato globale in README.md,
-aggiorna RIPRENDI-QUI.md con lo stato reale, e sostituisci questo prompt con quello del blocco 5 — il
-modello dei costi — senza iniziarlo. Ricorda che il prompt del blocco 5 deve dire che la domanda «la
-manutenzione registrata sostituisce costPerKmExtra o gli si affianca?» arriva lì aperta e va posta al
-committente, e che il blocco 5 eredita dal 4 il fatto che esistono spese non chilometriche.
-```
+
+Aggiorna i contatori dello Step 08 e dello Step 02 e lo stato globale in README.md, aggiorna
+RIPRENDI-QUI.md con lo stato reale, e sostituisci questo prompt con quello del blocco 6 — la
+ripartizione fra i mezzi — senza iniziarlo. Ricorda che il prompt del blocco 6 deve dire che la
+funzione obiettivo può finalmente essere in euro veri, che `assignStopsToVehicles` ha ancora zero
+chiamanti, e che il controllo di capacità cumulativo **è corretto** e non va «aggiustato» (D24).
 
 ---
 

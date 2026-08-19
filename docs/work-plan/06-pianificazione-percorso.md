@@ -1,6 +1,6 @@
 # Step 06 — Pianificazione percorso per singolo mezzo
 
-> Stato: **[~] In corso — 14/25 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
+> Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 04, Step 05
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 3, **eseguito il 19 agosto
 > 2026**. L'editor delle tappe è chiuso; restano aperte le caselle del calcolo dell'itinerario, che
@@ -54,7 +54,10 @@ calcolato sul profilo del mezzo scelto.
 - [x] Costruzione del profilo veicolo dai dati del mezzo: peso, altezza, larghezza, lunghezza, assi, merci pericolose
 - [x] Chiamata al profilo mezzi pesanti con i vincoli corretti
 - [x] Decodifica della geometria e disegno del percorso sulla mappa
-- [ ] Riepilogo per tratta: distanza, durata, orario di arrivo previsto
+- [~] Riepilogo per tratta: distanza, durata, orario di arrivo previsto. **Il dato ora c'è**: dal
+  blocco 4 `VehicleRoute.legs` esiste e `routeRepo.save` lo scrive, quindi ogni percorso calcolato
+  da oggi conserva le proprie tratte invece di buttarle. Manca il componente che le mostra — che
+  è lavoro di sola interfaccia, senza più nessuna migrazione davanti
 - [~] Ricalcolo automatico alla modifica delle tappe, con antirimbalzo
 - [~] Opzioni: evitare pedaggi, evitare traghetti, evitare autostrade
 - [ ] Indicazioni stradali passo-passo in un pannello richiudibile
@@ -84,7 +87,10 @@ calcolato sul profilo del mezzo scelto.
       **«per questo mezzo non esiste un itinerario»** diventano la stessa linea plausibile. L'ultima
       è informazione di dominio, non un guasto: per un camion alto quattro metri è **la risposta**, e
       appiattirla su una linea d'aria è il modo peggiore di darla. Serve il motivo del ripiego
-      conservato su `VehicleRoute`, quindi una migrazione — vedi la nota qui sotto
+      conservato su `VehicleRoute` — **che però non richiede una migrazione**, come si credeva: il
+      campo sarebbe opzionale e non indicizzato. Quello che manca è il **produttore**, cioè la
+      distinzione delle cause dentro `calculateRoute`, ed è per questo che il campo non è stato
+      aggiunto con il blocco 4 insieme a `legs` — vedi la nota qui sotto e [D32](00-decisioni-tecniche.md)
 - [ ] **I percorsi già stimati si possono rifare** quando la chiave arriva · _blocco 6, con la
       politica di quota_. Oggi `isStale` guarda solo se le tappe sono cambiate, e il ricalcolo
       automatico è spento apposta quando la chiave c'è, per non bruciare quota: ne segue che
@@ -92,13 +98,24 @@ calcolato sul profilo del mezzo scelto.
       dei report che ci poggiano sopra. Un ricalcolo di massa va offerto dichiarando prima quante
       chiamate costerà, e a lotti
 
-> **Nota di sequenza, da decidere prima del blocco 4 e non dopo.** Il motivo del ripiego è un campo
-> su `VehicleRoute`, e le **tratte (`legs`)** della casella «Riepilogo per tratta» sono un altro:
-> sono già calcolate e restituite dal client di routing, e oggi vengono scartate perché il modello
-> non ha dove metterle. Il **blocco 4 apre una `version(2)` di Dexie che si fa comunque**: farli
-> viaggiare con lei costa due righe, farli dopo costa una migrazione dedicata — che è esattamente il
-> lavoro doppio che il criterio di [D14](00-decisioni-tecniche.md) esiste per togliere. **Non è
-> deciso**: è la domanda da porre prima che il blocco 4 cominci.
+> **Nota di sequenza — chiusa dal committente il 19 agosto 2026**, prima che il blocco 4 cominciasse,
+> e con una premessa corretta lungo la strada. Il verdetto e il perché stanno in
+> [D32](00-decisioni-tecniche.md).
+>
+> **`legs` è entrato**, e da oggi ogni percorso calcolato le conserva. **Il motivo del ripiego no.**
+>
+> **La premessa scritta qui sopra era sbagliata**, e va detto perché è quella che avrebbe deciso
+> male: nessuno dei due campi sarebbe stato indicizzato né obbligatorio, quindi per
+> [D31](00-decisioni-tecniche.md) **non richiedevano affatto una migrazione dedicata** — né una
+> `version()` di Dexie né un passo nella catena del backup, né allora né oggi. Il motivo vero per
+> farlo subito era un altro e migliore: `calculateRoute` le tratte le **calcola già**, in entrambi i
+> rami, e `routeRepo.save` non aveva dove metterle. Ogni percorso salvato le perdeva, e riottenerle
+> costa una chiamata di rete a quota limitata. Attrito di dati, non costo di migrazione.
+>
+> E i due campi non erano simmetrici, che è la parte che ha deciso: `legs` ha un produttore che
+> esiste già e nasce pieno; il motivo del ripiego non ne ha nessuno finché `calculateRoute` non
+> distingue le proprie cause — la casella qui sopra — quindi sarebbe nato vuoto, cioè sarebbe stato
+> l'errore di `Company.color` che [D16](00-decisioni-tecniche.md) ha appena finito di togliere.
 
 ## Definizione di completato
 
@@ -144,6 +161,8 @@ nell'intestazione del mezzo. **Chiuso il 19 agosto.**
 **Le tratte (`legs`) sono già calcolate e restituite** dal client di routing, e poi scartate perché
 `VehicleRoute` non ha il campo. La casella "Riepilogo per tratta" richiede quindi una migrazione
 dello schema Dexie, non solo un componente: da mettere a preventivo insieme alle altre.
+**Aggiornato il 19 agosto:** il campo c'è, lo scrive `routeRepo.save`, e la migrazione non serviva —
+il campo è opzionale e non indicizzato. Resta il solo componente.
 
 **Sul trascinamento:** il riordino a frecce è accessibile da tastiera e c'è già l'ottimizzazione
 automatica dell'ordine. Il trascinamento richiede una dipendenza nuova e va reso utilizzabile anche

@@ -1,9 +1,16 @@
 import { Field, FieldGroup, Input, Select } from '@/components/ui'
 import { VEHICLE_STATUS_LABELS } from '@/entities/vehicleTypes'
 import { VehicleTypePicker } from './VehicleTypePicker'
+import type { Driver } from '@/entities/maintenance'
 import type { VehicleFormApi } from './useVehicleForm'
 
-export function VehicleFormIdentity({ form }: { form: VehicleFormApi }) {
+export interface VehicleFormIdentityProps {
+  form: VehicleFormApi
+  /** Le persone fra cui scegliere. Vuoto = la rubrica dell'azienda è ancora vuota. */
+  drivers: Driver[]
+}
+
+export function VehicleFormIdentity({ form, drivers }: VehicleFormIdentityProps) {
   const { register, watch, changeType, formState } = form
   const { errors } = formState
 
@@ -50,8 +57,26 @@ export function VehicleFormIdentity({ form }: { form: VehicleFormApi }) {
             ))}
           </Select>
         </Field>
-        <Field label="Autista assegnato">
-          <Input {...register('driverName')} />
+        {/* Da campo libero a scelta dalla rubrica: è il passaggio di [D25]. Una patente non si
+            può attaccare a un testo, e la stessa persona su tre mezzi era tre stringhe da tenere
+            allineate a mano. Il suggerimento dice dove si aggiunge una persona, perché altrimenti
+            chi apre questo menu vuoto non ha modo di indovinarlo. */}
+        <Field
+          label="Autista assegnato"
+          hint={
+            drivers.length === 0
+              ? 'La rubrica è vuota: le persone si aggiungono dalla sezione Autisti'
+              : undefined
+          }
+        >
+          <Select {...register('driverId')} disabled={drivers.length === 0}>
+            <option value="">Nessuno</option>
+            {drivers.map((driver) => (
+              <option key={driver.id} value={driver.id}>
+                {driver.name}
+              </option>
+            ))}
+          </Select>
         </Field>
         <Field label="Chilometri attuali" error={errors.odometerKm?.message}>
           <Input type="number" {...register('odometerKm', { valueAsNumber: true })} />

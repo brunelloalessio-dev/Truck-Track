@@ -1,24 +1,31 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Copy, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Archive, Copy, Pencil, RotateCcw, User } from 'lucide-react'
 import { Badge, Button } from '@/components/ui'
 import { VehicleTypeIcon } from '@/components/VehicleTypeIcon'
 import { VEHICLE_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
+import { dateShort } from '@/lib/format'
 import type { Vehicle } from '@/entities/types'
 
 const STATUS_TONE = { active: 'success', maintenance: 'warn', inactive: 'neutral' } as const
 
 export interface VehicleDetailHeaderProps {
   vehicle: Vehicle
+  /** Il nome di chi guida, risolto dalla rubrica: vedi `VehicleCard`. */
+  driverName?: string
   onEdit: () => void
   onDuplicate: () => void
+  /** Archivia oppure cancella, secondo quanti lo citano: la scelta la fa chi chiama. */
   onDelete: () => void
+  onUnarchive: () => void
 }
 
 export function VehicleDetailHeader({
   vehicle,
+  driverName,
   onEdit,
   onDuplicate,
   onDelete,
+  onUnarchive,
 }: VehicleDetailHeaderProps) {
   const type = vehicleType(vehicle.typeId)
 
@@ -42,6 +49,9 @@ export function VehicleDetailHeader({
               {VEHICLE_STATUS_LABELS[vehicle.status]}
             </Badge>
             <Badge>{type.short}</Badge>
+            {vehicle.archivedAt !== null && (
+              <Badge>Archiviato il {dateShort(vehicle.archivedAt)}</Badge>
+            )}
           </div>
           <p className="text-[15px] text-muted mt-1">
             {[vehicle.brand, vehicle.model, vehicle.year].filter(Boolean).join(' · ')}
@@ -49,6 +59,11 @@ export function VehicleDetailHeader({
               <span className="font-mono tracking-wider ml-2">{vehicle.plate}</span>
             )}
           </p>
+          {driverName && (
+            <p className="text-[14px] text-muted mt-1 inline-flex items-center gap-1.5">
+              <User size={12} className="text-subtle" /> {driverName}
+            </p>
+          )}
         </div>
       </div>
 
@@ -56,9 +71,18 @@ export function VehicleDetailHeader({
         <Button onClick={onDuplicate}>
           <Copy size={15} /> Duplica
         </Button>
-        <Button variant="danger" size="icon" onClick={onDelete} aria-label="Elimina mezzo">
-          <Trash2 size={15} />
-        </Button>
+        {/* Il gesto è **archiviare**, non eliminare, e l'etichetta lo dice: chi chiama sceglie la
+            cancellazione vera solo quando nessuno cita il mezzo, e in quel caso lo dice la conferma.
+            Un cestino qui prometteva una cosa che il codice non faceva. */}
+        {vehicle.archivedAt === null ? (
+          <Button variant="danger" onClick={onDelete}>
+            <Archive size={15} /> Archivia
+          </Button>
+        ) : (
+          <Button onClick={onUnarchive}>
+            <RotateCcw size={15} /> Ripristina
+          </Button>
+        )}
         <Button variant="primary" onClick={onEdit}>
           <Pencil size={15} /> Modifica
         </Button>

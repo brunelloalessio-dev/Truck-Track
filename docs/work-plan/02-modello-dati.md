@@ -1,6 +1,6 @@
 # Step 02 — Modello dati e persistenza
 
-> Stato: **[~] In corso — 14/25 fatti, 7 a metà** · Taglia: **M** · Dipende da: Step 01
+> Stato: **[~] In corso — 16/25 fatti, 7 a metà** · Taglia: **M** · Dipende da: Step 01
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** Fase A · blocco 2 bis **chiuso** il 19 agosto 2026, e il blocco 3 ha chiuso le due caselle del **file** di backup; residuo distribuito nei blocchi 4 e 7.
 
@@ -136,25 +136,39 @@ riproporli a ogni revisione.
       l'esportazione produceva **prima** del blocco 3, e va catturato adesso proprio perché è la
       forma oggi in circolazione. È ciò che rende verificabile la casella «test di migrazione» qui
       sotto — che ora ha su cui girare, per il lato file
-- [ ] **`companyId` su `Stop` e `VehicleRoute`**, indicizzato, riempito nell'`upgrade` risalendo dal
-      viaggio e scritto dai repository in creazione, mai dai chiamanti. Sono le uniche due entità che
+- [x] **`companyId` su `Stop` e `VehicleRoute`**, indicizzato, riempito nell'`upgrade` risalendo dal
+      viaggio e scritto dai repository in creazione, mai dai chiamanti. _Fatto nel blocco 4._
+      `useCompanyStops` e `useCompanyRoutes` ora partono da un indice invece di leggere le tabelle
+      intere di tutte le aziende. Una riga **orfana** resta senza `companyId` e la respinge la
+      validazione dicendo dove: attaccarla a un'azienda scelta a caso metterebbe la tappa di
+      qualcuno dentro i conti di qualcun altro, in silenzio. Sono le uniche due entità che
       non lo portano, e l'appartenenza si deduce solo passando da `Trip`: è il motivo per cui
       `useCompanyRoutes` e `useCompanyStops` leggono **le tabelle intere di tutte le aziende** e
       filtrano in JavaScript — su `routes` ogni riga trascina la geometria del percorso. Paga per
       intero anche se il progetto resta locale per sempre, ed è la ragione per cui entra qui e non
       fra le cose rimandate. L'invariante che rende sicura la denormalizzazione va scritta:
       **un viaggio non cambia mai azienda**
-- [ ] **`archivedAt` su `Vehicle`, `Depot` e `Place`** — [D26](00-decisioni-tecniche.md): un
-      meccanismo unico invece di tre soluzioni inventate una per entità
+- [x] **`archivedAt` su `Vehicle`, `Depot` e `Place`** — [D26](00-decisioni-tecniche.md): un
+      meccanismo unico invece di tre soluzioni inventate una per entità. _Fatto nel blocco 4._ È
+      `IsoDate | null` **obbligatorio** e non opzionale, come l'ADR scrive: `null` è un valore che la
+      riga porta scritto, l'assenza no, e due modi di dire la stessa cosa sono uno di troppo. Il
+      prezzo è dichiarato — da qui in poi ogni file di backup più vecchio ha bisogno che il passo di
+      innalzamento glielo materializzi, o fallisce la validazione
 
 ### Test
 
 - [ ] Test dei repository su database in memoria
 - [ ] Test del ciclo export → import (i dati devono tornare identici)
-- [~] Test di migrazione da versione precedente dello schema. **Il lato file c'è**: undici casi in
-  `backupUpgrades.test.ts` sul campione v1 congelato — innalzamento, ordine, purezza, buchi
-  nella catena, file dal futuro, spazzatura che passa intatta. Il lato Dexie non ha ancora
-  nulla su cui girare, perché la prima `version(2)` è del blocco 4
+- [~] Test di migrazione da versione precedente dello schema. **Il lato file c'è ed è cresciuto**:
+  diciotto casi in `backupUpgrades.test.ts` sul campione v1 congelato — la catena `1→2→3`, le tre
+  tabelle nuove, l'autista che diventa una persona, le due date che diventano scadenze,
+  `archivedAt` e `companyId`, più i casi di sempre (ordine, purezza, buchi nella catena, file dal
+  futuro, spazzatura che passa intatta). **Il lato Dexie ha sedici casi** in
+  `maintenanceMigration.test.ts`, che collaudano le funzioni pure su cui l'`upgrade()` poggia —
+  deduplicazione degli autisti, nomi vuoti, omonimi di aziende diverse, righe che non sono oggetti.
+  L'`upgrade()` **in sé** resta senza test automatico, perché servirebbe `fake-indexeddb`: è stato
+  provato nel browser su un archivio alla `version(1)` costruito apposta, e il risultato è scritto
+  nello [Step 17](17-manutenzioni-scadenze.md)
 
 ## Definizione di completato
 

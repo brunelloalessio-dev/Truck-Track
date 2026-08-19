@@ -58,6 +58,12 @@ export interface Depot {
   lng: number
   lat: number
   isDefault: boolean
+  /**
+   * Vedi `Vehicle.archivedAt`. Su una sede il difetto era peggio che sul mezzo: un `Depot`
+   * cancellato lasciava il viaggio con un `depotId` che non esiste, quindi **senza punto di
+   * partenza e non più pianificabile**. Il mezzo almeno si riassegna.
+   */
+  archivedAt: IsoDate | null
 }
 
 export interface Vehicle {
@@ -70,7 +76,15 @@ export interface Vehicle {
   model: string
   year: number | null
   status: VehicleStatus
-  driverName?: string
+  /**
+   * Chi guida, come **riferimento** alla rubrica e non come testo.
+   *
+   * Era `driverName`, una stringa libera, e non reggeva: con le scadenze delle persone la stessa
+   * persona su tre mezzi sarebbe stata tre stringhe, e la sua patente sarebbe comparsa tre volte
+   * con tre date da tenere allineate a mano — [D25](../../docs/work-plan/00-decisioni-tecniche.md).
+   * Assente vuol dire che il mezzo non ha un autista assegnato, che è un caso normale.
+   */
+  driverId?: ID
 
   // Tecnica — alimenta il profilo di routing per mezzi pesanti
   lengthM: number
@@ -106,8 +120,21 @@ export interface Vehicle {
   // Operatività
   odometerKm: number
   notes?: string
-  revisionDue?: IsoDate
-  insuranceDue?: IsoDate
+  /**
+   * Quando il mezzo ha lasciato la flotta, oppure `null` se ne fa ancora parte.
+   *
+   * **Non si cancella ciò che lo storico cita** — [D26](../../docs/work-plan/00-decisioni-tecniche.md).
+   * Cancellare un mezzo faceva sparire il suo costo da mesi di consuntivo già chiusi, perché
+   * `summarizeTrip` senza mezzo restituisce zero su ogni campo, distanza e durata comprese.
+   *
+   * **Non è `status: 'inactive'`**, che vuol dire «fermo, ma tornerà»: qui si dice «non fa più
+   * parte della flotta», e servono tutti e due. Una data invece di un contrassegno perché dice
+   * due cose in un campo solo — se è archiviato e da quando.
+   *
+   * `null` esplicito e non chiave assente: `undefined` e `null` sarebbero due modi di dire la
+   * stessa cosa, e il primo lettore che ne tratta uno solo non se ne accorge.
+   */
+  archivedAt: IsoDate | null
 
   createdAt: IsoDate
   updatedAt: IsoDate
@@ -124,6 +151,8 @@ export interface Place {
   contact?: string
   defaultServiceMinutes: number
   notes?: string
+  /** Vedi `Vehicle.archivedAt`: un luogo citato da una tappa passata si archivia, non si cancella. */
+  archivedAt: IsoDate | null
   createdAt: IsoDate
 }
 
@@ -145,6 +174,20 @@ export interface Trip {
 export interface Stop {
   id: ID
   tripId: ID
+  /**
+   * L'azienda a cui la tappa appartiene, **denormalizzata dal viaggio**.
+   *
+   * Si deduce già da `Trip`, e la ridondanza è deliberata: senza, `useCompanyStops` deve leggere
+   * **la tabella intera di tutte le aziende** e filtrare in JavaScript, perché l'appartenenza si
+   * raggiunge solo passando dal viaggio. Paga per intero anche se il progetto resta locale per
+   * sempre.
+   *
+   * **L'invariante che la rende sicura va detta, o la denormalizzazione diventa una bugia: un
+   * viaggio non cambia mai azienda.** Non esiste un'operazione che lo sposti, e se un giorno
+   * esistesse, questa è la riga da rileggere. Il valore lo scrivono i repository in creazione,
+   * mai i chiamanti.
+   */
+  companyId: ID
   seq: number
   label: string
   address: string
@@ -175,14 +218,38 @@ export interface Stop {
 
 export type RouteProvider = 'ors' | 'estimate'
 
+/** Distanza e durata di una tratta fra due tappe consecutive. */
+export interface RouteLeg {
+  distanceM: number
+  durationS: number
+}
+
 export interface VehicleRoute {
   id: ID
   tripId: ID
+  /** Vedi `Stop.companyId`: stessa denormalizzazione, stessa invariante, stesso motivo. */
+  companyId: ID
   vehicleId: ID
   stopIds: ID[]
   geometry: [number, number][]
   distanceM: number
   durationS: number
+  /**
+   * Le singole tratte, quando chi ha calcolato il percorso le ha restituite.
+   *
+   * **Il produttore esisteva già e le buttava via:** `calculateRoute` le calcola in entrambi i
+   * rami — reale e di ripiego — e `routeRepo.save` non aveva dove metterle. Ogni percorso
+   * calcolato le perdeva, e riottenerle costa una chiamata di rete a quota limitata.
+   *
+   * Il consumatore invece non c'è ancora: il riepilogo per tratta è una casella dello
+   * [Step 06](../../docs/work-plan/06-pianificazione-percorso.md). È l'unico campo di questo
+   * modello scritto prima di essere letto, ed è una scelta dichiarata in
+   * [D32](../../docs/work-plan/00-decisioni-tecniche.md) — non l'errore di `Company.color`, che
+   * non aveva nemmeno chi lo scrivesse.
+   *
+   * Assente vuol dire che il percorso è stato salvato prima che il campo esistesse.
+   */
+  legs?: RouteLeg[]
   provider: RouteProvider
   computedAt: IsoDate
 }

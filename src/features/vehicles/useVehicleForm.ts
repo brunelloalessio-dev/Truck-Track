@@ -17,7 +17,7 @@ function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
     model: '',
     year: new Date().getFullYear(),
     status: 'active',
-    driverName: '',
+    driverId: '',
     lengthM: defaults.lengthM,
     widthM: defaults.widthM,
     heightM: defaults.heightM,
@@ -37,8 +37,8 @@ function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
     driverCostPerHour: 22,
     odometerKm: 0,
     notes: '',
-    revisionDue: '',
-    insuranceDue: '',
+    // Le due scadenze non sono più campi del mezzo: si creano dalla zona manutenzione, dove hanno
+    // una storia e un importo — [D23](../../../docs/work-plan/00-decisioni-tecniche.md).
   }
 }
 
@@ -125,9 +125,16 @@ function toDraft(vehicle: Vehicle): VehicleDraft {
     companyId: _companyId,
     createdAt: _createdAt,
     updatedAt: _updatedAt,
+    archivedAt: _archivedAt,
     ...rest
   } = vehicle
   // Un campo assente in archivio è un campo **vuoto** nel form, non uno zero: `undefined` non è
   // un valore che un controllo possa mostrare, e `0` sarebbe un'informazione che nessuno ha dato.
-  return { ...rest, capacityPallets: vehicle.capacityPallets ?? null }
+  // Sul riferimento all'autista vale lo stesso, con la stringa vuota al posto dello zero: è il
+  // valore che un `<select>` usa per «nessuno».
+  return {
+    ...rest,
+    capacityPallets: vehicle.capacityPallets ?? null,
+    driverId: vehicle.driverId ?? '',
+  }
 }

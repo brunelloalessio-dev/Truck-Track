@@ -8,6 +8,7 @@ import { useReportData } from '@/features/reports/useReportData'
 import { DashboardKpis } from './DashboardKpis'
 import { FleetSnapshot } from './FleetSnapshot'
 import { UpcomingTrips } from './UpcomingTrips'
+import { UpcomingDuties } from '@/features/maintenance/UpcomingDuties'
 
 export function DashboardPage() {
   const companyId = useActiveCompanyId()
@@ -58,6 +59,28 @@ export function DashboardPage() {
           <CardHeader title="Composizione della flotta" subtitle={`${vehicles.length} mezzi`} />
           <CardBody>
             <FleetSnapshot vehicles={vehicles} />
+          </CardBody>
+        </Card>
+
+        {/* Il riquadro occupa due colonne su tre perché ogni riga porta un intestatario, uno stato
+            e un importo: stretto, il nome del mezzo verrebbe troncato proprio dove serve. */}
+        <Card className="desktop:col-span-2">
+          <CardHeader
+            title="Incombenze"
+            subtitle="Scadenze entro 30 giorni e arretrati, su tutte le aziende"
+            action={
+              <Link
+                to="/maintenance"
+                // `touch:min-w-11` oltre all'altezza: misurato a 375 px, «Vedi tutte» è largo
+                // 43 px — uno sotto il minimo, e un pixel sotto misura è sotto misura.
+                className="inline-flex items-center justify-center touch:min-h-11 touch:min-w-11 text-[14px] text-primary hover:underline"
+              >
+                Vedi tutte
+              </Link>
+            }
+          />
+          <CardBody>
+            <UpcomingDuties />
           </CardBody>
         </Card>
 

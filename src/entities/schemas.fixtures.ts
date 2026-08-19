@@ -1,4 +1,5 @@
 import type { Company, Depot, Place, Settings, Stop, Trip, Vehicle, VehicleRoute } from './types'
+import type { Driver, MaintenanceRecord, MaintenanceSchedule } from './maintenance'
 
 /**
  * Entità valide per i test, ricalcate sui dati dimostrativi di `src/db/seed.ts`.
@@ -30,6 +31,7 @@ export function sampleDepot(): Depot {
     lng: 11.5416,
     lat: 45.5455,
     isDefault: true,
+    archivedAt: null,
   }
 }
 
@@ -44,7 +46,7 @@ export function sampleVehicle(): Vehicle {
     model: 'Sprinter 317',
     year: 2022,
     status: 'active',
-    driverName: 'Marco Rossi',
+    driverId: 'drv_demo1',
     lengthM: 6,
     widthM: 2.05,
     heightM: 2.6,
@@ -60,9 +62,8 @@ export function sampleVehicle(): Vehicle {
     fixedCostPerTrip: 20,
     driverCostPerHour: 22,
     odometerKm: 184_000,
-    // Le scadenze arrivano dal seed come giorno solo, senza parte oraria.
-    revisionDue: '2027-02-28',
-    insuranceDue: '2027-05-31',
+    // Le due scadenze non stanno più sul mezzo: sono due `MaintenanceSchedule` — D23.
+    archivedAt: null,
     createdAt: '2026-08-18T06:00:00.000Z',
     updatedAt: '2026-08-18T06:00:00.000Z',
   }
@@ -78,6 +79,7 @@ export function samplePlace(): Place {
     lat: 45.416,
     category: 'Cliente',
     defaultServiceMinutes: 25,
+    archivedAt: null,
     createdAt: '2026-08-18T06:00:00.000Z',
   }
 }
@@ -101,6 +103,7 @@ export function sampleStop(): Stop {
   return {
     id: 'stop_demo1',
     tripId: 'trip_demo1',
+    companyId: 'co_demo1',
     seq: 0,
     label: 'Verona Quadrante',
     address: 'Via Sommacampagna 61, Verona',
@@ -118,6 +121,7 @@ export function sampleRoute(): VehicleRoute {
   return {
     id: 'rt_demo1',
     tripId: 'trip_demo1',
+    companyId: 'co_demo1',
     vehicleId: 'veh_demo1',
     stopIds: ['stop_demo1'],
     geometry: [
@@ -127,6 +131,11 @@ export function sampleRoute(): VehicleRoute {
     ],
     distanceM: 118_400,
     durationS: 6_820,
+    // Le tratte le restituisce già il client di routing: dal blocco 4 il modello ha dove tenerle.
+    legs: [
+      { distanceM: 59_200, durationS: 3_410 },
+      { distanceM: 59_200, durationS: 3_410 },
+    ],
     provider: 'estimate',
     computedAt: '2026-08-18T06:00:00.000Z',
   }
@@ -142,5 +151,49 @@ export function sampleSettings(): Settings {
     defaultDriverCostPerHour: 22,
     theme: 'dark',
     activeCompanyId: 'co_demo1',
+  }
+}
+
+export function sampleDriver(): Driver {
+  return {
+    id: 'drv_demo1',
+    companyId: 'co_demo1',
+    name: 'Marco Rossi',
+    phone: '+39 333 1234567',
+    licenceNumber: 'VI1234567X',
+    archivedAt: null,
+    createdAt: '2026-08-18T06:00:00.000Z',
+    updatedAt: '2026-08-18T06:00:00.000Z',
+  }
+}
+
+export function sampleMaintenanceRecord(): MaintenanceRecord {
+  return {
+    id: 'mrec_demo1',
+    companyId: 'co_demo1',
+    subjectKind: 'vehicle',
+    subjectId: 'veh_demo1',
+    typeId: 'service',
+    date: '2026-06-14',
+    description: 'Tagliando 180.000 km',
+    amount: 420,
+    supplier: 'Officina Zanella',
+    odometerKm: 180_000,
+    createdAt: '2026-06-14T09:00:00.000Z',
+  }
+}
+
+/** Una scadenza **di una persona**: è la specie che il blocco 4 introduce, e che va collaudata. */
+export function sampleMaintenanceSchedule(): MaintenanceSchedule {
+  return {
+    id: 'msch_demo1',
+    companyId: 'co_demo1',
+    subjectKind: 'driver',
+    subjectId: 'drv_demo1',
+    typeId: 'driving_licence',
+    dueDate: '2029-04-30',
+    recurrence: { months: 60 },
+    createdAt: '2026-08-18T06:00:00.000Z',
+    updatedAt: '2026-08-18T06:00:00.000Z',
   }
 }

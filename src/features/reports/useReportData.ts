@@ -28,7 +28,13 @@ export function useReportData(months = 8): ReportData {
   const { summaries, companyId } = useTripSummaries()
   const routes = useCompanyRoutes(companyId)
   const stops = useCompanyStops(companyId)
-  const vehicles = useVehicles(companyId)
+  /*
+   * **Archiviati compresi**, e non è una svista: un mezzo venduto ha percorso chilometri veri e
+   * speso euro veri nei mesi passati. Senza di lui `summarizeTrip` prende il ramo `emptyCost()` e
+   * quei mesi si riscrivono all'indietro — misurato: 4.585 € e 6.808 km spariti su otto mesi.
+   * Si filtra dove un mezzo si sceglie, non dove si conta — [D26].
+   */
+  const vehicles = useVehicles(companyId, { includeArchived: true })
   const settings = useSettings()
 
   return useMemo(() => {

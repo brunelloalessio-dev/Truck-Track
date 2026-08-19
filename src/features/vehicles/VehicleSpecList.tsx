@@ -7,7 +7,13 @@ interface Row {
   value: string
 }
 
-export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
+export interface VehicleSpecListProps {
+  vehicle: Vehicle
+  /** Il nome di chi guida, risolto dalla rubrica: vedi `VehicleCard`. */
+  driverName?: string
+}
+
+export function VehicleSpecList({ vehicle, driverName }: VehicleSpecListProps) {
   const type = vehicleType(vehicle.typeId)
 
   // La riga dei bancali compare **solo se il mezzo li dichiara**: un «—» al suo posto direbbe
@@ -26,7 +32,7 @@ export function VehicleSpecList({ vehicle }: { vehicle: Vehicle }) {
         { label: 'Marca e modello', value: `${vehicle.brand} ${vehicle.model}`.trim() || '—' },
         { label: 'Anno', value: vehicle.year ? String(vehicle.year) : '—' },
         { label: 'Targa', value: vehicle.plate || '—' },
-        { label: 'Autista', value: vehicle.driverName || '—' },
+        { label: 'Autista', value: driverName || '—' },
         { label: 'Chilometri', value: `${num(vehicle.odometerKm)} km` },
       ],
     },

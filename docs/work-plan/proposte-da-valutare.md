@@ -137,8 +137,8 @@ insieme al commento che impedisce di «aggiustare» un controllo che è già cor
 |   3 | **prima del 3** | Ritiro contro consegna sulla tappa, e capacità misurata sul picco del carico                                                |   S    | **chiusa** · D24   |
 |   4 | **prima del 3** | Bancali come terza dimensione di capacità                                                                                   |   S    | **chiusa** · 3     |
 |   5 | **prima del 4** | Il backup di oggi smette di aprirsi il giorno del blocco 4                                                                  |   M    | **chiusa** · 3     |
-|   6 | **prima del 4** | Motrice e rimorchio: decidere se un rimorchio è un mezzo, prima che il blocco 4 gli attacchi il registro                    |   L    | nuova              |
-|   7 | **prima del 4** | Le scadenze non sono tutte del mezzo: decidere la forma di MaintenanceSchedule prima del blocco 4                           |   S    | in parte           |
+|   6 | ~~prima del 4~~ | ~~Motrice e rimorchio~~ — **chiusa dal blocco 4**: restano un veicolo solo, D24                                             |   L    | **chiusa**         |
+|   7 | ~~prima del 4~~ | ~~Le scadenze non sono tutte del mezzo~~ — **chiusa dal blocco 4**: intestatario di tre specie, D25                         |   S    | **chiusa**         |
 |   8 | **prima del 4** | I token di stato non arrivano a 4,5:1 nel contesto in cui l'applicazione li usa                                             |   S    | **chiusa** · 2 bis |
 |   9 | **prima del 4** | Nessun rispetto della riduzione del movimento, e tre grafici che animano fuori scala                                        |   S    | **chiusa** · 2 bis |
 |  10 | **prima del 4** | Salto al contenuto e focus al cambio di pagina                                                                              |   S    | **chiusa** · 2 bis |
@@ -321,9 +321,20 @@ _Il blocco 3 è la prossima cosa e migra `Stop` e `VehicleRoute`. Queste voci co
 
 **Evidenza.** Verificata oggi su main. src/entities/types.ts:55-56 (capacityKg, capacityM3) e :116-117 (demandKg, demandM3); src/services/optimizer.ts:142-143 (due sole dimensioni nella fattibilità); zero occorrenze di pallet o bancale in src/ e in docs/, riverificate oggi; docs/work-plan/09-report-grafici.md:35 e :58.
 
-## Da decidere prima del blocco 4
+## Da decidere prima del blocco 4 — **sezione chiusa il 19 agosto 2026**
 
 _Il blocco 4 apre la prima `version(2)` della storia del progetto. È il treno che passa una volta._
+
+> **Il treno è passato, e le tre voci di questa sezione erano salite tutte.** La 5 era stata chiusa
+> in anticipo dal blocco 3 (la catena di innalzamento del backup); la **6** e la **7** dal blocco 4,
+> con le risposte del committente in [D24](00-decisioni-tecniche.md) e
+> [D25](00-decisioni-tecniche.md). La sezione resta con il proprio titolo invece di essere
+> rinominata, perché è così che il resto del documento la cita.
+>
+> **Che cosa se ne impara, ed è la parte riutilizzabile:** tutte e tre erano decisioni da mezz'ora
+> che, prese fuori tempo, si sarebbero pagate con una migrazione in più. Averle poste **prima** è
+> costato una domanda al committente ciascuna. La prossima finestra di questo tipo è la
+> [D27](00-decisioni-tecniche.md), che è più grande di tutte e tre messe insieme.
 
 ### 5. Il backup di oggi smette di aprirsi il giorno del blocco 4
 
@@ -359,7 +370,16 @@ _Il blocco 4 apre la prima `version(2)` della storia del progetto. È il treno c
 
 **Evidenza.** src/db/backupSchema.ts:49-58 (`backupDataSchema`, otto chiavi tutte obbligatorie) e :60-67 (`backupFileSchema`); src/db/backup.ts:44-46 (rifiuta solo i backup più nuovi) e :58-59 (`clear()` + `bulkAdd`, nessun innalzamento); src/features/settings/DataManagementCard.tsx:35-45 (la validazione precede ogni scrittura e blocca l'import); src/db/db.ts:45 (`this.version(1)`) e :62 (`SCHEMA_VERSION = 1`); docs/work-plan/17-manutenzioni-scadenze.md, casella «Backup ed esportazione: le due tabelle nuove entrano in backupSchema.ts, con i test»
 
-### 6. Motrice e rimorchio: decidere se un rimorchio è un mezzo, prima che il blocco 4 gli attacchi il registro
+### 6. ~~Motrice e rimorchio~~ — **chiusa dal blocco 4**
+
+> **Decisa e attuata.** Il committente ha risposto in [D24](00-decisioni-tecniche.md): motrice e
+> rimorchio restano **un veicolo solo**. Il limite dichiarato — la revisione propria di un rimorchio
+> vive sul mezzo combinato — è scritto dove si vede, cioè nel tipo `MaintenanceSchedule`. La
+> finestra si è chiusa senza costare la migrazione in più che questa voce temeva.
+>
+> Il testo originale resta qui sotto perché descrive il problema, che è la parte che non invecchia.
+
+#### Il problema, com'era scritto
 
 **L** · nuova
 
@@ -379,7 +399,16 @@ _Il blocco 4 apre la prima `version(2)` della storia del progetto. È il treno c
 
 **Evidenza.** Verificata oggi su main. src/entities/types.ts:5 ('semi' fra i VehicleTypeId) e src/db/seedCatalog.ts:109 ('Bilico A', typeId 'semi', riga singola); src/entities/types.ts:34-76 (nessun concetto di accoppiamento); src/entities/types.ts:71-72 (revisionDue e insuranceDue in copia singola — evidenza con scadenza: D23 li rimuove nel blocco 4); docs/work-plan/17-manutenzioni-scadenze.md, modello: MaintenanceRecord e MaintenanceSchedule portano entrambe «Mezzo» come prima colonna; docs/work-plan/03-company-flotta.md, Note (i campi tecnici alimentano il profilo driving-hgv).
 
-### 7. Le scadenze non sono tutte del mezzo: decidere la forma di MaintenanceSchedule prima del blocco 4
+### 7. ~~Le scadenze non sono tutte del mezzo~~ — **chiusa dal blocco 4**
+
+> **Decisa e attuata.** Il committente ha risposto in [D25](00-decisioni-tecniche.md), e la risposta
+> è più larga di quanto questa voce proponesse: non «anche l'azienda», ma un **intestatario di tre
+> specie** — mezzo, persona, azienda — con il criterio della circolazione a deciderne il perimetro.
+> Ne è nata la rubrica degli autisti, che questa voce non prevedeva. Attuata nel blocco 4.
+>
+> Il testo originale resta qui sotto perché descrive il problema, che è la parte che non invecchia.
+
+#### Il problema, com'era scritto
 
 **S** · coperta in parte · fusa da: «Autista come entità, con patenti, CQC, carta tachigrafica e scadenze» · «Conducente come entità, con i suoi documenti e le loro scadenze»
 

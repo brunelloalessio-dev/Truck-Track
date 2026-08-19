@@ -21,8 +21,7 @@ const COST_FIELDS = new Set<keyof VehicleDraft>([
   'costPerKmExtra',
   'fixedCostPerTrip',
   'driverCostPerHour',
-  'revisionDue',
-  'insuranceDue',
+  // `revisionDue` e `insuranceDue` non sono più campi del mezzo: sono `MaintenanceSchedule` — D23.
   'notes',
 ])
 

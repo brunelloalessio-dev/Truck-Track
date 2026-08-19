@@ -1,6 +1,9 @@
 # Step 17 — Manutenzioni, scadenze e incombenze
 
-> Stato: **[ ] Da fare — 0/30** · Taglia: **L** · Dipende da: 03 (flotta)
+> Stato: **[~] A metà — 25/30** · Taglia: **L** · Dipende da: 03 (flotta)
+>
+> **17A è chiuso** — il blocco 4, il 19 agosto 2026. Il residuo è tutto 17B, i report della
+> manutenzione, che appartengono al blocco 8.
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md), [D21](00-decisioni-tecniche.md)):**
 > **17A** registro, scadenze e incombenze → blocco 4, dopo il dettaglio tappa.
@@ -34,13 +37,13 @@ Il criterio decide da solo i casi futuri, ed è per questo che sta scritto qui a
 
 ## Cosa esiste già, e perché non basta
 
-| Pezzo                                         | Dove                              | Perché non basta                                                                                                                                                                                  |
-| --------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Vehicle.revisionDue`, `Vehicle.insuranceDue` | `src/entities/types.ts`           | Due date sul mezzo, **senza storia e senza importo**. Il bollo non ha dove stare, un cambio gomme nemmeno. Quando la revisione viene fatta, la data va riscritta a mano e quella vecchia si perde |
-| `Vehicle.driverName`                          | `src/entities/types.ts:44`        | **Una stringa libera.** È il pezzo che sembra sufficiente e non lo è: una patente non si può attaccare a un testo, e la stessa persona su tre mezzi sono tre stringhe da tenere allineate a mano  |
-| `worstExpiry` e i suoi livelli                | `src/features/vehicles/expiry.ts` | La logica di stato — a posto, in scadenza, scaduta — **c'è già ed è giusta**: le manca il dato su cui girare. Si riusa e non si riscrive, ma **cambia casa**: vedi la casella dedicata            |
-| Pastiglia di scadenza sulla scheda del mezzo  | `VehicleCard.tsx`                 | Si vede solo aprendo la flotta, un mezzo alla volta                                                                                                                                               |
-| `MaintenanceRecord`                           | **nessuna parte**                 | È nella tabella delle entità di questo piano dal primo giorno e non è mai stato scritto                                                                                                           |
+| Pezzo                                         | Dove                             | Perché non basta                                                                                                                                                                                  |
+| --------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Vehicle.revisionDue`, `Vehicle.insuranceDue` | `src/entities/types.ts`          | Due date sul mezzo, **senza storia e senza importo**. Il bollo non ha dove stare, un cambio gomme nemmeno. Quando la revisione viene fatta, la data va riscritta a mano e quella vecchia si perde |
+| `Vehicle.driverName`                          | `src/entities/types.ts:44`       | **Una stringa libera.** È il pezzo che sembra sufficiente e non lo è: una patente non si può attaccare a un testo, e la stessa persona su tre mezzi sono tre stringhe da tenere allineate a mano  |
+| `worstExpiry` e i suoi livelli                | `src/lib/expiry.ts` (traslocato) | La logica di stato — a posto, in scadenza, scaduta — **c'è già ed è giusta**: le manca il dato su cui girare. Si riusa e non si riscrive, ma **cambia casa**: vedi la casella dedicata            |
+| Pastiglia di scadenza sulla scheda del mezzo  | `VehicleCard.tsx`                | Si vede solo aprendo la flotta, un mezzo alla volta                                                                                                                                               |
+| `MaintenanceRecord`                           | **nessuna parte**                | È nella tabella delle entità di questo piano dal primo giorno e non è mai stato scritto                                                                                                           |
 
 **Due caselle arrivano qui da altri step**, per non contare due volte lo stesso lavoro come impone
 il criterio di [D14](00-decisioni-tecniche.md): «Registro interventi e scadenze» e «Avvisi: scadenze
@@ -85,13 +88,18 @@ nuovo metà delle righe non si saldano: una patente si rinnova, una visita medic
 nell'interfaccia si chiama **«segna come fatta»**, e l'importo è **facoltativo** — una CQC rinnovata
 è una scadenza chiusa anche senza uno scontrino.
 
-**Due cose che il documento lasciava indovinare e che vanno decise scrivendo il codice:**
+**Due cose che il documento lasciava indovinare, e che sono state decise scrivendo il codice**
+— registrate in [D32](00-decisioni-tecniche.md), perché cambiano la data che l'utente si ritrova in
+archivio:
 
-- **Da quale data si conta la cadenza successiva:** dalla scadenza vecchia o dal giorno in cui si è
-  chiusa. Per un bollo pagato in ritardo le due danno risultati diversi, e la scelta va scritta.
-- **Per le scadenze delle persone la data nuova non si calcola affatto.** Una patente rinnovata ha
-  la data che c'è scritta sopra, non «oggi più dieci anni». Il campo va **chiesto**, con la cadenza
-  come suggerimento e non come verità.
+- **Da quale data si conta la cadenza successiva.** _Deciso: dalla **scadenza vecchia**._ Un bollo
+  scaduto il 10 marzo e pagato il 25 scade comunque il 10 marzo dell'anno dopo — la cadenza descrive
+  il documento, non il gesto. Con un recupero necessario: se la somma cade ancora nel passato si
+  aggiunge un'altra cadenza, o si genererebbe una scadenza che nasce già scaduta.
+- **Per le scadenze delle persone la data nuova non si calcola affatto.** _Fatto:_ il campo nasce
+  **vuoto**, con scritto sotto che è la data che c'è sul documento rinnovato e non un calcolo. I
+  **chilometri** invece si contano da adesso e non dalla scadenza vecchia, ed è un'asimmetria voluta:
+  l'usura non recupera il ritardo, un adempimento sì.
 
 ### Le scadenze non sono tutte della stessa specie
 
@@ -114,71 +122,85 @@ combinato. È qui che si vede, ed è qui che va detto.
 
 ### Modello e persistenza
 
-- [ ] `Driver`: tipo, schema Zod, tabella Dexie, indice per azienda
-- [ ] `MaintenanceRecord` e `MaintenanceSchedule`: tipi, schemi Zod, tabelle Dexie con `version(2)`
+- [x] `Driver`: tipo, schema Zod, tabella Dexie, indice per azienda. Vive in
+      `src/entities/maintenance.ts` con le altre due, perché `types.ts` arrivava a 400 righe (H3)
+- [x] `MaintenanceRecord` e `MaintenanceSchedule`: tipi, schemi Zod, tabelle Dexie con `version(2)`
       e `upgrade`. **Gli indici sono sull'intestatario** — coppia specie più identificativo — e per
       data; e ne serve **uno per azienda**, perché il riquadro delle incombenze legge su tutte
-- [ ] Migrazione di `revisionDue` e `insuranceDue`: diventano due `MaintenanceSchedule` e
+- [x] Migrazione di `revisionDue` e `insuranceDue`: diventano due `MaintenanceSchedule` e
       **spariscono da `Vehicle`** ([D23](00-decisioni-tecniche.md)). Sono 22 occorrenze su 11 file
-- [ ] **Conversione di `driverName` in `driverId`** ([D25](00-decisioni-tecniche.md)): nove punti nel
+- [x] **Conversione di `driverName` in `driverId`** ([D25](00-decisioni-tecniche.md)): nove punti nel
       codice più una fixture, **nessuno con logica dentro**. La regola di conversione va scritta e non
       indovinata: **i nomi uguali diventano la stessa persona, i nomi vuoti non generano nulla.**
       Verificato sul seed: gli otto mezzi hanno otto autisti tutti diversi, quindi oggi la
       deduplicazione non ha casi — il che rende la regola facile da scrivere adesso e facile da
       sbagliare quando i casi arriveranno
-- [ ] **`archivedAt` su `Vehicle`, `Depot` e `Place`** ([D26](00-decisioni-tecniche.md)), nella stessa
+- [x] **`archivedAt` su `Vehicle`, `Depot` e `Place`** ([D26](00-decisioni-tecniche.md)), nella stessa
       migrazione. La casella vive nello [Step 02](02-modello-dati.md); qui si registra che viaggia con
       questa `version(2)` e non con un'altra
-- [ ] `expiry.ts` **cambia casa**: da `src/features/vehicles/` a un modulo condiviso. Le scadenze non
+- [x] `expiry.ts` **cambia casa** — ora è `src/lib/expiry.ts`, e ha guadagnato un gemello per i
+      chilometri (`odometerExpiryInfo`), perché una scadenza a odometro ha lo stesso stato in tre
+      livelli ma non una data. La logica delle date non si è toccata: da `src/features/vehicles/` a un modulo condiviso. Le scadenze non
       sono più solo dei mezzi, e lasciarlo lì costringerebbe la zona manutenzione e il cruscotto a
       importare dalla cartella della flotta. La logica non si tocca, si sposta
-- [ ] Repository per le tre tabelle in `src/db/repositories.ts`, e hook di lettura in
+- [x] Repository per le tre tabelle in `src/db/repositories.ts`, e hook di lettura in
       `src/app/data.ts`. La rubrica ha un'operazione che le altre non hanno: **cancellare una persona
       che le scadenze citano**, e per il motivo di [D26](00-decisioni-tecniche.md) si archivia
-- [ ] Backup ed esportazione: le tre tabelle nuove entrano in `BACKUP_TABLES` **e** in
+- [x] Backup ed esportazione: le tre tabelle nuove entrano in `BACKUP_TABLES` **e** in
       `backupDataSchema` — sono due elenchi distinti, e che coincidano lo sorveglia solo un test
-- [ ] **L'esportazione avvisa che il file contiene dati personali** degli autisti e va trattato come
+- [x] **L'esportazione avvisa che il file contiene dati personali** degli autisti e va trattato come
       un documento riservato ([D25](00-decisioni-tecniche.md)). L'avviso sta **accanto al pulsante**,
       dove la decisione si prende, non in un testo che si legge una volta e si dimentica
-- [ ] Dati dimostrativi: interventi e scadenze plausibili sugli otto mesi già seminati, comprese
+- [x] Dati dimostrativi: interventi e scadenze plausibili sugli otto mesi già seminati, comprese
       alcune già scadute e almeno una intestata a una persona — uno stato che va visto pieno per
       essere giudicato
 
 ### La zona manutenzione
 
-- [ ] Rotta e voce di navigazione, per azienda come tutto il resto
-- [ ] Elenco unico delle voci, la più recente in cima, **con l'intestatario sempre visibile** — che
+- [x] Rotta e voce di navigazione, per azienda come tutto il resto. Due voci, non una: «Manutenzioni»
+      e «Autisti», accanto alla flotta e non fra le secondarie
+- [x] Elenco unico delle voci, la più recente in cima, **con l'intestatario sempre visibile** — che
       per un mezzo è la targa e per una persona è il nome
-- [ ] Registrazione di una voce: tipo, importo **facoltativo**, e i chilometri **solo se
+- [x] Registrazione di una voce: tipo, importo **facoltativo**, e i chilometri **solo se
       l'intestatario è un mezzo**
-- [ ] Scadenze: crearle, modificarle, **segnarle come fatte** — è il gesto che genera il movimento
-- [ ] Vista per mezzo: aprendo un mezzo si vede la sua storia e le sue scadenze
-- [ ] **Vista per persona**, gemella della precedente. È l'unica schermata in cui la rubrica si
+- [x] Scadenze: crearle, modificarle, **segnarle come fatte** — è il gesto che genera il movimento
+- [x] Vista per mezzo: aprendo un mezzo si vede la sua storia e le sue scadenze — è la scheda
+      «Manutenzione» accanto a «Scheda tecnica» e «Viaggi»
+- [x] **Vista per persona**, gemella della precedente. È l'unica schermata in cui la rubrica si
       giustifica davanti a chi la usa: senza, resta un'anagrafica senza scopo visibile
 
 ### Cercare e filtrare, che è metà del valore
 
-- [ ] Ricerca testuale su descrizione, fornitore, tipo **e nome della persona**
-- [ ] Filtri per intestatario, per tipo di voce, per intervallo di date e per stato (da fare, fatto,
-      scaduto)
-- [ ] **Filtro per specie di intestatario** — mezzi, persone, azienda. È quello che il criterio nuovo
+- [x] Ricerca testuale su descrizione, fornitore, tipo **e nome della persona**
+- [x] Filtri per intestatario, per tipo di voce, per intervallo di date e per stato. **Il valore
+      predefinito si chiama «Tutte le aperte» e non «Tutti gli stati»**, perché lascia fuori le
+      scadenze una-volta-sola già chiuse: un'etichetta che promette tutto e mostra una parte è il
+      modo peggiore di filtrare, perché il vuoto non lascia traccia
+- [x] **Filtro per specie di intestatario** — mezzi, persone, azienda. È quello che il criterio nuovo
       rende più utile di tutti, perché «che cosa scade fra le persone» è una domanda che si pone da
       sola e che nessun altro filtro sa esprimere
-- [ ] I filtri si combinano e restano scritti nell'indirizzo, così una vista utile si può salvare fra
+- [x] I filtri si combinano e restano scritti nell'indirizzo, **e anche quale delle due viste**:
+      un valore predefinito **esce** dall'indirizzo invece di scriversi, così due viste uguali hanno
+      lo stesso collegamento, così una vista utile si può salvare fra
       i preferiti e rimandare a qualcuno
 
 ### Le incombenze sul cruscotto
 
-- [ ] Riquadro «Incombenze» sul cruscotto: le scadenze entro **30 giorni** e tutte quelle già passate,
+- [x] Riquadro «Incombenze» sul cruscotto: le scadenze entro **30 giorni** e tutte quelle già passate,
       in ordine di data, con l'intestatario e — **quando c'è** — l'importo previsto
-- [ ] **Si leggono su tutte le aziende, non solo su quella attiva.** Una scadenza invisibile perché si
+- [x] **Si leggono su tutte le aziende, non solo su quella attiva.** Verificato a schermo: una
+      scadenza di «Adriatica Trasporti» compare guardando «Brunello Logistica», con il nome
+      dell'altra azienda scritto sotto.
+      Una scadenza invisibile perché si
       stava guardando un'altra azienda è una scadenza che si scopre in ritardo, ed è esattamente il
       caso che questo riquadro esiste per evitare
-- [ ] Da lì si agisce: segnare come fatta, rimandare, **aprire l'intestatario** — che è il mezzo, la
+- [x] Da lì si agisce: segnare come fatta e **aprire l'intestatario**. «Rimandare» non ha un
+      pulsante proprio: è la modifica della scadenza, e un secondo gesto che fa la stessa cosa con
+      un altro nome sarebbe un modo in più di ottenere lo stesso archivio — che è il mezzo, la
       persona o l'azienda. Un avviso che non porta a un gesto è solo un avviso in più
-- [ ] Il colore dice lo stato e nient'altro — scaduta, in scadenza, a posto — come impone
+- [x] Il colore dice lo stato e nient'altro — scaduta, in scadenza, a posto — come impone
       [D12](00-decisioni-tecniche.md) e il guardrail S4
-- [ ] Quando non c'è niente in scadenza il riquadro lo dice, invece di sparire: sparendo, sembrerebbe
+- [x] Quando non c'è niente in scadenza il riquadro lo dice, invece di sparire: sparendo, sembrerebbe
       rotto
 
 ## 17B — I report della manutenzione · blocco 8
@@ -210,7 +232,7 @@ senza domande aperte sul modello, ma il modello è più largo di com'era il 18 a
    ([D25](00-decisioni-tecniche.md)), con il criterio della circolazione a decidere che cosa entra.
 4. **Mezzi, sedi e luoghi si archiviano invece di essere cancellati**
    ([D26](00-decisioni-tecniche.md)), e `archivedAt` viaggia su questa migrazione.
-5. **Resta aperta: la manutenzione entra nel costo al chilometro?** Oggi `costPerKmExtra` è un valore
+5. **Resta aperta, ed è del blocco 5: la manutenzione entra nel costo al chilometro?** Oggi `costPerKmExtra` è un valore
    scritto a mano che vuole dire «gomme, usura, manutenzione». Con le spese vere a disposizione, quel
    numero può diventare **calcolato**. È la ragione per cui questo step precede il modello dei costi
    ([D21](00-decisioni-tecniche.md)), ma la scelta fra «lo sostituisce» e «gli si affianca come
@@ -251,3 +273,41 @@ sono dati personali, e il backup esporta ogni tabella in chiaro. Restano nel bac
 renderebbe il file una copia infedele e il ripristino perderebbe le scadenze **in silenzio** — e
 l'esportazione lo dice. Il ragionamento completo, e il limite oltre il quale la domanda si riapre,
 stanno in [D25](00-decisioni-tecniche.md).
+
+## Che cosa ha chiuso il blocco 4, il 19 agosto 2026
+
+**17A per intero: 25 caselle su 25.** Il residuo dello step è tutto 17B, che è del blocco 8.
+
+**La prima `version(2)` di Dexie della storia del progetto**, con quattro riscritture in una sola
+migrazione perché toccano le stesse righe: `driverName` diventa `driverId` e nasce la rubrica, le due
+date di scadenza lasciano il mezzo, `archivedAt` compare su mezzi sedi e luoghi, e `companyId` compare
+su tappe e percorsi. Le decisioni stanno in `src/db/maintenanceMigration.ts` — puro, senza Dexie e
+senza `Date.now()` — che l'`upgrade()` e il passo `2→3` del backup **condividono**: era la ragione per
+cui quel modulo era stato previsto, e questo è il blocco in cui è servito davvero.
+
+**Misurato nel browser su un archivio preparato apposta**, non dedotto dal codice. Un IndexedDB alla
+`version(1)` costruito a mano con i casi che il seed non ha — due mezzi con lo **stesso** autista
+scritto in due grafie, un mezzo senza autista, un mezzo con una sola delle due date — e poi le righe
+risultanti lette direttamente in IndexedDB: le tre chiavi vecchie **sparite**, i due omonimi diventati
+**una** persona sola, `driverId` **assente** e non `undefined` sul mezzo che non ne aveva uno,
+`archivedAt: null` ovunque, `companyId` risalito dal viaggio. Il campione v1 congelato importato
+dall'**interfaccia vera**, con lo stesso esito. L'esportazione riparte a `schemaVersion: 3` con
+undici tabelle e senza la chiave di OpenRouteService.
+
+**Un difetto trovato misurando, e non leggendo.** Il filtro sugli archiviati introdotto da questo
+blocco aveva riportato dentro proprio il difetto che [D26](00-decisioni-tecniche.md) esiste per
+togliere: con i report lasciati al valore predefinito, archiviare un mezzo toglieva **4.585 € e
+6.808 km** da otto mesi di consuntivo già chiuso — mentre la conferma prometteva il contrario. La
+regola che ne è uscita sta in [D32](00-decisioni-tecniche.md): _si filtra dove una cosa si sceglie,
+non dove si conta._
+
+**Un secondo difetto è emerso solo guardando lo schermo.** A 375 px la riga dell'elenco era
+illeggibile — il nome del tipo ridotto a una lettera, «F», perché la pastiglia di stato e i tre
+pulsanti (sotto `touch:` sempre visibili e larghi 44 px) si prendevano metà della riga. La struttura
+ora va a capo come l'elenco dei viaggi di [D20](00-decisioni-tecniche.md).
+
+**E un terzo, preesistente e fuori perimetro, segnalato dal committente mentre il blocco si
+chiudeva:** nel dialogo del viaggio nuovo, «Da assegnare più avanti» **non si riusciva a
+selezionare** — l'effetto che precompilava il mezzo dipendeva dal valore, e appena il campo si
+svuotava ci riscriveva dentro il primo mezzo della flotta. Stessa causa di sempre: la stringa vuota
+voleva dire due cose. Corretto, benché non appartenga a questo step.

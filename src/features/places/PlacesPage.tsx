@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { MapPin, Search } from 'lucide-react'
-import { Card, EmptyState, Input, PageHeader } from '@/components/ui'
+import { Card, EmptyState, Input, PageHeader, Switch } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useActiveCompanyId, useOrsApiKey, usePlaces } from '@/app/data'
 import { apiKeyForRequests } from '@/services/apiKey'
@@ -11,7 +11,8 @@ import { PlaceRow } from './PlaceRow'
 
 export function PlacesPage() {
   const companyId = useActiveCompanyId()
-  const places = usePlaces(companyId)
+  const [showArchived, setShowArchived] = useState(false)
+  const places = usePlaces(companyId, { includeArchived: showArchived })
   const apiKey = useOrsApiKey()
   const [query, setQuery] = useState('')
 
@@ -66,6 +67,12 @@ export function PlacesPage() {
             className="pl-9"
           />
         </div>
+      </div>
+
+      {/* I luoghi archiviati non spariscono, si nascondono: continuano a spiegare le tappe dei
+          viaggi passati, e da qui si ritrovano — D26. */}
+      <div className="mb-4">
+        <Switch checked={showArchived} onChange={setShowArchived} label="Mostra archiviati" />
       </div>
 
       {filtered.length === 0 ? (

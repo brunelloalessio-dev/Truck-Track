@@ -2,21 +2,30 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { EmptyState, TabPanel, Tabs, TabsList, TabTrigger, useConfirm } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
-import { useVehicle } from '@/app/data'
+import { useDriver, useSubjectSchedules, useVehicle } from '@/app/data'
 import { vehicleRepo } from '@/db/repositories'
+import { showError } from '@/app/errors'
 import { VehicleDetailHeader } from './VehicleDetailHeader'
 import { VehicleFormDialog } from './VehicleFormDialog'
 import { VehicleKpiRow } from './VehicleKpiRow'
 import { VehicleSpecList } from './VehicleSpecList'
 import { VehicleTripHistory } from './VehicleTripHistory'
+import { VehicleMaintenance } from './VehicleMaintenance'
 import { useVehicleStats } from './useVehicleStats'
 import { toast } from 'sonner'
+
+/** «1 voci» si legge come un difetto anche quando il numero è giusto. */
+function plural(count: number, uno: string, molti: string): string {
+  return `${count} ${count === 1 ? uno : molti}`
+}
 
 export function VehicleDetailPage() {
   const confirm = useConfirm()
   const { vehicleId } = useParams()
   const navigate = useNavigate()
   const vehicle = useVehicle(vehicleId)
+  const driver = useDriver(vehicle?.driverId)
+  const schedules = useSubjectSchedules('vehicle', vehicleId)
   const stats = useVehicleStats(vehicle ?? undefined)
   const [editing, setEditing] = useState(false)
 
@@ -41,20 +50,59 @@ export function VehicleDetailPage() {
     if (copy) navigate(`/fleet/${copy.id}`)
   }
 
+  /**
+   * **Si archivia se lo storico lo cita, si cancella soltanto se non lo cita nessuno** —
+   * [D26](../../../docs/work-plan/00-decisioni-tecniche.md).
+   *
+   * La conferma precedente diceva «i viaggi già registrati resteranno, ma senza mezzo associato», e
+   * quello che accadeva era peggio: `summarizeTrip` senza il mezzo prende il ramo `emptyCost()`, che
+   * è zero su **ogni** campo — distanza e durata comprese. Vendere un camion riscriveva mesi di
+   * consuntivo all'indietro mentre la conferma prometteva il contrario.
+   */
   const remove = async () => {
+    const dependents = await vehicleRepo.dependents(vehicle.id)
+
+    if (dependents.total === 0) {
+      const confirmed = await confirm({
+        title: `Eliminare "${vehicle.name}"?`,
+        description:
+          'Nessun viaggio e nessuna voce di registro lo citano: si può togliere davvero.',
+        confirmLabel: 'Elimina mezzo',
+        tone: 'danger',
+      })
+      if (!confirmed) return
+      try {
+        await vehicleRepo.remove(vehicle.id)
+        toast.success(`"${vehicle.name}" eliminato.`)
+        navigate('/fleet')
+      } catch (error) {
+        showError(error, 'Non è stato possibile eliminare il mezzo.')
+      }
+      return
+    }
+
     const confirmed = await confirm({
-      title: `Eliminare "${vehicle.name}"?`,
-      description: 'I viaggi già registrati resteranno, ma senza mezzo associato.',
-      confirmLabel: 'Elimina mezzo',
+      title: `Archiviare "${vehicle.name}"?`,
+      description: `${plural(dependents.byTable.trips, 'viaggio', 'viaggi')} e ${plural(dependents.byTable.records, 'voce di registro', 'voci di registro')} lo citano. Esce dalla flotta attiva e non si può più assegnare, ma la sua storia e i totali dei mesi passati restano com'erano.`,
+      confirmLabel: 'Archivia mezzo',
       tone: 'danger',
     })
     if (!confirmed) return
     try {
-      await vehicleRepo.remove(vehicle.id)
-      toast.success(`"${vehicle.name}" eliminato.`)
+      await vehicleRepo.archive(vehicle.id)
+      toast.success(`"${vehicle.name}" archiviato.`)
       navigate('/fleet')
-    } catch {
-      toast.error('Non è stato possibile eliminare il mezzo.')
+    } catch (error) {
+      showError(error, 'Non è stato possibile archiviare il mezzo.')
+    }
+  }
+
+  const unarchive = async () => {
+    try {
+      await vehicleRepo.unarchive(vehicle.id)
+      toast.success(`"${vehicle.name}" torna in flotta.`)
+    } catch (error) {
+      showError(error, 'Non è stato possibile ripristinare il mezzo.')
     }
   }
 
@@ -62,9 +110,11 @@ export function VehicleDetailPage() {
     <PageContainer>
       <VehicleDetailHeader
         vehicle={vehicle}
+        driverName={driver?.name}
         onEdit={() => setEditing(true)}
         onDuplicate={() => void duplicate()}
         onDelete={() => void remove()}
+        onUnarchive={() => void unarchive()}
       />
 
       <VehicleKpiRow stats={stats} />
@@ -72,10 +122,14 @@ export function VehicleDetailPage() {
       <Tabs defaultValue="specs" className="mt-6">
         <TabsList>
           <TabTrigger value="specs">Scheda tecnica</TabTrigger>
+          <TabTrigger value="maintenance">Manutenzione ({schedules.length})</TabTrigger>
           <TabTrigger value="trips">Viaggi ({stats.trips})</TabTrigger>
         </TabsList>
         <TabPanel value="specs">
-          <VehicleSpecList vehicle={vehicle} />
+          <VehicleSpecList vehicle={vehicle} driverName={driver?.name} />
+        </TabPanel>
+        <TabPanel value="maintenance">
+          <VehicleMaintenance vehicle={vehicle} />
         </TabPanel>
         <TabPanel value="trips">
           <VehicleTripHistory history={stats.history} />

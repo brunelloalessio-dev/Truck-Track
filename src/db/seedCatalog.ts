@@ -7,7 +7,8 @@
  */
 import { newId, nowIso } from '@/lib/id'
 import { vehicleType } from '@/entities/vehicleTypes'
-import type { Vehicle, VehicleTypeId } from '@/entities/types'
+import type { Driver } from '@/entities/maintenance'
+import type { ID, Vehicle, VehicleTypeId } from '@/entities/types'
 
 /** Generatore pseudocasuale con seme: i dati dimostrativi sono sempre gli stessi. */
 export function makeRandom(seed: number) {
@@ -172,11 +173,60 @@ export const FLEET_B: VehicleSpec[] = [
   },
 ]
 
-export function buildVehicle(companyId: string, spec: VehicleSpec, random: () => number): Vehicle {
+/**
+ * Le persone della rubrica, una per nome che compare nella flotta.
+ *
+ * **Passa dalla stessa regola della migrazione** — nomi uguali, stessa persona — invece di
+ * riscriverne una gemella: i dati dimostrativi devono somigliare a quelli che l'`upgrade()`
+ * produce su un archivio vero, o mostrerebbero un modello che nessun utente ha davvero.
+ */
+export function buildDrivers(companyId: ID, specs: VehicleSpec[], now: string): Driver[] {
+  const byName = new Map<string, Driver>()
+  for (const spec of specs) {
+    const key = spec.driverName.toLocaleLowerCase('it')
+    if (byName.has(key)) continue
+    byName.set(key, {
+      id: newId('drv'),
+      companyId,
+      name: spec.driverName,
+      phone: `+39 3${(Math.abs(hash(spec.driverName)) % 90) + 10} ${(Math.abs(hash(spec.plate)) % 9000000) + 1000000}`,
+      // Il numero di patente c'è su tutti: un campo facoltativo lasciato vuoto ovunque mostra un
+      // modello a metà, e nasconde proprio ciò che la rubrica serve a tenere insieme.
+      licenceNumber: `${iniziali(spec.driverName)}${(Math.abs(hash(spec.driverName)) % 9000000) + 1000000}${lettera(spec.driverName)}`,
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+  }
+  return [...byName.values()]
+}
+
+function iniziali(nome: string): string {
+  return nome
+    .split(' ')
+    .map((parte) => parte[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+function lettera(nome: string): string {
+  return String.fromCharCode(65 + (Math.abs(hash(nome)) % 26))
+}
+
+/** Numeri plausibili e sempre gli stessi: i dati dimostrativi non cambiano a ogni avvio. */
+function hash(text: string): number {
+  let value = 0
+  for (const char of text) value = (value * 31 + char.charCodeAt(0)) | 0
+  return value
+}
+
+export function buildVehicle(
+  companyId: string,
+  spec: VehicleSpec,
+  random: () => number,
+  driverId: ID | undefined,
+): Vehicle {
   const type = vehicleType(spec.typeId)
   const d = type.defaults
-  const monthsAhead = (offset: number) =>
-    new Date(Date.now() + offset * 30 * 86400_000).toISOString().slice(0, 10)
 
   return {
     id: newId('veh'),
@@ -188,7 +238,7 @@ export function buildVehicle(companyId: string, spec: VehicleSpec, random: () =>
     model: spec.model,
     year: spec.year,
     status: 'active',
-    driverName: spec.driverName,
+    driverId,
     lengthM: d.lengthM,
     widthM: d.widthM,
     heightM: d.heightM,
@@ -205,8 +255,9 @@ export function buildVehicle(companyId: string, spec: VehicleSpec, random: () =>
     fixedCostPerTrip: spec.typeId === 'semi' ? 45 : 20,
     driverCostPerHour: 22,
     odometerKm: Math.round(60_000 + random() * 400_000),
-    revisionDue: monthsAhead(Math.round(random() * 14) - 1),
-    insuranceDue: monthsAhead(Math.round(random() * 12)),
+    // Le due date di scadenza non nascono più qui: sono `MaintenanceSchedule`, e le semina
+    // `seedMaintenance.ts` — D23. Il mezzo nasce in flotta, quindi `archivedAt` è `null`.
+    archivedAt: null,
     createdAt: nowIso(),
     updatedAt: nowIso(),
   }

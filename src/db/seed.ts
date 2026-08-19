@@ -2,8 +2,18 @@ import { db } from './db'
 import { DEFAULT_SETTINGS } from './repositories'
 import { newId, nowIso } from '@/lib/id'
 import { DETOUR_FACTOR, haversine, type LngLat } from '@/lib/geo'
-import { buildVehicle, CITIES, FLEET_A, FLEET_B, makeRandom, TRIP_NAMES } from './seedCatalog'
+import {
+  buildDrivers,
+  buildVehicle,
+  CITIES,
+  FLEET_A,
+  FLEET_B,
+  makeRandom,
+  TRIP_NAMES,
+} from './seedCatalog'
+import { buildMaintenance } from './seedMaintenance'
 import { vehicleType } from '@/entities/vehicleTypes'
+import type { Driver } from '@/entities/maintenance'
 import type { Company, Depot, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 
 /** Popola il database con una flotta, una rubrica luoghi e otto mesi di viaggi storici. */
@@ -42,6 +52,7 @@ export async function seedDemoData(): Promise<void> {
       lng: 11.5416,
       lat: 45.5455,
       isDefault: true,
+      archivedAt: null,
     },
     {
       id: newId('dep'),
@@ -51,6 +62,7 @@ export async function seedDemoData(): Promise<void> {
       lng: 10.9916,
       lat: 45.4384,
       isDefault: false,
+      archivedAt: null,
     },
     {
       id: newId('dep'),
@@ -60,12 +72,29 @@ export async function seedDemoData(): Promise<void> {
       lng: 12.5695,
       lat: 44.0678,
       isDefault: true,
+      archivedAt: null,
     },
   ]
 
+  /*
+   * La rubrica nasce **prima** dei mezzi, perché è ciò a cui i mezzi si agganciano: `driverName`
+   * non è più una stringa sul mezzo ma un riferimento a una persona — D25. Gli otto autisti sono
+   * tutti diversi, quindi la deduplicazione non ha casi qui: ce li ha la migrazione, ed è là che
+   * il test la verifica.
+   */
+  const drivers: Driver[] = [
+    ...buildDrivers(companies[0].id, FLEET_A, nowIso()),
+    ...buildDrivers(companies[1].id, FLEET_B, nowIso()),
+  ]
+  const driverIdByName = new Map(drivers.map((driver) => [driver.name, driver.id]))
+
   const vehicles: Vehicle[] = [
-    ...FLEET_A.map((spec) => buildVehicle(companies[0].id, spec, random)),
-    ...FLEET_B.map((spec) => buildVehicle(companies[1].id, spec, random)),
+    ...FLEET_A.map((spec) =>
+      buildVehicle(companies[0].id, spec, random, driverIdByName.get(spec.driverName)),
+    ),
+    ...FLEET_B.map((spec) =>
+      buildVehicle(companies[1].id, spec, random, driverIdByName.get(spec.driverName)),
+    ),
   ]
 
   const places: Place[] = companies.flatMap((company) =>
@@ -78,6 +107,7 @@ export async function seedDemoData(): Promise<void> {
       lat: city.lat,
       category: 'Cliente',
       defaultServiceMinutes: 20 + Math.round(random() * 25),
+      archivedAt: null,
       createdAt: nowIso(),
     })),
   )
@@ -148,6 +178,7 @@ export async function seedDemoData(): Promise<void> {
           return {
             id: newId('stop'),
             tripId: trip.id,
+            companyId: company.id,
             seq: index,
             label: place.label,
             address: place.address,
@@ -186,6 +217,7 @@ export async function seedDemoData(): Promise<void> {
         routes.push({
           id: newId('rt'),
           tripId: trip.id,
+          companyId: company.id,
           vehicleId: vehicle.id,
           stopIds: tripStops.map((s) => s.id),
           geometry: path,
@@ -198,17 +230,34 @@ export async function seedDemoData(): Promise<void> {
     }
   }
 
+  const { records, schedules } = buildMaintenance({ companies, vehicles, drivers, random })
+
   await db.transaction(
     'rw',
-    [db.companies, db.depots, db.vehicles, db.places, db.trips, db.stops, db.routes, db.settings],
+    [
+      db.companies,
+      db.depots,
+      db.vehicles,
+      db.places,
+      db.trips,
+      db.stops,
+      db.routes,
+      db.settings,
+      db.drivers,
+      db.maintenanceRecords,
+      db.maintenanceSchedules,
+    ],
     async () => {
       await db.companies.bulkAdd(companies)
       await db.depots.bulkAdd(depots)
+      await db.drivers.bulkAdd(drivers)
       await db.vehicles.bulkAdd(vehicles)
       await db.places.bulkAdd(places)
       await db.trips.bulkAdd(trips)
       await db.stops.bulkAdd(stops)
       await db.routes.bulkAdd(routes)
+      await db.maintenanceRecords.bulkAdd(records)
+      await db.maintenanceSchedules.bulkAdd(schedules)
       await db.settings.put({ ...DEFAULT_SETTINGS, activeCompanyId: companies[0].id })
     },
   )
@@ -226,6 +275,9 @@ export async function resetDatabase(): Promise<void> {
       db.stops,
       db.routes,
       db.settings,
+      db.drivers,
+      db.maintenanceRecords,
+      db.maintenanceSchedules,
       db.apiCache,
       db.apiUsage,
     ],
@@ -239,6 +291,9 @@ export async function resetDatabase(): Promise<void> {
         db.stops.clear(),
         db.routes.clear(),
         db.settings.clear(),
+        db.drivers.clear(),
+        db.maintenanceRecords.clear(),
+        db.maintenanceSchedules.clear(),
       ])
     },
   )

@@ -3,6 +3,7 @@ import type {
   Company,
   Depot,
   Place,
+  RouteLeg,
   Settings,
   Stop,
   TimeWindow,
@@ -83,6 +84,21 @@ const minutesOfDaySchema = z.number().int().min(0).max(MINUTES_PER_DAY)
  */
 const palletCountSchema = z.number().int().nonnegative()
 
+/**
+ * Quando l'entità è uscita di scena, oppure `null` se ne fa ancora parte —
+ * [D26](../../docs/work-plan/00-decisioni-tecniche.md).
+ *
+ * **`nullable()` e non `optional()`**, ed è la differenza che conta: `null` è un valore che la
+ * riga porta scritto, l'assenza no. Con `optional()` una riga senza il campo e una con `null`
+ * direbbero la stessa cosa in due modi, e il primo lettore che ne tratta uno solo non se ne
+ * accorge — è lo stesso ragionamento che su `Stop.priority` ha portato alla scelta opposta, dove
+ * però l'assenza *era* il significato.
+ *
+ * Il prezzo è dichiarato: da qui in poi ogni file di backup più vecchio ha bisogno che il passo di
+ * innalzamento gli materializzi il campo, o fallisce la validazione.
+ */
+const archivedAtSchema = isoDateSchema.nullable()
+
 /** Vincoli di campo condivisi: form e validazione leggono da qui, mai numeri scritti a mano. */
 export const FIELD_LIMITS = {
   minVehicleYear: 1900,
@@ -135,6 +151,7 @@ export const depotSchema = z.object({
   lng: lngSchema,
   lat: latSchema,
   isDefault: z.boolean(),
+  archivedAt: archivedAtSchema,
 }) satisfies z.ZodType<Depot>
 
 export const vehicleSchema = z.object({
@@ -154,7 +171,7 @@ export const vehicleSchema = z.object({
     .max(FIELD_LIMITS.maxVehicleYear)
     .nullable(),
   status: vehicleStatusSchema,
-  driverName: z.string().optional(),
+  driverId: idSchema.optional(),
 
   lengthM: positiveNumber,
   widthM: positiveNumber,
@@ -179,8 +196,11 @@ export const vehicleSchema = z.object({
 
   odometerKm: nonNegativeNumber,
   notes: z.string().optional(),
-  revisionDue: isoDateSchema.optional(),
-  insuranceDue: isoDateSchema.optional(),
+  // Le due date di scadenza non stanno più qui: sono diventate due `MaintenanceSchedule` —
+  // [D23](../../docs/work-plan/00-decisioni-tecniche.md). Due date sganciate dal registro
+  // tornavano a divergerne al primo intervento: si faceva la revisione, nasceva il movimento, e
+  // il campo sul mezzo restava indietro a mentire.
+  archivedAt: archivedAtSchema,
 
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
@@ -197,6 +217,7 @@ export const placeSchema = z.object({
   contact: z.string().optional(),
   defaultServiceMinutes: nonNegativeNumber,
   notes: z.string().optional(),
+  archivedAt: archivedAtSchema,
   createdAt: isoDateSchema,
 }) satisfies z.ZodType<Place>
 
@@ -241,6 +262,8 @@ export const timeWindowSchema = z
 export const stopSchema = z.object({
   id: idSchema,
   tripId: idSchema,
+  // Denormalizzato dal viaggio, e l'invariante che lo rende sicuro sta su `Stop.companyId`.
+  companyId: idSchema,
   // La sequenza è una posizione nell'itinerario: interi da zero in su, senza buchi di segno.
   seq: nonNegativeInteger,
   label: requiredText,
@@ -259,14 +282,21 @@ export const stopSchema = z.object({
   notes: z.string().optional(),
 }) satisfies z.ZodType<Stop>
 
+export const routeLegSchema = z.object({
+  distanceM: nonNegativeNumber,
+  durationS: nonNegativeNumber,
+}) satisfies z.ZodType<RouteLeg>
+
 export const vehicleRouteSchema = z.object({
   id: idSchema,
   tripId: idSchema,
+  companyId: idSchema,
   vehicleId: idSchema,
   stopIds: z.array(idSchema),
   geometry: z.array(z.tuple([lngSchema, latSchema])),
   distanceM: nonNegativeNumber,
   durationS: nonNegativeNumber,
+  legs: z.array(routeLegSchema).optional(),
   provider: routeProviderSchema,
   computedAt: isoDateSchema,
 }) satisfies z.ZodType<VehicleRoute>

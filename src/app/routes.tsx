@@ -30,6 +30,19 @@ const CompaniesPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 )
+const MaintenancePage = lazy(() =>
+  import('@/features/maintenance/MaintenancePage').then((module) => ({
+    default: module.MaintenancePage,
+  })),
+)
+const DriversPage = lazy(() =>
+  import('@/features/drivers/DriversPage').then((module) => ({ default: module.DriversPage })),
+)
+const DriverDetailPage = lazy(() =>
+  import('@/features/drivers/DriverDetailPage').then((module) => ({
+    default: module.DriverDetailPage,
+  })),
+)
 
 export const router = createBrowserRouter([
   {
@@ -41,6 +54,9 @@ export const router = createBrowserRouter([
       { path: 'fleet/:vehicleId', element: <VehicleDetailPage /> },
       { path: 'trips', element: <TripsPage /> },
       { path: 'trips/:tripId', element: <TripPlannerPage /> },
+      { path: 'maintenance', element: <MaintenancePage /> },
+      { path: 'drivers', element: <DriversPage /> },
+      { path: 'drivers/:driverId', element: <DriverDetailPage /> },
       { path: 'places', element: <PlacesPage /> },
       { path: 'reports', element: <ReportsPage /> },
       { path: 'companies', element: <CompaniesPage /> },

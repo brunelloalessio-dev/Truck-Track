@@ -1362,6 +1362,115 @@ browser su righe vere, non dedotto dalla documentazione.
 
 ---
 
+## D32 — Il blocco 4: le decisioni che si prendono scrivendo il codice, e non prima
+
+Cinque scelte del blocco 4. Le prime quattro lo [Step 17](17-manutenzioni-scadenze.md) le lasciava
+esplicitamente «da decidere scrivendo il codice»: sono di dominio, non di implementazione, perché
+cambiano la data e i numeri che l'utente si ritrova in archivio. La quinta è una domanda posta al
+committente prima di cominciare.
+
+### La cadenza si conta dalla scadenza vecchia, non dal giorno in cui si chiude
+
+**Scelta:** chiudendo una scadenza ricorrente a tempo, la data nuova si ottiene sommando la cadenza
+alla **scadenza precedente**. Se il risultato cade ancora nel passato, si aggiunge un'altra cadenza
+finché supera il giorno della chiusura.
+
+**Perché.** Un bollo scaduto il 10 marzo e pagato il 25 scade comunque il 10 marzo dell'anno dopo:
+la cadenza descrive **il documento**, non il gesto di chi lo rinnova. Contare dalla chiusura
+sposterebbe la ricorrenza in avanti a ogni ritardo, e nel giro di qualche anno la revisione di marzo
+cadrebbe a settembre senza che nessuno l'abbia deciso.
+
+**Il recupero non è un dettaglio.** Su una revisione dimenticata da diciotto mesi con cadenza dodici,
+la prima regola da sola produrrebbe una data **ancora nel passato**: una scadenza appena chiusa che
+nasce già scaduta. È raro e va scritto, non lasciato all'intuito di chi legge.
+
+Il calcolo sta in `src/features/maintenance/nextDue.ts`, puro e collaudato, e comprende un caso che
+`Date` sbaglia da solo: il 31 gennaio più un mese non è il 3 marzo. `setUTCMonth` normalizza in
+silenzio il 31 febbraio, e l'errore si porta dietro a ogni rinnovo successivo.
+
+### Per le persone la data nuova non si calcola affatto
+
+**Scelta:** su una scadenza intestata a una persona il campo «prossima scadenza» nasce **vuoto** e va
+compilato. La cadenza resta come testo d'aiuto, mai come valore precompilato.
+
+**Perché.** Una patente rinnovata ha la data che c'è scritta sopra: il rinnovo vale cinque anni o tre
+a seconda dell'età, e la motorizzazione decide senza consultare questo codice. Un valore precompilato
+sarebbe corretto abbastanza spesso da essere accettato senza guardare, e sbagliato abbastanza spesso
+da mettere in archivio una data che nessun documento porta.
+
+**I chilometri invece si contano da adesso, non dalla scadenza vecchia**, ed è l'asimmetria che
+sembra un'incoerenza: un tagliando fatto a 212.000 km su una scadenza che diceva 210.000 torna fra
+30.000 km da dove il mezzo è **davvero**. L'usura non recupera il ritardo; un adempimento sì, perché
+ha un calendario suo.
+
+### `VehicleRoute.legs` entra ora, il motivo del ripiego no
+
+**Decisione del committente, 19 agosto 2026**, posta come domanda prima di scrivere la migrazione.
+
+**Scelta:** `legs` entra nel modello e `routeRepo.save` lo scrive. Il motivo del ripiego resta fuori.
+
+**La premessa del piano era sbagliata e va corretta**, perché è quella che avrebbe deciso male: lo
+[Step 06](06-pianificazione-percorso.md) diceva che farli dopo «costa una migrazione dedicata». Non è
+vero — nessuno dei due sarebbe indicizzato e nessuno dei due è obbligatorio, quindi per
+[D31](#d31--la-versione-del-file-di-backup-non-è-la-versione-di-dexie-e-la-catena-nasce-prima-di-servire)
+non richiedono né una `version()` di Dexie né un passo nella catena del backup, né oggi né fra un
+mese.
+
+**Il motivo vero è un altro, ed è migliore:** `calculateRoute` le tratte le **calcola già**, in
+entrambi i rami — reale e di ripiego — e `routeRepo.save` non aveva dove metterle. Ogni percorso
+salvato le perdeva, e riottenerle costa una chiamata di rete a quota limitata. È attrito di dati, non
+costo di migrazione.
+
+**E i due campi non sono simmetrici**, che è la parte che decide. `legs` ha un produttore che esiste
+già: nasce pieno. Il motivo del ripiego non ne ha nessuno finché `calculateRoute` non distingue le
+proprie cause — che è una casella aperta dello Step 06 — quindi nascerebbe vuoto e resterebbe vuoto,
+cioè sarebbe esattamente l'errore che [D16](#d16) ha appena finito di togliere con `Company.color`.
+
+**`legs` è l'unico campo del modello scritto prima di essere letto**, e lo si dichiara qui invece di
+lasciarlo scoprire: il consumatore è il riepilogo per tratta dello Step 06. La differenza con
+`Company.color` è che lì mancava anche chi lo scrivesse.
+
+### Si filtra dove una cosa si sceglie, non dove si conta
+
+**Scelta:** gli hook che leggono anagrafiche archiviabili nascondono gli archiviati per impostazione
+predefinita; **i percorsi che fanno i conti chiedono esplicitamente di includerli.**
+
+**Non è una regola di stile: è un difetto misurato.** Con i report lasciati al valore predefinito,
+archiviare un mezzo toglieva **4.585 € e 6.808 km** da otto mesi di consuntivo già chiuso — mentre la
+conferma prometteva che i totali passati non sarebbero cambiati. `summarizeTrip` senza il mezzo prende
+il ramo `emptyCost()`, che è zero su **ogni** campo, distanza e durata comprese: cioè esattamente il
+difetto che [D26](#d26--non-si-cancella-ciò-che-lo-storico-cita-si-archivia) esiste per togliere,
+rientrato dalla finestra insieme alla soluzione.
+
+Filtrano: l'elenco della flotta, la rubrica, il menu che assegna un mezzo a un viaggio.
+Non filtrano: i report, i riepiloghi dei viaggi, il registro, il pianificatore che **legge** il mezzo
+già assegnato, e il conteggio mostrato prima di cancellare un'azienda.
+
+**Il menu di scelta ha un caso proprio**, e sbagliarlo è peggio che non filtrare: **il valore già
+selezionato resta dentro anche se archiviato.** Se sparisse, il `<select>` non troverebbe la propria
+opzione, cadrebbe sul valore vuoto, e il primo salvataggio successivo scriverebbe quel nulla in
+archivio — cancellando in silenzio un'assegnazione che nessuno voleva togliere. La regola vive in
+`src/lib/archivable.ts` e non dentro il componente che ne ha avuto bisogno per primo, perché il caso
+torna identico su luoghi e sedi.
+
+### L'odometro resta in chilometri, ed è un'eccezione dichiarata
+
+**Scelta:** `dueOdometerKm` e `odometerKm` sulle due tabelle nuove continuano in chilometri, come
+`Vehicle.odometerKm` fa da sempre.
+
+**Perché si registra adesso.** La regola delle unità di base vuole i metri, e finora la deroga viveva
+su un campo solo senza che nessuno l'avesse decisa. Il blocco 4 la estende a due tabelle, quindi o si
+dichiara o diventa un'abitudine. **Un odometro non è una distanza percorsa**: è la lettura di uno
+strumento che il cruscotto mostra in chilometri, e che una persona ricopia guardandolo. Scriverlo in
+metri vorrebbe dire moltiplicare per mille un numero letto, per riconvertirlo in ogni schermata —
+inventando tre cifre di precisione che lo strumento non ha. L'unità sta nel nome, come ovunque nel
+progetto.
+
+Le distanze **calcolate** — `distanceM`, `RouteLeg.distanceM` — restano in metri, e la distinzione è
+quella: si converte ciò che si misura, non ciò che si legge da un quadrante.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                 |
@@ -1403,3 +1512,7 @@ browser su righe vere, non dedotto dalla documentazione.
 | 2026-08-19 | D31          | Blocco 3: la versione del **file** di backup va a 2 e Dexie resta a `version(1)`; la catena di innalzamento nasce con un passo identità dichiarato e un campione v1 congelato            |
 | 2026-08-19 | D31          | `timeWindow` in minuti dalla mezzanotte, con il limite dichiarato della mezzanotte; l'assenza di `priority` **è** la priorità normale, e si cancella con `undefined` esplicito           |
 | 2026-08-19 | D24, Step 06 | **Attuata**: `demandPallets` e `capacityPallets` esistono e si compilano; il commento sul controllo cumulativo è in `optimizer.ts`                                                       |
+| 2026-08-19 | D32          | Blocco 4: la cadenza si conta dalla scadenza vecchia; per le persone la data si chiede; `legs` entra e il motivo del ripiego no                                                          |
+| 2026-08-19 | D32, D26     | **Difetto misurato e corretto**: con il filtro sugli archiviati al valore predefinito, archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo                                   |
+| 2026-08-19 | D32, Step 06 | **Corretta una premessa**: `legs` e il motivo del ripiego non richiedevano una migrazione dedicata; il motivo per farli ora è un altro                                                   |
+| 2026-08-19 | D32, S1      | L'odometro resta in chilometri: è la lettura di uno strumento, non una distanza calcolata. Eccezione dichiarata                                                                          |

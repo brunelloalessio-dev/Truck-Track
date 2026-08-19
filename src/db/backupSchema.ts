@@ -10,6 +10,11 @@ import {
   vehicleRouteSchema,
   vehicleSchema,
 } from '@/entities/schemas'
+import {
+  driverSchema,
+  maintenanceRecordSchema,
+  maintenanceScheduleSchema,
+} from '@/entities/maintenanceSchemas'
 import type { BackupFile } from './backup'
 
 /**
@@ -38,6 +43,9 @@ export const BACKUP_TABLES = [
   'stops',
   'routes',
   'settings',
+  'drivers',
+  'maintenanceRecords',
+  'maintenanceSchedules',
 ] as const
 
 /**
@@ -55,6 +63,21 @@ export const backupDataSchema = z.object({
   stops: z.array(stopSchema),
   routes: z.array(vehicleRouteSchema),
   settings: z.array(settingsSchema),
+  /*
+   * **La rubrica e le sue scadenze contengono dati personali, e restano nel file** — deciso dal
+   * committente il 19 agosto 2026, [D25](../../docs/work-plan/00-decisioni-tecniche.md).
+   *
+   * Ometterle sembrerebbe prudenza e sarebbe il contrario: un backup che salta una tabella smette
+   * di essere una copia fedele, e al ripristino le scadenze delle persone sparirebbero **in
+   * silenzio** — una perdita muta, peggio del rischio che si voleva evitare, su quella che è
+   * l'unica rete di sicurezza dichiarata contro R03. La cifratura con una password scelta
+   * all'esportazione è stata valutata e scartata: proteggerebbe davvero, ma aggiunge un modo nuovo
+   * di perdere tutto — password dimenticata, backup inutilizzabile — a uno strumento che esiste
+   * per non perdere i dati. Al posto suo c'è un avviso, accanto al pulsante che esporta.
+   */
+  drivers: z.array(driverSchema),
+  maintenanceRecords: z.array(maintenanceRecordSchema),
+  maintenanceSchedules: z.array(maintenanceScheduleSchema),
 })
 
 /** Le chiavi che `Settings` dichiara **oggi**, prese dallo schema e non ricopiate a mano. */

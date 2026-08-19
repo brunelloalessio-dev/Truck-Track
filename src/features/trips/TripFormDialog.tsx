@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Dialog, Field, Input, Select, Switch } from '@/components/ui'
 import { useDepots, useVehicles } from '@/app/data'
@@ -29,14 +29,34 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
     if (open) setError(null)
   }, [open])
 
+  /*
+   * **I predefiniti si applicano una volta per apertura, e non ogni volta che il campo è vuoto.**
+   *
+   * Era il contrario, e «Da assegnare più avanti» **non si riusciva a scegliere**: quell'opzione
+   * vale stringa vuota, l'effetto dipendeva da `vehicleId`, e appena il valore si svuotava
+   * l'effetto ripartiva riscrivendoci dentro il primo mezzo della flotta. Il menu tornava indietro
+   * da solo, e un viaggio senza mezzo — che il modello ammette eccome, `vehicleIds: []` — non si
+   * poteva creare.
+   *
+   * La causa è quella di sempre: **la stringa vuota voleva dire due cose diverse** — «non ho ancora
+   * caricato la flotta» e «ho deciso di non assegnare nessuno» — e una condizione sola non può
+   * distinguerle. Il riferimento tiene la differenza fuori dal valore, dove appartiene.
+   *
+   * Non basta guardare `open`: gli elenchi arrivano da `useLiveQuery` e possono essere ancora vuoti
+   * nell'istante in cui il dialogo si apre. Si aspetta il primo elenco non vuoto, e da lì in poi la
+   * scelta è dell'utente.
+   */
+  const prefilled = useRef(false)
   useEffect(() => {
-    if (!depotId && depots.length > 0)
-      setDepotId(depots.find((d) => d.isDefault)?.id ?? depots[0].id)
-  }, [depots, depotId])
-
-  useEffect(() => {
-    if (!vehicleId && vehicles.length > 0) setVehicleId(vehicles[0].id)
-  }, [vehicles, vehicleId])
+    if (!open) {
+      prefilled.current = false
+      return
+    }
+    if (prefilled.current || depots.length === 0) return
+    prefilled.current = true
+    setDepotId(depots.find((depot) => depot.isDefault)?.id ?? depots[0].id)
+    setVehicleId(vehicles[0]?.id ?? '')
+  }, [open, depots, vehicles])
 
   const create = async () => {
     if (!depotId) return

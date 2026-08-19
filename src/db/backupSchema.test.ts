@@ -10,6 +10,9 @@ import type { BackupFile } from './backup'
 import {
   sampleCompany,
   sampleDepot,
+  sampleDriver,
+  sampleMaintenanceRecord,
+  sampleMaintenanceSchedule,
   samplePlace,
   sampleRoute,
   sampleSettings,
@@ -33,6 +36,9 @@ function sampleBackup(): BackupFile {
       stops: [sampleStop()],
       routes: [sampleRoute()],
       settings: [sampleSettings()],
+      drivers: [sampleDriver()],
+      maintenanceRecords: [sampleMaintenanceRecord()],
+      maintenanceSchedules: [sampleMaintenanceSchedule()],
     },
   }
 }

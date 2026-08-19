@@ -13,7 +13,13 @@ export interface CompanyCardProps {
 }
 
 export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
-  const vehicles = useVehicles(company.id)
+  /*
+   * **Archiviati compresi**, perché `companyRepo.remove` cancella tutti i mezzi dell'azienda senza
+   * guardare `archivedAt`: con il valore predefinito il numero mostrato prima di un'operazione
+   * irreversibile sarebbe più basso di quello che sta per succedere. Vedi la nota su `useVehicles`
+   * in `src/app/data.ts` — si filtra dove un mezzo si sceglie, non dove si conta.
+   */
+  const vehicles = useVehicles(company.id, { includeArchived: true })
   const confirm = useConfirm()
 
   const remove = async () => {

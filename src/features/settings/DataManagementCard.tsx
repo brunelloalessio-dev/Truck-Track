@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, KeyRound, RotateCcw, TriangleAlert, Upload } from 'lucide-react'
+import { Download, KeyRound, RotateCcw, ShieldAlert, TriangleAlert, Upload } from 'lucide-react'
 import { Button, Card, CardBody, CardHeader, useConfirm } from '@/components/ui'
 import { downloadBackup, exportAll, importAll, readValidatedBackup } from '@/db/backup'
 import { resetDatabase, seedDemoData } from '@/db/seed'
@@ -128,6 +128,28 @@ export function DataManagementCard() {
             }}
           />
         </div>
+
+        {/*
+          **L'avviso sui dati personali sta qui, accanto al pulsante**, e non in una pagina di
+          informativa: è dove la decisione si prende — [D25]. Un testo che si legge una volta e si
+          dimentica non protegge nessuno.
+
+          Nessun colore: il colore in questa applicazione dice uno stato, e «il file contiene dati
+          personali» non è uno stato — è una proprietà permanente del file. Il peso lo dà
+          `font-medium` sulla frase che conta, non una tinta (guardrail S4).
+        */}
+        <p className="flex items-start gap-2 text-[13px] text-muted leading-relaxed">
+          <ShieldAlert size={13} className="shrink-0 mt-0.5" />
+          <span>
+            <span className="font-medium text-fg">
+              Il file contiene dati personali degli autisti
+            </span>{' '}
+            — nomi, contatti, e le scadenze di patente, CQC, carta tachigrafica e visita medica.
+            Trattalo come un documento riservato: sono nel backup apposta, perché ometterli
+            renderebbe il file una copia infedele e al ripristino quelle scadenze sparirebbero senza
+            dirlo.
+          </span>
+        </p>
 
         {/* Va detto prima, non scoperto dopo: il file è una copia fedele dei dati, non del
             computer su cui girano. */}

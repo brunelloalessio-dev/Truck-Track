@@ -35,14 +35,9 @@ export function VehicleFormCosts({ form }: { form: VehicleFormApi }) {
         </Field>
       </div>
 
-      <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
-        <Field label="Scadenza revisione" error={errors.revisionDue?.message}>
-          <Input type="date" {...register('revisionDue')} />
-        </Field>
-        <Field label="Scadenza assicurazione" error={errors.insuranceDue?.message}>
-          <Input type="date" {...register('insuranceDue')} />
-        </Field>
-      </div>
+      {/* Le due scadenze non si compilano più qui — [D23]. Erano due date senza storia e senza
+          importo: fatta la revisione, la data andava riscritta a mano e quella vecchia si perdeva.
+          Ora sono righe del registro, e si creano dalla zona Manutenzioni. */}
 
       {/* Il campo esisteva nel modello dati ma non aveva interfaccia: si salvava sempre vuoto. */}
       <Field label="Note">

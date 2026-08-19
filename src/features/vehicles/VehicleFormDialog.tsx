@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, Dialog, TabPanel, TabTrigger, Tabs, TabsList } from '@/components/ui'
 import { vehicleRepo } from '@/db/repositories'
+import { useDrivers } from '@/app/data'
 import { isVehicleFormTab, tabOfField, type VehicleFormTab } from './vehicleFormTabs'
 import { useVehicleForm, type VehicleDraft } from './useVehicleForm'
 import { VehicleFormCosts } from './VehicleFormCosts'
@@ -29,14 +30,19 @@ function cleaned(draft: VehicleDraft): Omit<VehicleDraft, 'capacityPallets'> & {
 } {
   return {
     ...draft,
-    revisionDue: draft.revisionDue || undefined,
-    insuranceDue: draft.insuranceDue || undefined,
+    // La stringa vuota del `<select>` significa «nessun autista», e nel modello si dice con
+    // l'assenza del campo: `undefined` esplicito lo **cancella** da chi ne aveva uno, mentre una
+    // chiave omessa non sarebbe un'istruzione e lascerebbe in archivio il riferimento vecchio.
+    driverId: draft.driverId || undefined,
     capacityPallets: draft.capacityPallets ?? undefined,
   }
 }
 
 export function VehicleFormDialog({ open, onClose, companyId, vehicle }: VehicleFormDialogProps) {
   const form = useVehicleForm(vehicle, open)
+  // Solo le persone attive: assegnare a un mezzo qualcuno che ha lasciato l'azienda è precisamente
+  // ciò che l'archiviazione serve a impedire.
+  const drivers = useDrivers(companyId)
   const [tab, setTab] = useState<VehicleFormTab>('identity')
 
   useEffect(() => {
@@ -94,10 +100,10 @@ export function VehicleFormDialog({ open, onClose, companyId, vehicle }: Vehicle
         <TabsList>
           <TabTrigger value="identity">Identità</TabTrigger>
           <TabTrigger value="technical">Dati tecnici</TabTrigger>
-          <TabTrigger value="costs">Costi e scadenze</TabTrigger>
+          <TabTrigger value="costs">Costi e note</TabTrigger>
         </TabsList>
         <TabPanel value="identity">
-          <VehicleFormIdentity form={form} />
+          <VehicleFormIdentity form={form} drivers={drivers} />
         </TabPanel>
         <TabPanel value="technical">
           <VehicleFormTechnical form={form} />

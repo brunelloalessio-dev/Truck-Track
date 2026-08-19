@@ -1,7 +1,15 @@
 import { useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
-import { DEFAULT_SETTINGS, settingsRepo } from '@/db/repositories'
+import {
+  DEFAULT_SETTINGS,
+  driverRepo,
+  maintenanceRecordRepo,
+  maintenanceScheduleRepo,
+  settingsRepo,
+  vehicleRepo,
+} from '@/db/repositories'
+import type { MaintenanceSubjectKind } from '@/entities/maintenance'
 import { getOrsApiKey, subscribeOrsApiKey } from '@/services/apiKey'
 import { getLastBackupAt, subscribeLastBackup } from '@/services/backupJournal'
 import { prefersReducedMotion, subscribeReducedMotion } from '@/lib/reducedMotion'
@@ -40,14 +48,35 @@ export function useActiveCompany() {
   return useLiveQuery(async () => (id ? db.companies.get(id) : undefined), [id])
 }
 
-export function useVehicles(companyId?: string) {
+/**
+ * I mezzi dell'azienda. **Gli archiviati restano fuori**, se non li si chiede.
+ *
+ * È la metà visibile di [D26](../../docs/work-plan/00-decisioni-tecniche.md): un mezzo venduto non
+ * deve comparire fra quelli che si possono assegnare a un viaggio, e la sua storia deve restare
+ * consultabile.
+ *
+ * **Chi fa i conti deve chiedere `includeArchived: true`, e la trappola è stata misurata.** Il
+ * valore predefinito nasconde righe, e `summarizeTrip` senza il mezzo prende il ramo `emptyCost()`
+ * — che è zero su **ogni** campo, distanza e durata comprese. Con i report lasciati al valore
+ * predefinito, archiviare un mezzo toglieva **4.585 € e 6.808 km** da otto mesi di consuntivo già
+ * chiuso, mentre la conferma prometteva che i totali passati non sarebbero cambiati: cioè
+ * esattamente il difetto che D26 esiste per togliere, rientrato dalla finestra.
+ *
+ * La regola che ne esce: **si filtra dove un mezzo si sceglie, non dove si conta.** Elenco della
+ * flotta e assegnazione a un viaggio filtrano; report, riepiloghi e registro no.
+ */
+export function useVehicles(companyId?: string, options?: { includeArchived?: boolean }) {
+  const includeArchived = options?.includeArchived ?? false
   return useLiveQuery(
     async () => {
       if (!companyId) return []
       const list = await db.vehicles.where('companyId').equals(companyId).toArray()
-      return list.sort((a, b) => a.name.localeCompare(b.name))
+      // Il filtro è in JavaScript e non un indice: IndexedDB non accetta `null` come chiave, quindi
+      // un indice su `archivedAt` conterrebbe le sole righe archiviate — l'opposto di ciò che serve.
+      const visible = includeArchived ? list : list.filter((v) => v.archivedAt === null)
+      return visible.sort((a, b) => a.name.localeCompare(b.name))
     },
-    [companyId],
+    [companyId, includeArchived],
     [],
   )
 }
@@ -64,14 +93,17 @@ export function useDepots(companyId?: string) {
   )
 }
 
-export function usePlaces(companyId?: string) {
+/** Vedi `useVehicles`: i luoghi archiviati restano fuori se non li si chiede. */
+export function usePlaces(companyId?: string, options?: { includeArchived?: boolean }) {
+  const includeArchived = options?.includeArchived ?? false
   return useLiveQuery(
     async () => {
       if (!companyId) return []
       const list = await db.places.where('companyId').equals(companyId).toArray()
-      return list.sort((a, b) => a.label.localeCompare(b.label))
+      const visible = includeArchived ? list : list.filter((p) => p.archivedAt === null)
+      return visible.sort((a, b) => a.label.localeCompare(b.label))
     },
-    [companyId],
+    [companyId, includeArchived],
     [],
   )
 }
@@ -112,32 +144,136 @@ export function useRoutes(tripId?: string) {
   )
 }
 
-/** Tutti i percorsi della company, usati dai riepiloghi e dai grafici. */
+/**
+ * Tutti i percorsi della company, usati dai riepiloghi e dai grafici.
+ *
+ * **Da oggi passa da un indice**, e non è un dettaglio di prestazioni: fino alla `version(2)` qui
+ * si leggeva `db.routes.toArray()` — la tabella **intera di tutte le aziende** — per poi filtrare
+ * in JavaScript, e su `routes` ogni riga si trascina dietro la geometria completa del percorso.
+ * `companyId` sulla riga esiste esattamente per togliere questa lettura.
+ */
 export function useCompanyRoutes(companyId?: string) {
+  return useLiveQuery(
+    async () => (companyId ? db.routes.where('companyId').equals(companyId).toArray() : []),
+    [companyId],
+    [],
+  )
+}
+
+/** Tutte le tappe della company. Vedi `useCompanyRoutes`: stessa lettura, stesso motivo. */
+export function useCompanyStops(companyId?: string) {
+  return useLiveQuery(
+    async () => (companyId ? db.stops.where('companyId').equals(companyId).toArray() : []),
+    [companyId],
+    [],
+  )
+}
+
+// ----------------------------------------------- Rubrica e registro (blocco 4)
+
+/** Le persone della rubrica. Le archiviate restano fuori se non le si chiede — vedi `useVehicles`. */
+export function useDrivers(companyId?: string, options?: { includeArchived?: boolean }) {
+  const includeArchived = options?.includeArchived ?? false
   return useLiveQuery(
     async () => {
       if (!companyId) return []
-      const trips = await db.trips.where('companyId').equals(companyId).toArray()
-      const tripIds = new Set(trips.map((t) => t.id))
-      const routes = await db.routes.toArray()
-      return routes.filter((r) => tripIds.has(r.tripId))
+      const list = await driverRepo.listByCompany(companyId)
+      const visible = includeArchived ? list : list.filter((d) => d.archivedAt === null)
+      return visible.sort((a, b) => a.name.localeCompare(b.name))
+    },
+    [companyId, includeArchived],
+    [],
+  )
+}
+
+/**
+ * Una persona, archiviata o no.
+ *
+ * Non filtra: si arriva qui da un collegamento, e chi apre la scheda di chi ha lasciato l'azienda
+ * deve trovarcela — nasconderla darebbe «persona non trovata» per un mezzo che ancora la cita
+ * nello storico.
+ */
+export function useDriver(id?: string) {
+  return useLiveQuery(async () => (id ? driverRepo.get(id) : undefined), [id])
+}
+
+export function useMaintenanceRecords(companyId?: string) {
+  return useLiveQuery(
+    async () => {
+      if (!companyId) return []
+      const list = await maintenanceRecordRepo.listByCompany(companyId)
+      // La più recente in cima: è l'ordine in cui un registro si legge.
+      return list.sort((a, b) => b.date.localeCompare(a.date))
     },
     [companyId],
     [],
   )
 }
 
-/** Tutte le tappe della company, usate dai riepiloghi e dai grafici. */
-export function useCompanyStops(companyId?: string) {
+export function useMaintenanceSchedules(companyId?: string) {
+  return useLiveQuery(
+    async () => (companyId ? maintenanceScheduleRepo.listByCompany(companyId) : []),
+    [companyId],
+    [],
+  )
+}
+
+/**
+ * Le scadenze di **tutte** le aziende.
+ *
+ * È l'unica lettura del progetto che ignora l'azienda attiva, e lo fa apposta: una scadenza
+ * invisibile perché si stava guardando un'altra azienda è una scadenza che si scopre in ritardo,
+ * ed è esattamente il caso che il riquadro delle incombenze esiste per evitare.
+ */
+export function useAllSchedules() {
+  return useLiveQuery(() => maintenanceScheduleRepo.listAll(), [], [])
+}
+
+/**
+ * Mezzi e persone di **tutte** le aziende, archiviati compresi.
+ *
+ * Serve al riquadro delle incombenze, che legge le scadenze di tutte le aziende e deve saper dire
+ * di chi è ciascuna: un mezzo archiviato non va assegnato a un viaggio, ma la sua targa serve
+ * comunque a leggere una riga che lo cita.
+ *
+ * Sta qui e non dentro il componente perché è dove l'interfaccia va a chiedere i dati — la
+ * convenzione vale anche quando la query è composta invece che diretta.
+ */
+export function useAllSubjects(companyIds: string[]) {
+  // La chiave è la stringa e non l'array: `useLiveQuery` confronta le dipendenze per identità, e
+  // un array ricostruito a ogni render rieseguirebbe la query a ogni render.
+  const key = companyIds.join(',')
   return useLiveQuery(
     async () => {
-      if (!companyId) return []
-      const trips = await db.trips.where('companyId').equals(companyId).toArray()
-      const tripIds = new Set(trips.map((trip) => trip.id))
-      const stops = await db.stops.toArray()
-      return stops.filter((stop) => tripIds.has(stop.tripId))
+      const ids = key === '' ? [] : key.split(',')
+      const [vehicles, drivers] = await Promise.all([
+        Promise.all(ids.map((id) => vehicleRepo.listByCompany(id))),
+        Promise.all(ids.map((id) => driverRepo.listByCompany(id))),
+      ])
+      return { vehicles: vehicles.flat(), drivers: drivers.flat() }
     },
-    [companyId],
+    [key],
+    { vehicles: [], drivers: [] },
+  )
+}
+
+/** Le voci di registro di un intestatario: è ciò che alimenta la vista per mezzo e per persona. */
+export function useSubjectRecords(kind?: MaintenanceSubjectKind, id?: string) {
+  return useLiveQuery(
+    async () => {
+      if (!kind || !id) return []
+      const list = await maintenanceRecordRepo.listBySubject({ kind, id })
+      return list.sort((a, b) => b.date.localeCompare(a.date))
+    },
+    [kind, id],
+    [],
+  )
+}
+
+export function useSubjectSchedules(kind?: MaintenanceSubjectKind, id?: string) {
+  return useLiveQuery(
+    async () => (kind && id ? maintenanceScheduleRepo.listBySubject({ kind, id }) : []),
+    [kind, id],
     [],
   )
 }

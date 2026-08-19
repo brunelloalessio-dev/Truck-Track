@@ -19,7 +19,8 @@ export function useTripSummaries(): TripSummariesResult {
   const companyId = useActiveCompanyId()
   const trips = useTrips(companyId)
   const routes = useCompanyRoutes(companyId)
-  const vehicles = useVehicles(companyId)
+  // Archiviati compresi: vedi `useReportData`. Un riepilogo di viaggio è un conto, non una scelta.
+  const vehicles = useVehicles(companyId, { includeArchived: true })
   const stops = useCompanyStops(companyId)
   const settings = useSettings()
 

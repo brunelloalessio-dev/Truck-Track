@@ -1,19 +1,5 @@
 import { z } from 'zod'
-import { FIELD_LIMITS, isoDateSchema, vehicleSchema } from '@/entities/schemas'
-
-/**
- * Una data non compilata arriva dal campo come stringa vuota, non come valore assente.
- *
- * Si accetta qui e si converte in valore assente al salvataggio, invece di trasformarla nello
- * schema: una trasformazione renderebbe il tipo in ingresso `unknown`, e da lì in poi il form
- * perderebbe ogni controllo sui propri campi.
- */
-const optionalDate = z
-  .string()
-  .optional()
-  .refine((value) => !value || isoDateSchema.safeParse(value).success, {
-    message: 'Data non valida',
-  })
+import { FIELD_LIMITS, vehicleSchema } from '@/entities/schemas'
 
 /**
  * Un campo numerico svuotato produce `NaN`, non zero. È il comportamento corretto — zero è un
@@ -30,7 +16,9 @@ const requiredNumber = (message: string) =>
  * descrivere il tipo che non torna.
  */
 export const vehicleDraftSchema = vehicleSchema
-  .omit({ id: true, companyId: true, createdAt: true, updatedAt: true })
+  // `archivedAt` esce come i quattro campi tecnici: non è una cosa che si compila in un form —
+  // l'archiviazione è un gesto proprio, con la sua conferma, in fondo alla scheda del mezzo.
+  .omit({ id: true, companyId: true, createdAt: true, updatedAt: true, archivedAt: true })
   .extend({
     name: z.string().min(1, 'Il nome è obbligatorio'),
     plate: z.string().min(1, 'La targa è obbligatoria'),
@@ -97,8 +85,14 @@ export const vehicleDraftSchema = vehicleSchema
       .max(FIELD_LIMITS.maxVehicleYear, `Non dopo il ${FIELD_LIMITS.maxVehicleYear}`)
       .nullable(),
 
-    revisionDue: optionalDate,
-    insuranceDue: optionalDate,
+    /*
+     * Il riferimento all'autista arriva dal `<select>` come **stringa vuota** quando nessuno è
+     * scelto, non come valore assente: è il modo in cui un `<option value="">` si esprime. Si
+     * accetta qui e si converte in valore assente al salvataggio, esattamente come si faceva con
+     * le date — trasformarlo nello schema renderebbe il tipo in ingresso `unknown`, e da lì in poi
+     * il form perderebbe ogni controllo sui propri campi.
+     */
+    driverId: z.string().optional(),
   })
 
 export type VehicleDraft = z.infer<typeof vehicleDraftSchema>

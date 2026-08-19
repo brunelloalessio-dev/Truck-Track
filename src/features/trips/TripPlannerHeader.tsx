@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Copy, Trash2 } from 'lucide-react'
 import { Button, Input, Select } from '@/components/ui'
 import { TRIP_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
+import { selectableOptions } from '@/lib/archivable'
 import { tripRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
 import type { Trip, TripStatus, Vehicle } from '@/entities/types'
@@ -95,6 +96,16 @@ export function TripPlannerHeader({
         ))}
       </Select>
 
+      {/*
+        **Qui il mezzo si sceglie, quindi qui si filtra.** `useTripPlanner` legge gli archiviati
+        compresi — senza, un viaggio dell'anno scorso il cui mezzo è stato venduto perderebbe
+        percorso e costo — ma un mezzo venduto non deve comparire fra quelli assegnabili, che è
+        l'altra metà di [D26](../../../docs/work-plan/00-decisioni-tecniche.md).
+
+        L'eccezione per quello **già** assegnato non è un dettaglio: senza, il `<select>` non
+        troverebbe la propria opzione, cadrebbe su «nessun mezzo» e il primo salvataggio scriverebbe
+        quel nulla in archivio.
+      */}
       <Select
         value={selectedVehicleId ?? ''}
         onChange={(event) => onVehicleChange(event.target.value)}
@@ -102,9 +113,10 @@ export function TripPlannerHeader({
         aria-label="Mezzo assegnato"
       >
         <option value="">Nessun mezzo assegnato</option>
-        {vehicles.map((vehicle) => (
+        {selectableOptions(vehicles, selectedVehicleId).map((vehicle) => (
           <option key={vehicle.id} value={vehicle.id}>
             {vehicle.name} — {vehicleType(vehicle.typeId).short}
+            {vehicle.archivedAt !== null ? ' (archiviato)' : ''}
           </option>
         ))}
       </Select>

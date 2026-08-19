@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { Input, Select } from '@/components/ui'
+import { Input, Select, Switch } from '@/components/ui'
 import { VEHICLE_STATUS_LABELS, VEHICLE_TYPES } from '@/entities/vehicleTypes'
 
 export interface FleetFiltersProps {
@@ -9,6 +9,8 @@ export interface FleetFiltersProps {
   onTypeId: (value: string) => void
   status: string
   onStatus: (value: string) => void
+  showArchived: boolean
+  onShowArchived: (value: boolean) => void
 }
 
 export function FleetFilters({
@@ -18,6 +20,8 @@ export function FleetFilters({
   onTypeId,
   status,
   onStatus,
+  showArchived,
+  onShowArchived,
 }: FleetFiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -62,6 +66,10 @@ export function FleetFilters({
           </option>
         ))}
       </Select>
+      {/* Archiviato non è uno stato del mezzo ma della sua appartenenza alla flotta, e per questo
+          è un interruttore invece di una voce dentro «Tutti gli stati»: un mezzo venduto può
+          benissimo essere stato «in servizio» il giorno in cui è uscito. */}
+      <Switch checked={showArchived} onChange={onShowArchived} label="Mostra archiviati" />
     </div>
   )
 }

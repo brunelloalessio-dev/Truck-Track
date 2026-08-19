@@ -4,14 +4,27 @@ import { Badge, Card } from '@/components/ui'
 import { VehicleTypeIcon } from '@/components/VehicleTypeIcon'
 import { VEHICLE_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { num, weight } from '@/lib/format'
-import { worstExpiry } from './expiry'
+import type { ExpiryStatus } from '@/lib/expiry'
 import type { Vehicle } from '@/entities/types'
 
 const STATUS_TONE = { active: 'success', maintenance: 'warn', inactive: 'neutral' } as const
 
-export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
+export interface VehicleCardProps {
+  vehicle: Vehicle
+  /** Il nome di chi guida, risolto dalla rubrica: la scheda non sa interrogare l'archivio. */
+  driverName?: string
+  /**
+   * La scadenza peggiore fra quelle del mezzo.
+   *
+   * **Arriva da fuori e non si calcola qui**, ed è il cambiamento che [D23] porta con sé: prima le
+   * due date stavano sulla riga del mezzo e la scheda se le leggeva da sola; ora sono righe di una
+   * tabella, e una scheda che le andasse a cercare farebbe una query per ogni mezzo della griglia.
+   */
+  expiry?: ExpiryStatus | null
+}
+
+export function VehicleCard({ vehicle, driverName, expiry }: VehicleCardProps) {
   const type = vehicleType(vehicle.typeId)
-  const expiry = worstExpiry(vehicle.revisionDue, vehicle.insuranceDue)
 
   return (
     <Link to={`/fleet/${vehicle.id}`} className="block group">
@@ -57,14 +70,15 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
             <span className="flex items-center gap-1 text-subtle">
               <User size={11} /> Autista
             </span>
-            <span className="block mt-0.5 text-fg font-medium truncate">
-              {vehicle.driverName || '—'}
-            </span>
+            <span className="block mt-0.5 text-fg font-medium truncate">{driverName || '—'}</span>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex items-center gap-2 flex-wrap">
           <Badge>{type.short}</Badge>
+          {/* Archiviato è uno stato, quindi il colore è ammesso — ma è uno stato *neutro*: il mezzo
+              non è in allarme, è uscito di flotta. La pastiglia grigia lo dice senza gridarlo. */}
+          {vehicle.archivedAt !== null && <Badge>Archiviato</Badge>}
           {expiry && expiry.level !== 'ok' && (
             <Badge tone={expiry.level === 'expired' ? 'danger' : 'warn'}>
               <AlertTriangle size={10} /> Scadenza {expiry.label}

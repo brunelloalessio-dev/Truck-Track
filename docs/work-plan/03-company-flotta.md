@@ -1,6 +1,6 @@
 # Step 03 — Company e gestione flotta
 
-> Stato: **[~] In corso — 15/26 fatti, 7 a metà** · Taglia: **L** · Dipende da: Step 02
+> Stato: **[~] In corso — 16/26 fatti, 6 a metà** · Taglia: **L** · Dipende da: Step 02
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 7, tranne il contrassegno di motorizzazione che passa al blocco 5 e la capacità in bancali, **chiusa dal blocco 3** insieme al campo gemello sulla tappa.
 
@@ -46,7 +46,9 @@ leggibile grazie alle icone per tipologia.
         sarebbe sempre presente, cioè il contrario di opzionale
   - [x] Consumi: km/l, tipo di carburante, capacità serbatoio
   - [x] Costi: costo extra al km, costo fisso per viaggio, costo orario autista
-  - [~] Operatività: autista assegnato, sede base, stato, note
+  - [~] Operatività: autista assegnato, sede base, stato, note. **L'autista è chiuso dal blocco 4**:
+    non è più una stringa libera ma una scelta dalla rubrica — [D25](00-decisioni-tecniche.md).
+    Resta aperta la **sede base** del mezzo, che è un campo che il modello non ha
 - [x] Precompilazione intelligente dei campi dai default della tipologia scelta
 - [x] Duplicazione di un mezzo esistente (una flotta ha spesso mezzi gemelli)
 - [x] Validazione con messaggi chiari e in italiano
@@ -70,8 +72,14 @@ cinque valori esistenti:
 
 ### Manutenzione
 
-- [~] Registro scadenze per mezzo: revisione, assicurazione, bollo, tagliando
-- [x] Segnalazione visiva delle scadenze imminenti o superate nella griglia flotta
+- [x] Registro scadenze per mezzo: revisione, assicurazione, bollo, tagliando. _Chiusa dal blocco 4._
+      Non sono più due date sul mezzo: sono righe di `MaintenanceSchedule`, con storia, importo e
+      cadenza — [D23](00-decisioni-tecniche.md). La scheda del mezzo ha una scheda «Manutenzione» che
+      le mostra insieme al registro, e il tagliando è la specie **a chilometri**, non a data
+- [x] Segnalazione visiva delle scadenze imminenti o superate nella griglia flotta. _Rifatta dal
+      blocco 4:_ la pastiglia non legge più due campi del mezzo ma la scadenza peggiore fra le sue,
+      calcolata una volta sola per tutta la griglia e passata alla scheda — una ricerca per scheda
+      sarebbe stata un lavoro quadratico a ogni render
 
 ## Definizione di completato
 
@@ -89,6 +97,9 @@ filtro per disponibilità. Aggiungerle tocca `types.ts`, `schemas.ts`, lo schema
 
 Una casella lasciata vuota era invece **sottostimata**: il registro scadenze ha già revisione e
 assicurazione modificabili dal form; mancano bollo e tagliando e la vista di registro.
+**Chiusa dal blocco 4**, e non nel modo che questa riga prevedeva: le due date non sono state
+affiancate da altre due, sono **uscite dal mezzo** per diventare righe di una tabella con storia e
+importo. Il form del mezzo oggi non ha più nessuna scadenza dentro.
 
 **I depositi sono già completi nel modello e mai scritti dall'interfaccia** — `Depot`, `depotSchema`
 e `depotRepo` con create/update/remove esistono, ma nessun componente li chiama in scrittura. Il

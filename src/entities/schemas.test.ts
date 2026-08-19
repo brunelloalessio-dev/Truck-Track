@@ -132,13 +132,26 @@ describe('vehicleSchema', () => {
     expect(vehicleSchema.safeParse({ ...sampleVehicle(), axles: 2.5 }).success).toBe(false)
   })
 
-  it('rifiuta una scadenza che non è una data reale', () => {
-    expect(vehicleSchema.safeParse({ ...sampleVehicle(), revisionDue: '2027-02-30' }).success).toBe(
+  it('rifiuta una data di archiviazione che non è una data reale', () => {
+    // Le due scadenze non stanno più qui — sono `MaintenanceSchedule`, D23 — ma il mezzo una data
+    // ce l'ha ancora, e va controllata con lo stesso rigore: `Date` normalizza il 30 febbraio in
+    // silenzio, e senza il confronto sui componenti passerebbe per valida.
+    expect(vehicleSchema.safeParse({ ...sampleVehicle(), archivedAt: '2027-02-30' }).success).toBe(
       false,
     )
     expect(
-      vehicleSchema.safeParse({ ...sampleVehicle(), insuranceDue: 'prossimo mese' }).success,
+      vehicleSchema.safeParse({ ...sampleVehicle(), archivedAt: 'il mese scorso' }).success,
     ).toBe(false)
+  })
+
+  it('accetta un mezzo archiviato, e uno che è ancora in flotta', () => {
+    // `null` è un valore che la riga porta scritto, e vuol dire «ne fa ancora parte». L'assenza
+    // della chiave invece **non** è ammessa: due modi di dire la stessa cosa sono uno di troppo.
+    expect(vehicleSchema.safeParse({ ...sampleVehicle(), archivedAt: '2026-08-01' }).success).toBe(
+      true,
+    )
+    const { archivedAt: _drop, ...senzaCampo } = sampleVehicle()
+    expect(vehicleSchema.safeParse(senzaCampo).success).toBe(false)
   })
 })
 
