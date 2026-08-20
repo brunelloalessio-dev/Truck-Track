@@ -297,11 +297,11 @@ parte che ha sbagliato tre volte quando la faceva una persona.
 
 ## Soglie di revisione multiagente
 
-| Momento               | Condizione                                                                                    | Azione                                                      |
-| --------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Prima di implementare | il piano tocca più di 3 file, cambia lo schema Dexie, o introduce un nuovo layer              | invoca il subagent `supervisor` sul riepilogo del piano     |
-| Fine implementazione  | più di 2 file toccati, oppure più di 80 righe complessive                                     | invoca il subagent `critic`, oppure lancia `/review`        |
-| Sempre                | tocchi `src/db/`, `src/services/cache.ts` o una funzione di calcolo costi o di ottimizzazione | invoca il subagent `critic`, a prescindere dalla dimensione |
+| Momento               | Condizione                                                                                    | Azione                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Prima di implementare | il piano tocca più di 3 file, cambia lo schema Dexie, o introduce un nuovo layer              | invoca il subagent `supervisor` sul piano, con i file citati |
+| Fine implementazione  | più di 2 file toccati, oppure più di 80 righe complessive                                     | invoca il subagent `critic`, oppure lancia `/review`         |
+| Sempre                | tocchi `src/db/`, `src/services/cache.ts` o una funzione di calcolo costi o di ottimizzazione | invoca il subagent `critic`, a prescindere dalla dimensione  |
 
 Sotto soglia si procede senza cerimonia: il costo del flusso multiagente deve restare proporzionato
 al rischio della modifica.
