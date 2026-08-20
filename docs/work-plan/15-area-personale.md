@@ -1,6 +1,6 @@
 # Step 15 — Area personale e comparatore di mezzi
 
-> Stato: **[ ] Da fare — 0/17, 1 a metà** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi e modello a due fonti di energia)
+> Stato: **[x] Completato — 16/17, 1 rientrata** · Taglia: **L** · Dipende da: 06 (percorso), 08 (costi e modello a due fonti di energia)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 9.
 
@@ -68,39 +68,42 @@ quello lo modelliamo noi.
 
 ### Anagrafica personale
 
-- [ ] Contrassegno di specie su `Company` — azienda o garage personale — con la sua migrazione. È
+- [x] Contrassegno di specie su `Company` — azienda o garage personale — con la sua migrazione. È
       un campo solo, additivo: la migrazione costosa del proprietario polimorfo è stata **cancellata**
       dal committente, vedi [D23](00-decisioni-tecniche.md)
-- [ ] Il garage personale **non entra nelle somme aziendali**: report, KPI e confronti fra mezzi
+- [x] Il garage personale **non entra nelle somme aziendali**: report, KPI e confronti fra mezzi
       restano dentro il proprio titolare. È la sola conseguenza vera della scelta, ed è una regola
       di interfaccia da verificare una per una, non una proprietà che il modello garantisce da sé
-- [~] Tipologie nuove: **motociclo e scooter**, con le rispettive icone. L'automobile esiste già,
-  con la sua icona: la casella prometteva più lavoro di quanto ne resti
-- [ ] Scheda del mezzo personale: targa, marca, modello, anno, motorizzazione, consumo reale,
+- [-] Tipologie nuove: motociclo e scooter — **rientrata il 20 agosto 2026 su decisione del
+  committente**: «rimuovi direttamente i motocicli». Cade con essa la decisione 3 di questo step,
+  quella sul profilo di percorso, perché non ha più un soggetto. Al suo posto il garage accoglie
+  **le tipologie da patente B**, cioè quelle che il calcolo del percorso tratta già come automobili
+  — un criterio che i mezzi hanno di loro e non un elenco da tenere allineato — [D39](00-decisioni-tecniche.md)
+- [x] Scheda del mezzo personale: targa, marca, modello, anno, motorizzazione, consumo reale,
       capacità del serbatoio o della batteria
-- [ ] Consumo reale invece di quello dichiarato: chi tiene i pieni sa che sono due numeri diversi
-- [ ] Sezione separata nella navigazione, che non si mescola alla flotta aziendale
+- [x] Consumo reale invece di quello dichiarato: chi tiene i pieni sa che sono due numeri diversi
+- [x] Sezione separata nella navigazione, che non si mescola alla flotta aziendale
 
 ### Comparatore
 
-- [ ] Dato un itinerario, calcolare il costo con **ogni** mezzo personale disponibile
-- [ ] L'itinerario si calcola **una volta sola**: cambia il mezzo, non il percorso. La distanza e la
+- [x] Dato un itinerario, calcolare il costo con **ogni** mezzo personale disponibile
+- [x] L'itinerario si calcola **una volta sola**: cambia il mezzo, non il percorso. La distanza e la
       durata si riusano, e la chiamata esterna resta una — vedi H5 e `src/services/cache.ts`
-- [ ] Eccezione: se i mezzi hanno vincoli di sagoma diversi il percorso cambia davvero, e allora le
+- [x] Eccezione: se i mezzi hanno vincoli di sagoma diversi il percorso cambia davvero, e allora le
       chiamate sono più di una. Per automobili e motocicli non succede
-- [ ] Prospetto affiancato: costo totale, costo al km, carburante consumato, durata, CO₂
-- [ ] Evidenziare il più conveniente **e di quanto**: "12,40 € in meno" dice più di un primo posto
-- [ ] Il confronto deve reggere fra motorizzazioni diverse: un elettrico e un diesel si confrontano
+- [x] Prospetto affiancato: costo totale, costo al km, carburante consumato, durata, CO₂
+- [x] Evidenziare il più conveniente **e di quanto**: "12,40 € in meno" dice più di un primo posto
+- [x] Il confronto deve reggere fra motorizzazioni diverse: un elettrico e un diesel si confrontano
       in euro, non in litri
-- [ ] Caso limite del plug-in: sotto l'autonomia elettrica vince quasi sempre, sopra dipende. È il
+- [x] Caso limite del plug-in: sotto l'autonomia elettrica vince quasi sempre, sopra dipende. È il
       caso in cui il comparatore serve di più, ed è anche l'unico che richiede il modello a due tratti
 
 ### Pianificazione personale
 
-- [ ] Viaggio personale con tappe, come quello aziendale ma senza carico, finestre orarie e autista
-- [ ] Andata e ritorno, che nell'uso personale è la norma e non l'eccezione
-- [ ] Storico dei viaggi personali, separato da quello aziendale
-- [ ] Costo per persona quando si viaggia in più di uno: è la domanda vera di chi divide le spese
+- [x] Viaggio personale con tappe, come quello aziendale ma senza carico, finestre orarie e autista
+- [x] Andata e ritorno, che nell'uso personale è la norma e non l'eccezione
+- [x] Storico dei viaggi personali, separato da quello aziendale
+- [x] Costo per persona quando si viaggia in più di uno: è la domanda vera di chi divide le spese
 
 ## Definizione di completato
 

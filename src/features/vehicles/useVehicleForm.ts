@@ -44,6 +44,12 @@ function emptyDraft(typeId: VehicleTypeId = 'van'): VehicleDraft {
     consumptionKwhPer100Km: null,
     electricRangeKm: null,
     tankLiters: defaults.tankLiters,
+    // Nessun predefinito di catalogo per i tre campi del blocco 9, e per il motivo dei bancali: il
+    // consumo **misurato** è per definizione qualcosa che solo chi tiene i pieni sa, e la capacità
+    // della batteria sta sul libretto di quel mezzo, non sulla tipologia.
+    batteryCapacityKwh: null,
+    actualConsumptionKmPerL: null,
+    actualConsumptionKwhPer100Km: null,
     costPerKmExtra: defaults.costPerKmExtra,
     fixedCostPerTrip: 20,
     driverCostPerHour: 22,
@@ -153,5 +159,8 @@ function toDraft(vehicle: Vehicle): VehicleDraft {
     depotId: vehicle.depotId ?? '',
     chassisNumber: vehicle.chassisNumber ?? '',
     emptyWeightKg: vehicle.emptyWeightKg ?? null,
+    batteryCapacityKwh: vehicle.batteryCapacityKwh ?? null,
+    actualConsumptionKmPerL: vehicle.actualConsumptionKmPerL ?? null,
+    actualConsumptionKwhPer100Km: vehicle.actualConsumptionKwhPer100Km ?? null,
   }
 }

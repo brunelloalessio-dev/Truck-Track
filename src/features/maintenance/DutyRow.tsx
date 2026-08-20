@@ -6,8 +6,7 @@ import { SubjectLabel } from './SubjectLabel'
 import { scheduleStatus, type OdometerByVehicleId } from './scheduleStatus'
 import { resolveSubject, type SubjectIndex } from './subjects'
 import type { MaintenanceSchedule } from '@/entities/maintenance'
-import type { Company } from '@/entities/types'
-
+import type { Company } from '@/entities/company'
 export interface DutyRowProps {
   schedule: MaintenanceSchedule
   odometers: OdometerByVehicleId

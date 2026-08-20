@@ -13,8 +13,8 @@ import type {
   MaintenanceSubjectKind,
   MaintenanceTypeId,
 } from '@/entities/maintenance'
-import type { Company, Vehicle } from '@/entities/types'
-
+import type { Vehicle } from '@/entities/types'
+import type { Company } from '@/entities/company'
 export interface MaintenanceRecordDialogProps {
   open: boolean
   onClose: () => void

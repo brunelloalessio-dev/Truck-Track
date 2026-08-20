@@ -4,14 +4,38 @@ import { useVehicles } from '@/app/data'
 import { companyRepo, settingsRepo } from '@/db/repositories'
 import { reportFailure, showError } from '@/app/errors'
 import { euro } from '@/lib/format'
+import { CompanyMark } from './CompanyMark'
 import { useCompanyStats } from './useCompanyStats'
-import type { Company } from '@/entities/types'
+import type { Company } from '@/entities/company'
 import { toast } from 'sonner'
 
 export interface CompanyCardProps {
   company: Company
   isActive: boolean
   onEdit: () => void
+}
+
+/**
+ * Che cosa sparisce eliminando un titolare, detto con le parole della sua specie.
+ *
+ * **L'elenco è stato riletto contro `companyRepo.remove`, tabella per tabella**, ed è la seconda
+ * volta: la frase aveva già mancato tre tabelle quando i blocchi 4 e 5 ne avevano aggiunte cinque.
+ * Le dodici che la transazione svuota sono `companies`, `depots`, `vehicles`, `places`, `trips`,
+ * `stops`, `routes`, `drivers`, `maintenanceRecords`, `maintenanceSchedules`, `fuelPrices`,
+ * `companySettings`.
+ *
+ * **Il garage non nomina gli autisti**, e non è una dimenticanza: la tabella si svuota lo stesso —
+ * `remove` non guarda la specie — ma nell'area personale l'anagrafica degli autisti non esiste
+ * nemmeno come voce di menu, quindi nominarla vorrebbe dire promettere la cancellazione di qualcosa
+ * che chi legge non ha mai visto. Una conferma che dichiara **meno** di quello che succede è il
+ * difetto di prima; una che dichiara cose che non esistono è rumore, e insegna a non leggerla.
+ */
+function removalDescription(company: Company, vehicleCount: number): string {
+  const tail =
+    "tutti i viaggi, il registro delle manutenzioni con le sue scadenze, e i prezzi dei carburanti e le tariffe. L'operazione non è reversibile."
+  return company.kind === 'personal'
+    ? `Verranno eliminati anche ${vehicleCount} mezzi, i punti di partenza, i luoghi preferiti, ${tail}`
+    : `Verranno eliminati anche ${vehicleCount} mezzi, gli autisti, le sedi, i luoghi della rubrica, ${tail}`
 }
 
 export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
@@ -25,52 +49,46 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
   const stats = useCompanyStats(company.id)
   const confirm = useConfirm()
 
+  const personal = company.kind === 'personal'
+  const subject = personal ? 'garage' : 'azienda'
+
   const remove = async () => {
     const confirmed = await confirm({
       title: `Eliminare "${company.name}"?`,
-      /*
-       * **L'elenco dice tutte e dodici le tabelle che `companyRepo.remove` svuota**, e non le tre
-       * di quando fu scritto: il blocco 4 gli ha aggiunto autisti, registro e scadenze, e il
-       * blocco 5 prezzi e tariffe, senza che questa riga se ne accorgesse. Una conferma che
-       * dichiara meno di quello che succede è lo stesso difetto di [D26] visto dall'altro lato —
-       * lì i numeri cambiavano da soli, qui sparisce roba che nessuno aveva nominato.
-       */
-      description: `Verranno eliminati anche ${vehicles.length} mezzi, gli autisti, le sedi, i luoghi della rubrica, tutti i viaggi, il registro delle manutenzioni con le sue scadenze, e i prezzi dei carburanti e le tariffe di questa azienda. L'operazione non è reversibile.`,
-      confirmLabel: 'Elimina azienda',
+      description: removalDescription(company, vehicles.length),
+      confirmLabel: `Elimina ${subject}`,
       tone: 'danger',
     })
     if (!confirmed) return
     try {
       await companyRepo.remove(company.id)
-      toast.success(`"${company.name}" eliminata.`)
+      toast.success(`"${company.name}" ${personal ? 'eliminato' : 'eliminata'}.`)
     } catch (error) {
-      showError(error, "Non è stato possibile eliminare l'azienda.")
+      showError(error, `Non è stato possibile eliminare ${personal ? 'il garage' : "l'azienda"}.`)
     }
   }
 
   return (
     <Card className="p-4">
       <div className="flex items-start gap-3">
-        {company.logo ? (
-          <img
-            src={company.logo}
-            alt=""
-            className="h-11 w-11 rounded-xl object-contain bg-surface-2 border border-border shrink-0"
-          />
-        ) : (
-          <span className="h-11 w-11 rounded-xl grid place-items-center text-[17px] font-bold bg-primary text-primary-fg shrink-0">
-            {company.name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <CompanyMark company={company} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="text-[16px] font-semibold truncate">{company.name}</h3>
-            {isActive && <Badge tone="primary">Attiva</Badge>}
+            {isActive && <Badge tone="primary">{personal ? 'Attivo' : 'Attiva'}</Badge>}
           </div>
-          <p className="text-[14px] text-muted truncate mt-0.5">{company.address || '—'}</p>
-          <p className="text-[13px] text-subtle mt-0.5">
-            {company.vat || 'Partita IVA non inserita'}
-          </p>
+          {/* **Un garage non ha partita IVA né sede legale**, e il dialogo non gliele chiede
+              nemmeno: due righe vuote sotto il nome — un trattino e «Partita IVA non inserita» —
+              sarebbero un promemoria di compilare campi che non esistono. Un'azienda le tiene,
+              perché lì il vuoto è un dato mancante davvero. */}
+          {!personal && (
+            <>
+              <p className="text-[14px] text-muted truncate mt-0.5">{company.address || '—'}</p>
+              <p className="text-[13px] text-subtle mt-0.5">
+                {company.vat || 'Partita IVA non inserita'}
+              </p>
+            </>
+          )}
         </div>
       </div>
 
@@ -93,20 +111,25 @@ export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
               onClick={() =>
                 void settingsRepo
                   .update({ activeCompanyId: company.id })
-                  .catch(reportFailure('Non è stato possibile cambiare azienda attiva.'))
+                  .catch(reportFailure('Non è stato possibile cambiare titolare attivo.'))
               }
             >
-              Rendi attiva
+              {personal ? 'Rendi attivo' : 'Rendi attiva'}
             </Button>
           )}
-          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label="Modifica azienda">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onEdit}
+            aria-label={`Modifica ${subject}`}
+          >
             <Pencil size={14} />
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={() => void remove()}
-            aria-label="Elimina azienda"
+            aria-label={`Elimina ${subject}`}
             className="hover:text-danger"
           >
             <Trash2 size={14} />

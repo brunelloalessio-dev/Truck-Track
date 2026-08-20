@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
-  companySchema,
   depotSchema,
   isoDateSchema,
   placeSchema,
-  settingsSchema,
   stopSchema,
   tripSchema,
   vehicleRouteSchema,
   vehicleSchema,
 } from './schemas'
+import { companySchema, settingsSchema } from './companySchemas'
 import {
   sampleCompany,
   sampleDepot,

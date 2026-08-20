@@ -4,16 +4,16 @@ import { TruckTrackDb } from './db'
 import backupV1 from './backup-v1.fixture.json'
 
 /**
- * `upgradeToV2` e `upgradeToV3`, collaudate su un vero archivio Dexie sopra `fake-indexeddb`
- * invece che a mano nel browser. Le funzioni non sono esportate — girano dentro il `constructor`
- * di `TruckTrackDb` — quindi qui non le si chiama direttamente: si semina un archivio nella
- * **forma della versione 1**, poi si apre la vera `TruckTrackDb`, che dichiara le tre versioni e fa
- * scattare le due migrazioni nell'ordine reale.
+ * `upgradeToV2`, `upgradeToV3` e `upgradeToV4`, collaudate su un vero archivio Dexie sopra
+ * `fake-indexeddb` invece che a mano nel browser. Le funzioni non sono esportate — girano dentro il
+ * `constructor` di `TruckTrackDb` — quindi qui non le si chiama direttamente: si semina un archivio
+ * nella **forma della versione 1**, poi si apre la vera `TruckTrackDb`, che dichiara le quattro
+ * versioni e fa scattare le tre migrazioni nell'ordine reale.
  *
  * Il campione è `backup-v1.fixture.json`: lo stesso file che collauda la catena del backup, perché
  * descrive esattamente la forma che i mezzi, le sedi e le impostazioni avevano prima del blocco 4 —
  * `driverName` e le due scadenze sul mezzo, nessun `archivedAt`, nessun `companyId` su tappe e
- * percorsi, i prezzi ancora dentro `settings`.
+ * percorsi, i prezzi ancora dentro `settings`, e **nessuna specie sui titolari**.
  */
 
 const DB_NAME = 'truck-track'
@@ -21,7 +21,7 @@ const DB_NAME = 'truck-track'
 /**
  * Lo schema della versione 1, **identico** a `version(1).stores(...)` di `db.ts`: serve solo a
  * seminare l'archivio nella forma di partenza, e se i due schemi divergessero questo test
- * collauderebbe una migrazione diversa da quella vera. Non dichiara `version(2)` né `version(3)`.
+ * collauderebbe una migrazione diversa da quella vera. Non dichiara nessuna versione successiva.
  */
 class TruckTrackDbV1 extends Dexie {
   constructor() {
@@ -144,5 +144,22 @@ describe('upgradeToV3', () => {
     for (const vehicle of await migrated.vehicles.toArray()) {
       expect(vehicle.powertrain).toBe('combustion')
     }
+  })
+
+  it('ogni titolare dichiara di che specie è', async () => {
+    // La `version(4)` non ridichiara nessuno `stores()` — `kind` non è indicizzato — ma riscrive
+    // ogni riga: è la prova che una versione senza indici nuovi migra comunque, che è la premessa
+    // su cui poggia questo passo.
+    const companies = await migrated.companies.toArray()
+    expect(companies.length).toBeGreaterThan(0)
+    for (const company of companies) {
+      expect(company.kind).toBe('business')
+    }
+  })
+
+  it("l'archivio è arrivato alla versione 4", async () => {
+    // Dexie riporta la versione in decine: `verno` vale 40 per la `version(4)`. È il controllo che
+    // distingue «la migrazione ha girato» da «lo schema era già così».
+    expect(migrated.verno).toBe(4)
   })
 })

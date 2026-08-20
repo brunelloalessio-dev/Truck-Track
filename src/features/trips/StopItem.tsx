@@ -15,6 +15,8 @@ export interface StopItemProps {
   onEdit: () => void
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
+  /** Il viaggio è di un garage personale: la riga del carico non si disegna. */
+  personal?: boolean
 }
 
 /**
@@ -39,6 +41,7 @@ export function StopItem({
   onEdit,
   onMove,
   onRemove,
+  personal,
 }: StopItemProps) {
   const hasConstraints = Boolean(stop.timeWindow || stop.priority || stop.requiredTypeId)
 
@@ -64,9 +67,19 @@ export function StopItem({
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-medium truncate">{stop.label}</p>
         <p className="text-[13px] text-subtle truncate">{stop.address}</p>
+        {/*
+          **Su un viaggio personale resta solo la sosta.** «0 kg · 0 m³» su una tappa in cui non si
+          carica niente non è un dato a zero: è una domanda che nessuno ha posto, mostrata come se
+          avesse una risposta. La sosta invece conta davvero — entra negli orari cumulati per
+          tratta, e su un viaggio personale è il tempo che si passa fermi.
+        */}
         <p className="text-[13px] text-muted mt-1 tnum">
-          {num(stop.demandKg)} kg · {num(stop.demandM3, 1)} m³
-          {stop.demandPallets !== undefined && ` · ${num(stop.demandPallets)} bancali`} ·{' '}
+          {!personal && (
+            <>
+              {num(stop.demandKg)} kg · {num(stop.demandM3, 1)} m³
+              {stop.demandPallets !== undefined && ` · ${num(stop.demandPallets)} bancali`} ·{' '}
+            </>
+          )}
           {stop.serviceMinutes} min di sosta
         </p>
 

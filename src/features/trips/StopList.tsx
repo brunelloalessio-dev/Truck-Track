@@ -21,11 +21,26 @@ export interface StopListProps {
   allStops: Stop[]
   selectedId: string | null
   onSelect: (id: string | null) => void
+  /**
+   * Il viaggio è di un garage personale: niente carico, niente vincoli.
+   *
+   * Le tappe **restano identiche nel modello** — `demandKg`, `demandM3` e `serviceMinutes` sono
+   * obbligatori su `Stop` e nascono a zero come già oggi — quindi qui non si spegne un dato: si
+   * smette di chiedere e di mostrare ciò che in un viaggio personale non significa niente.
+   */
+  personal?: boolean
 }
 
 const REORDER_FAILED = 'Non è stato possibile riordinare le tappe.'
 
-export function StopList({ tripId, stops, allStops, selectedId, onSelect }: StopListProps) {
+export function StopList({
+  tripId,
+  stops,
+  allStops,
+  selectedId,
+  onSelect,
+  personal,
+}: StopListProps) {
   /*
    * Si tiene la **tappa** e non il suo identificativo, ed è una scelta.
    *
@@ -86,6 +101,7 @@ export function StopList({ tripId, stops, allStops, selectedId, onSelect }: Stop
           isLast={index === stops.length - 1}
           onSelect={() => onSelect(stop.id)}
           onEdit={() => setEditing(stop)}
+          personal={personal}
           // Queste due scritture partono senza essere attese, quindi si chiudono da sé: senza il
           // `catch` un riordino fallito diventerebbe la notifica generica del gestore di ultima
           // istanza, che non sa dire quale operazione non è riuscita.
@@ -98,7 +114,12 @@ export function StopList({ tripId, stops, allStops, selectedId, onSelect }: Stop
 
       {/* Un dialogo solo per tutto l'elenco, e resta montato da chiuso: è così che alla chiusura
           il focus torna sul pulsante che l'aveva aperto invece di ripartire da capo. */}
-      <StopDetailDialog open={editing !== null} stop={editing} onClose={() => setEditing(null)} />
+      <StopDetailDialog
+        open={editing !== null}
+        stop={editing}
+        onClose={() => setEditing(null)}
+        personal={personal}
+      />
     </div>
   )
 }

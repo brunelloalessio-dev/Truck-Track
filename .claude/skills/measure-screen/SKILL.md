@@ -70,7 +70,7 @@ effetti, e il blocco 3 ha misurato lo sbordo dentro il dialogo della tappa.
   ridimensionamento — [D13](../../../docs/work-plan/00-decisioni-tecniche.md). Se hai appena
   ridimensionato, ricarica invece di aspettare che la pagina se ne accorga.
 
-## Due cose che il frammento ha già sbagliato, e non rifarà
+## Tre cose che il frammento ha già sbagliato, e la terza non la chiude
 
 Stanno scritte in testa a `scripts/measure-screen.js` con il numero, e sono il motivo per cui non si
 riscrive a memoria:
@@ -79,6 +79,14 @@ riscrive a memoria:
   bordi arrotondati: cinque pulsanti da 44×44 esatti risultavano `0/4`.
 - **`elementFromPoint` restituisce `null` fuori dallo schermo**, quindi ogni controllo sotto la
   piega risultava minuscolo: 17 falsi positivi su una pagina sola.
+
+- **Uno pseudo-elemento che esce apposta conta come sbordo dipinto.** `Switch` allarga l'area
+  toccabile con `before:-inset-x-1`, e il frammento vede 4 px di sbordo su ogni schermata che ne
+  contenga uno — `/settings` e `/fleet` comprese. È l'eccezione dichiarata di
+  [D19](../../../docs/work-plan/00-decisioni-tecniche.md) vista dal lato della misura: se il
+  risultato dice «da guardare» e l'unico rilievo è un `button.relative` da 4 px, **è quello**.
+  Trovata nel blocco 9, e non chiusa nel frammento: distinguere uno pseudo-elemento voluto da uno
+  sbordo vero vorrebbe dire sapere **perché** un elemento sborda.
 
 Un cancello che grida al lupo diciassette volte su diciassette smette di essere letto. Se il
 risultato ti sembra assurdo, sospetta la misura **prima** del codice — ed è la lezione di D22, dove

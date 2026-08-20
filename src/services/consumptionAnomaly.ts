@@ -1,11 +1,19 @@
 /**
- * Confronto fra il consumo **dichiarato** sul mezzo e quello che i viaggi reali raccontano.
+ * Confronto fra il consumo **dichiarato** sul mezzo e quello con cui i suoi viaggi sono stati
+ * valorizzati.
+ *
+ * **«Effettivo» non vuol dire «rilevato dai viaggi»**, ed è la precisazione che il blocco 9 rende
+ * necessaria: i litri che arrivano qui escono da `energyUse`, che dà la precedenza a
+ * `actualConsumptionKmPerL` — un numero **scritto a mano** da chi tiene i pieni, non una misura che
+ * i percorsi producano. Finché quel campo è vuoto i litri si ricavano dal dichiarato stesso e lo
+ * scarto è **sempre zero**, su ogni mezzo termico: il confronto ha un senso solo dove un consumo
+ * reale è stato inserito, e a non mostrarlo altrimenti pensa `VehicleConsumptionComparison`.
  *
  * Funzione pura — nessun React, nessun Dexie — sullo stesso principio di `computeCost`: riceve
  * solo numeri già calcolati altrove (`useVehicleStats` somma i litri e i chilometri da
- * `CostBreakdown`) e non tocca il costo che entra nei report. È un confronto, come
- * `VehicleCostComparison` sull'usura — [D33](../../docs/work-plan/00-decisioni-tecniche.md): il
- * consumo dichiarato resta quello che `computeCost` usa, qui si vede solo se gli somiglia.
+ * `CostBreakdown`) e non tocca il costo che entra nei report. Resta un confronto, come
+ * `VehicleCostComparison` sull'usura — [D33](../../docs/work-plan/00-decisioni-tecniche.md): uno
+ * scostamento oltre soglia segnala che vale la pena controllare, non corregge niente da solo.
  */
 
 /**

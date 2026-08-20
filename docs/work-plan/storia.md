@@ -15,6 +15,76 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocco 9 — Area personale · 20 agosto 2026
+
+Step 15 (16/17, 1 rientrata). Il garage personale è un titolare come un'azienda, e da quella sola
+scelta — presa dal committente il 18 agosto e registrata in [D23](00-decisioni-tecniche.md) — discende
+quasi tutto il blocco. Le scelte e i loro motivi stanno in [D39](00-decisioni-tecniche.md); qui il
+senso, e i difetti.
+
+- **Il contrassegno di specie nasce obbligatorio**, con una `version(4)` di Dexie e il passo `4→5`
+  della catena del backup. L'alternativa più economica — un campo facoltativo letto da un accessore
+  unico — è stata scartata con il motivo: il predefinito sarebbe vissuto **nel lettore**, e il primo
+  lettore che se ne fosse dimenticato avrebbe visto un garage come un'azienda. Il compilatore ha
+  ripagato la scelta subito: alzando l'obbligatorietà ha segnalato in una passata **tutti e tre** i
+  punti in cui una `Company` nasce — il form, il seme, l'importazione di un backup — più due fixture.
+- **«Il garage non entra nelle somme aziendali» è una verifica, e questo è ciò che ha trovato.**
+  Nessuna schermata del progetto somma su più titolari: ogni totale in euro scende da un `companyId`
+  singolo. La sola falla era **una riga** — `useActiveCompanyId` ripiegava su `companies[0]`, e
+  l'elenco è ordinato per **nome**. Un garage chiamato «Auto di casa» sarebbe diventato il titolare
+  attivo al primo avvio, e da lì non sarebbe entrato in una somma: sarebbe **diventato** la somma, su
+  ogni schermata, in silenzio.
+- **Le voci di costo si spengono con un parametro**, e il motivo per cui uno zero non bastava è
+  misurato: `hourlyRate = vehicle.driverCostPerHour || rates.defaultDriverCostPerHour` — con `||`,
+  azzerare il campo sul mezzo **non azzera niente**, ripiega sulla tariffa dell'azienda. Un viaggio
+  personale «senza autista» avrebbe mostrato 30 € di autista. C'è un test che lo dimostra invece di
+  un commento che lo afferma.
+- **Il confronto dichiarato/effettivo della scheda del mezzo era tautologico, e nessuno lo vedeva.**
+  I litri «effettivi» venivano da `computeCost`, che li calcolava dividendo i chilometri per il
+  consumo **dichiarato**: lo scarto era **sempre zero** su ogni mezzo termico, e uno zero lì si legge
+  come una conferma. Con il consumo misurato in mezzo quel numero comincia a significare qualcosa —
+  **anche sui mezzi aziendali**, dove il difetto c'era da sempre. Non era una casella di questo
+  blocco: è uscito guardando.
+- **Il comparatore riceve l'itinerario invece di chiederne uno per mezzo**, ed è la forma obbligata.
+  La chiave di cache di `calculateRoute` contiene gli ingombri del veicolo **anche sul profilo
+  `driving-car`, dove a OpenRouteService non vengono nemmeno spediti**: tre automobili di misure
+  diverse sullo stesso itinerario avrebbero prodotto tre richieste con corpo identico e tre risposte
+  uguali, bruciando tre volte la quota per un confronto solo.
+- **Due decisioni del committente hanno tolto lavoro invece di aggiungerne.** I motocicli sono
+  cancellati — e con loro cade la domanda sul profilo di percorso, che non ha più un soggetto — e il
+  registro dei pieni esce dal blocco con un argomento che regge da solo: fra elettrico, plug-in, GPL
+  e metano **un «pieno» non è un'unità sola**, ed è la stessa ambiguità che D33 aveva già dovuto
+  separare fra litri e kilowattora.
+- **Quattro estrazioni decise prima di scrivere, non scoperte dopo.** `repositories.ts` era a **350
+  righe esatte**, `types.ts` e `schemas.ts` a 346, `data.ts` a 342: sei file che il blocco doveva
+  toccare avevano fra zero e otto righe di margine su H3. `companyRepo`, gli hook della manutenzione,
+  `Company`/`Settings` e i loro schemi sono usciti in moduli propri **prima** che il primo campo
+  venisse scritto. La stima della ricognizione diceva 37 file da toccare per l'estrazione: la misura
+  ne ha contati **14**, e il `supervisor` aveva ragione a pretenderla invece di accettare la stima.
+- **Il `critic` ha trovato un tema, non tre sviste**: l'interfaccia di **scrittura** sapeva della
+  specie — il form del mezzo nasconde con cura assi, massa, portata, ADR, costo fisso e autista — e
+  quella di **lettura** no. La scheda del mezzo e la tessera della flotta stampavano quegli stessi
+  numeri, che per un mezzo di garage sono i **predefiniti della tipologia**: valori mai chiesti né
+  confermati, presentati come dati del mezzo. Ha anche trovato una strada per scrivere una partita
+  IVA nella riga di un garage — compilarla mentre il selettore è ancora su «Azienda», e cambiarlo
+  dopo.
+- **La settima trappola del metodo di misura.** Lo pseudo-elemento con cui `Switch` allarga la
+  propria area toccabile conta come 4 px di sbordo dipinto su **ogni** schermata che contenga un
+  interruttore — `/settings` e `/fleet` comprese, che il blocco non ha toccato. Il sospetto è andato
+  prima alla misura e poi al codice, come D22 insegna, e questa volta la misura aveva torto:
+  registrata nella skill e nel frammento, non chiusa, perché distinguere uno pseudo-elemento voluto
+  da uno sbordo vero vorrebbe dire sapere **perché** un elemento sborda.
+- **E un difetto di genere, visto a schermo e non in un file:** creando il garage, la notifica diceva
+  «Auto di casa creat**a**» — il femminile di «azienda». Una frase che sgrammatica il proprio soggetto
+  è il segnale che l'interfaccia è stata adattata a metà, ed è l'ultima cosa che si legge dopo aver
+  creato un garage.
+
+**Fuori dal blocco, su richiesta del committente:** nasce lo [Step 18](18-primo-avvio-guidato.md),
+primo avvio guidato, collocato come blocco 9 bis — il suo primo passo chiede «azienda o garage», e
+quella scelta esiste solo da qui.
+
+---
+
 ## Blocco 8 — Report · 19 agosto 2026
 
 Step 09 (16/18, 2 rientrate) più la sezione 17B dello Step 17 (5/5). Tre parti indipendenti — filtri

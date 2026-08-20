@@ -1,16 +1,5 @@
 import { z } from 'zod'
-import type {
-  Company,
-  Depot,
-  Place,
-  RouteLeg,
-  Settings,
-  Stop,
-  TimeWindow,
-  Trip,
-  Vehicle,
-  VehicleRoute,
-} from './types'
+import type { Depot, Place, RouteLeg, Stop, TimeWindow, Trip, Vehicle, VehicleRoute } from './types'
 
 /**
  * Schemi di validazione delle entità di dominio. Servono a controllare i dati che entrano
@@ -143,18 +132,6 @@ export const routeFallbackReasonSchema = z.enum([
 
 // ----------------------------------------------------------------- Entità
 
-export const companySchema = z.object({
-  id: idSchema,
-  name: requiredText,
-  vat: z.string().optional(),
-  address: z.string().optional(),
-  phone: z.string().optional(),
-  email: z.string().optional(),
-  logo: z.string().optional(),
-  createdAt: isoDateSchema,
-  updatedAt: isoDateSchema,
-}) satisfies z.ZodType<Company>
-
 export const depotSchema = z.object({
   id: idSchema,
   companyId: idSchema,
@@ -215,6 +192,14 @@ export const vehicleSchema = z.object({
   electricRangeKm: nonNegativeNumber.optional(),
   // Il serbatoio invece ammette lo zero: un mezzo elettrico non ne ha uno.
   tankLiters: nonNegativeNumber,
+  batteryCapacityKwh: positiveNumber.optional(),
+  /*
+   * I due consumi **misurati** del blocco 9: positivi come i dichiarati, perché uno zero manderebbe
+   * a infinito i litri stimati esattamente come farebbe il dichiarato. Opzionali qui e opzionali
+   * anche nel form — «non l'ho ancora misurato» è un caso normale, non un dato mancante.
+   */
+  actualConsumptionKmPerL: positiveNumber.optional(),
+  actualConsumptionKwhPer100Km: positiveNumber.optional(),
 
   costPerKmExtra: nonNegativeNumber,
   fixedCostPerTrip: nonNegativeNumber,
@@ -257,6 +242,9 @@ export const tripSchema = z.object({
   vehicleIds: z.array(idSchema),
   returnToDepot: z.boolean(),
   startTimeMinutes: minutesOfDaySchema.optional(),
+  // In quanti si viaggia: almeno uno, e intero. Assente = non dichiarato, che non è «uno» —
+  // vedi `Trip.people`. Opzionale, quindi i file esportati prima continuano a validare.
+  people: z.number().int().min(1).optional(),
   notes: z.string().optional(),
   createdAt: isoDateSchema,
   updatedAt: isoDateSchema,
@@ -328,19 +316,3 @@ export const vehicleRouteSchema = z.object({
   fallbackReason: routeFallbackReasonSchema.optional(),
   computedAt: isoDateSchema,
 }) satisfies z.ZodType<VehicleRoute>
-
-export const settingsSchema = z.object({
-  id: z.literal('global'),
-  currency: z.literal('EUR'),
-  // Nessuna `orsApiKey`: la chiave è uscita da `Settings` col blocco 2 bis. I backup più vecchi
-  // continuano a passare — `z.object` scarta le chiavi che non conosce — e la chiave che vi è
-  // scritta viene semplicemente **lasciata cadere** invece di rientrare nell'archivio.
-  //
-  // Nemmeno `fuelPrices`, `avoidTolls`, `tollPerKm` e `defaultDriverCostPerHour`: sono uscite col
-  // blocco 5 nelle tabelle `fuelPrices` e `companySettings`, perché descrivono **un'azienda** e
-  // questa riga è una sola per tutte — [D33](../../docs/work-plan/00-decisioni-tecniche.md). Un
-  // file più vecchio le porta ancora, e il passo `v3→v4` della catena le trasferisce **prima** che
-  // questo schema le lasci cadere: è il motivo per cui l'innalzamento precede la validazione.
-  theme: z.enum(['dark', 'light']),
-  activeCompanyId: idSchema.optional(),
-}) satisfies z.ZodType<Settings>

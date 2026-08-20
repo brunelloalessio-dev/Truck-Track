@@ -15,6 +15,8 @@ export interface StopGroupHeaderProps {
   problem: string | null
   /** Vero quando una tappa di questo mezzo è selezionata: il suo giro è quello in evidenza. */
   active: boolean
+  /** Il viaggio è di un garage personale: la saturazione del carico non ha niente da dire. */
+  personal?: boolean
 }
 
 /**
@@ -32,6 +34,7 @@ export function StopGroupHeader({
   cost,
   problem,
   active,
+  personal,
 }: StopGroupHeaderProps) {
   return (
     <div className="pt-1">
@@ -48,9 +51,18 @@ export function StopGroupHeader({
         <span className="text-[13px] text-muted tnum shrink-0">{euro(cost.total)}</span>
       </div>
 
+      {/* La saturazione dice quanto del mezzo è pieno, e in un viaggio personale non si carica
+          niente: «0 di 400 kg» sarebbe una barra vuota che invita a riempirla. Resta la tipologia,
+          che dice comunque con che cosa si va. */}
       <p className="mt-0.5 pl-8 text-[13px] text-subtle tnum">
-        {vehicleType(vehicle.typeId).short} · {num(load?.loadKg ?? 0)} di {num(vehicle.capacityKg)}{' '}
-        kg · {num(load?.loadM3 ?? 0, 1)} di {num(vehicle.capacityM3, 1)} m³
+        {vehicleType(vehicle.typeId).short}
+        {!personal && (
+          <>
+            {' '}
+            · {num(load?.loadKg ?? 0)} di {num(vehicle.capacityKg)} kg · {num(load?.loadM3 ?? 0, 1)}{' '}
+            di {num(vehicle.capacityM3, 1)} m³
+          </>
+        )}
       </p>
 
       {problem && (

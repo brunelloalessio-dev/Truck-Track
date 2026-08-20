@@ -22,6 +22,7 @@ const SEED: Record<(typeof BACKUP_TABLES)[number], SeedRow[]> = {
     {
       id: 'co_1',
       name: 'Ditta Test',
+      kind: 'business',
       vat: 'IT00000000000',
       address: 'Via Test 1, Vicenza',
       phone: '+39 0444 000000',
@@ -240,6 +241,7 @@ describe('exportAll → importAll', () => {
     await db.companies.add({
       id: 'co_intrusa',
       name: 'Non dovrebbe restare',
+      kind: 'business',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     })

@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Copy, Split, Trash2 } from 'lucide-react'
-import { Button, Input, Select } from '@/components/ui'
+import { ArrowLeft, Copy, Scale, Split, Trash2 } from 'lucide-react'
+import { Button, Input, Select, Switch } from '@/components/ui'
 import { TRIP_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { selectableOptions } from '@/lib/archivable'
-import { tripRepo } from '@/db/repositories'
+import { routeRepo, tripRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
 import type { Trip, TripStatus, Vehicle } from '@/entities/types'
 
@@ -14,6 +14,10 @@ export interface TripPlannerHeaderProps {
   onVehicleChange: (vehicleId: string) => void
   /** Apre la ripartizione: è l'unico modo di cambiare i mezzi quando ce n'è più di uno. */
   onOpenAssignment: () => void
+  /** Il viaggio è di un garage personale: niente ripartizione, e al suo posto il confronto. */
+  personal: boolean
+  /** Apre il prospetto affiancato dei mezzi del garage su questo itinerario. */
+  onCompare: () => void
   onDuplicate: () => void
   onDelete: () => void
 }
@@ -48,10 +52,40 @@ export function TripPlannerHeader({
   selectedVehicleId,
   onVehicleChange,
   onOpenAssignment,
+  personal,
+  onCompare,
   onDuplicate,
   onDelete,
 }: TripPlannerHeaderProps) {
-  const shared = trip.vehicleIds.length > 1
+  /**
+   * Cambiare «andata e ritorno» **butta via il percorso salvato**, e non è un eccesso di zelo.
+   *
+   * `isStale` confronta l'ordine delle **tappe**, e chiudere o aprire il giro non ne sposta
+   * nessuna: senza questa cancellazione la mappa continuerebbe a mostrare il tracciato vecchio e il
+   * riepilogo il costo vecchio, senza che niente dica che non descrivono più il viaggio. Il
+   * percorso si cancella e basta — non si ricalcola da sé — perché ricalcolare costa **quota**, ed
+   * è una spesa che si autorizza da soli: senza percorso `isStale` diventa vero e la barra chiede
+   * di ricalcolare, che è esattamente la forma che il pianificatore usa già per ogni altra
+   * modifica.
+   */
+  const toggleReturn = async (next: boolean) => {
+    try {
+      await tripRepo.update(trip.id, { returnToDepot: next })
+      await routeRepo.removeByTrip(trip.id)
+    } catch (error) {
+      reportFailure(SAVE_FAILED)(error)
+    }
+  }
+  /*
+   * **Un viaggio di un garage non è mai «ripartito», e la condizione lo dice per costruzione.**
+   * Senza `&& !personal` la garanzia sarebbe soltanto che oggi nessun percorso dell'interfaccia
+   * mette due mezzi su un viaggio personale — vero, ma è un'assenza, non un divieto. E se accadesse
+   * (un backup composto a mano, una funzione futura) si aprirebbe la ripartizione, che valorizza i
+   * giri con `RunContext` — un contesto che **non porta `activeItems`** e ricade quindi sul caso
+   * aziendale: il garage si vedrebbe attribuire un costo autista che non paga. Il rilievo è del
+   * `critic`, e questa riga è la risposta: la strada non esiste invece di essere sconsigliata.
+   */
+  const shared = trip.vehicleIds.length > 1 && !personal
 
   return (
     <div className="shrink-0 border-b border-border bg-surface flex flex-wrap items-center gap-2 p-2 desktop:gap-3 desktop:px-3">
@@ -162,10 +196,38 @@ export function TripPlannerHeader({
             davvero, l'elenco delle tappe, che su una finestra da 720 px era sceso a 67. Con più
             mezzi il pulsante qui accanto diventa «N mezzi sul viaggio» e apre la stessa finestra.
           */}
-          <Button onClick={onOpenAssignment} title="Ripartisci le tappe fra più mezzi">
-            <Split size={15} />
-            Ripartisci
-          </Button>
+          {/*
+            **In un garage la ripartizione non esiste, e il confronto prende il suo posto.** Non è
+            una sostituzione di comodo: sono la stessa domanda posta ai due mondi. In azienda si
+            chiede «come divido queste tappe fra i mezzi che ho»; per sé si chiede «con quale dei
+            miei mezzi mi conviene andare». Stessa fessura nella barra, perché è lo stesso momento
+            del ragionamento.
+          */}
+          {personal ? (
+            <>
+              {/*
+                **Andata e ritorno si cambia anche dopo, e solo qui.** Fino a questo blocco
+                `returnToDepot` si sceglieva alla creazione e poi restava per sempre: in azienda è
+                una decisione di servizio che non cambia, per sé è la domanda «torno a casa stasera
+                o resto lì», che si cambia mentre si pianifica. Il valore predefinito resta acceso,
+                perché nell'uso personale è la norma e non l'eccezione.
+              */}
+              <Switch
+                checked={trip.returnToDepot}
+                onChange={(next) => void toggleReturn(next)}
+                label="Andata e ritorno"
+              />
+              <Button onClick={onCompare} title="Confronta il costo con ciascuno dei tuoi mezzi">
+                <Scale size={15} />
+                Con quale conviene
+              </Button>
+            </>
+          ) : (
+            <Button onClick={onOpenAssignment} title="Ripartisci le tappe fra più mezzi">
+              <Split size={15} />
+              Ripartisci
+            </Button>
+          )}
         </>
       )}
 

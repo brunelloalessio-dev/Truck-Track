@@ -37,6 +37,7 @@ import {
   pricingFromSettingsRow,
   settingsRowWithoutPricing,
 } from './pricingMigration'
+import { withCompanyKind } from './companyMigration'
 
 /**
  * La forma del file che l'esportazione produce **oggi**.
@@ -46,7 +47,7 @@ import {
  * mentre tutto il percorso di validazione di un backup deve poter girare senza database, che è la
  * ragione dichiarata per cui `backupSchema.ts` non lo conosce.
  */
-export const BACKUP_SCHEMA_VERSION = 4
+export const BACKUP_SCHEMA_VERSION = 5
 
 /** Un passo della catena: riceve il file nella versione di partenza, lo restituisce in quella dopo. */
 type BackupUpgrade = (file: Record<string, unknown>) => Record<string, unknown>
@@ -63,6 +64,7 @@ const UPGRADES: Readonly<Record<number, BackupUpgrade>> = {
   1: fromV1,
   2: fromV2,
   3: fromV3,
+  4: fromV4,
 }
 
 /**
@@ -209,6 +211,28 @@ function fromV3(file: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** Una chiave che compare solo se c'è qualcosa da scriverci: vedi il commento in `fromV2`. */
+/**
+ * v4 → v5: **ogni titolare dichiara di che specie è** — [D23](../../docs/work-plan/00-decisioni-tecniche.md).
+ *
+ * Il campo è **obbligatorio** in `companySchema`, e questo è ciò che rende il passo non
+ * facoltativo: senza, ogni file esportato prima di oggi fallirebbe `safeParse` con il messaggio
+ * generico «il file non è un backup valido», davanti a chi ha in mano l'unica copia dei propri
+ * dati. È lo stesso meccanismo del passo `2→3`, con una tabella sola invece di tre.
+ *
+ * La decisione — «ciò che non dichiara la specie è un'azienda» — sta in `companyMigration.ts`,
+ * condivisa con l'`upgrade()` di Dexie: qui c'è solo l'applicazione riga per riga.
+ */
+function fromV4(file: Record<string, unknown>): Record<string, unknown> {
+  const data = file.data
+  if (!isPlainObject(data)) return file
+  if (!Array.isArray(data.companies)) return file
+
+  return {
+    ...file,
+    data: { ...data, companies: data.companies.map(withCompanyKind) },
+  }
+}
+
 function maybe(key: string, value: unknown[] | undefined): Record<string, unknown[]> {
   return value === undefined ? {} : { [key]: value }
 }

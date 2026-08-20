@@ -3,6 +3,7 @@ import { Plus, Truck } from 'lucide-react'
 import { Button, EmptyState, PageHeader } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import {
+  useActiveCompany,
   useActiveCompanyId,
   useDrivers,
   useMaintenanceSchedules,
@@ -20,6 +21,8 @@ import { VehicleFormDialog } from './VehicleFormDialog'
 
 export function FleetPage() {
   const companyId = useActiveCompanyId()
+  const company = useActiveCompany()
+  const personal = company?.kind === 'personal'
   const [showArchived, setShowArchived] = useState(false)
   const vehicles = useVehicles(companyId, { includeArchived: showArchived })
   const drivers = useDrivers(companyId, { includeArchived: true })
@@ -153,6 +156,7 @@ export function FleetPage() {
               key={vehicle.id}
               vehicle={vehicle}
               driverName={vehicle.driverId ? driverNames.get(vehicle.driverId) : undefined}
+              personal={personal}
               expiry={worstScheduleStatus(schedulesByVehicle.get(vehicle.id) ?? [], odometers)}
             />
           ))}

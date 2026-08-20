@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Fuel, Package, User } from 'lucide-react'
+import { AlertTriangle, Calendar, Fuel, Package, User } from 'lucide-react'
 import { Badge, Card } from '@/components/ui'
 import { VehicleTypeIcon } from '@/components/VehicleTypeIcon'
 import { PowertrainBadge } from './PowertrainBadge'
@@ -11,6 +11,8 @@ import type { Vehicle } from '@/entities/types'
 const STATUS_TONE = { active: 'success', maintenance: 'warn', inactive: 'neutral' } as const
 
 export interface VehicleCardProps {
+  /** Il mezzo è di un garage personale: portata e autista non dicono niente. */
+  personal?: boolean
   vehicle: Vehicle
   /** Il nome di chi guida, risolto dalla rubrica: la scheda non sa interrogare l'archivio. */
   driverName?: string
@@ -24,7 +26,7 @@ export interface VehicleCardProps {
   expiry?: ExpiryStatus | null
 }
 
-export function VehicleCard({ vehicle, driverName, expiry }: VehicleCardProps) {
+export function VehicleCard({ vehicle, driverName, expiry, personal }: VehicleCardProps) {
   const type = vehicleType(vehicle.typeId)
 
   return (
@@ -51,12 +53,18 @@ export function VehicleCard({ vehicle, driverName, expiry }: VehicleCardProps) {
         </div>
 
         <div className="mt-3.5 pt-3 border-t border-border grid grid-cols-3 gap-2 text-[13px]">
-          <div>
+          {/*
+            **In un garage la portata non è un dato del mezzo: è il predefinito della tipologia.**
+            Il form non la chiede nemmeno, quindi stamparla qui presenterebbe come caratteristica
+            un numero che nessuno ha confermato. Al suo posto va la tipologia, che dice davvero con
+            che cosa si va.
+          */}
+          <div className="min-w-0">
             <span className="flex items-center gap-1 text-subtle">
-              <Package size={11} /> Portata
+              <Package size={11} /> {personal ? 'Tipo' : 'Portata'}
             </span>
-            <span className="block mt-0.5 text-fg font-medium tnum">
-              {weight(vehicle.capacityKg)}
+            <span className="block mt-0.5 text-fg font-medium tnum truncate">
+              {personal ? vehicleType(vehicle.typeId).short : weight(vehicle.capacityKg)}
             </span>
           </div>
           <div>
@@ -71,11 +79,17 @@ export function VehicleCard({ vehicle, driverName, expiry }: VehicleCardProps) {
                 : `${num(vehicle.consumptionKmPerL, 1)} km/l`}
             </span>
           </div>
+          {/* Nel garage la rubrica autisti non esiste — la voce sparisce anche dalla navigazione —
+              quindi questa tessera mostrerebbe un trattino per sempre. Al suo posto l'anno, che è
+              la cosa che di un'auto propria si ricorda. */}
           <div className="min-w-0">
             <span className="flex items-center gap-1 text-subtle">
-              <User size={11} /> Autista
+              {personal ? <Calendar size={11} /> : <User size={11} />}{' '}
+              {personal ? 'Anno' : 'Autista'}
             </span>
-            <span className="block mt-0.5 text-fg font-medium truncate">{driverName || '—'}</span>
+            <span className="block mt-0.5 text-fg font-medium truncate tnum">
+              {personal ? (vehicle.year ?? '—') : driverName || '—'}
+            </span>
           </div>
         </div>
 

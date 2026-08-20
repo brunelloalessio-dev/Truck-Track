@@ -12,19 +12,11 @@ import {
   pricingFromSettingsRow,
   settingsRowWithoutPricing,
 } from './pricingMigration'
+import { withCompanyKind } from './companyMigration'
 import type { Driver, MaintenanceRecord, MaintenanceSchedule } from '@/entities/maintenance'
 import type { CompanySettings, FuelPrice } from '@/entities/pricing'
-import type {
-  Company,
-  Depot,
-  Place,
-  Settings,
-  Stop,
-  Trip,
-  Vehicle,
-  VehicleRoute,
-} from '@/entities/types'
-
+import type { Depot, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+import type { Company, Settings } from '@/entities/company'
 /** Voce di cache per le risposte dei servizi esterni a quota limitata. */
 export interface ApiCacheEntry {
   key: string
@@ -61,7 +53,7 @@ export class TruckTrackDb extends Dexie {
   apiUsage!: EntityTable<ApiUsageEntry, 'day'>
 
   /**
-   * **Le versioni sono tre, e le ultime due sono migrazioni vere.**
+   * **Le versioni sono quattro, e le ultime tre sono migrazioni vere.**
    *
    * Qui si dichiarano gli **indici**: un campo che non compare in `stores()` non esiste per Dexie,
    * quindi una riga che ne guadagna uno non indicizzato non le dà niente da migrare. È il motivo
@@ -71,8 +63,8 @@ export class TruckTrackDb extends Dexie {
    * che gli ascoltatori `blocked` e `versionchange` dell'avvio avrebbero pure reso visibile
    * all'utente, per zero lavoro reale.
    *
-   * La `version(2)` e la `version(3)` invece servono davvero, perché **riscrivono righe esistenti**
-   * e portano tabelle nuove.
+   * La `version(2)`, la `version(3)` e la `version(4)` invece servono davvero, perché **riscrivono
+   * righe esistenti** — e le prime due portano anche tabelle nuove.
    *
    * **La forma del file di backup ha un numero suo, che è già alla 4**: `BACKUP_SCHEMA_VERSION` in
    * `backupUpgrades.ts`. I due numeri divergono, ed è corretto che lo facciano —
@@ -147,6 +139,20 @@ export class TruckTrackDb extends Dexie {
         companySettings: 'companyId',
       })
       .upgrade(upgradeToV3)
+
+    /*
+     * **La `version(4)` non dichiara nessuno `stores()`, e non è una dimenticanza.** Il
+     * contrassegno di specie non è indicizzato — `companies: 'id, name'` sta ancora nella
+     * `version(1)` e non cambia — quindi non c'è nessun indice da ridichiarare; ma le righe
+     * esistenti vanno **riscritte**, ed è per quello che la versione serve. È la stessa regola già
+     * scritta sopra: toccare una tabella non richiede di averne ridichiarato gli indici.
+     *
+     * **Perché una versione, quando i quattro campi del blocco 3 non l'hanno chiesta.** Quelli
+     * restano facoltativi per sempre, e un archivio che non li ha è già a posto. `kind` invece deve
+     * valere su **ogni** riga: è nella famiglia di `driverId` (v2) e `powertrain` (v3), non in
+     * quella di `capacityPallets`.
+     */
+    this.version(4).upgrade(upgradeToV4)
   }
 }
 
@@ -257,6 +263,26 @@ async function upgradeToV3(tx: Transaction): Promise<void> {
     .toCollection()
     .modify((row: unknown, ref: { value: unknown }) => {
       ref.value = migratedVehiclePowertrain(row)
+    })
+}
+
+/**
+ * La migrazione del blocco 9: ogni titolare dichiara di che specie è —
+ * [D23](../../docs/work-plan/00-decisioni-tecniche.md).
+ *
+ * Una riscrittura sola, la più piccola che questo archivio abbia visto: ogni riga di `companies`
+ * guadagna `kind`. La decisione sta in `companyMigration.ts`, che è puro, collaudato e condiviso
+ * con il passo `4→5` della catena del backup; qui c'è solo l'applicazione.
+ *
+ * Vale anche qui la nota della `version(2)`: un'eccezione dentro l'`upgrade` annulla la
+ * transazione di cambio versione e l'archivio resta alla 3, che è il modo giusto di fallire.
+ */
+async function upgradeToV4(tx: Transaction): Promise<void> {
+  await tx
+    .table('companies')
+    .toCollection()
+    .modify((row: unknown, ref: { value: unknown }) => {
+      ref.value = withCompanyKind(row)
     })
 }
 

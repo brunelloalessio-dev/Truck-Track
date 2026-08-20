@@ -4,6 +4,7 @@ import { isoDay } from '@/lib/day'
 import { newId, nowIso } from '@/lib/id'
 import type { CompanySettings, FuelPrice } from '@/entities/pricing'
 import type { FuelType, ID, IsoDate } from '@/entities/types'
+import type { CompanyKind } from '@/entities/company'
 
 /**
  * I repository di ciò che un'azienda paga: lo storico dei prezzi e le tariffe operative.
@@ -99,10 +100,19 @@ export const fuelPriceRepo = {
  * Il giorno di validità è **oggi**: è il giorno da cui quei prezzi valgono davvero, e i viaggi che
  * si registrassero con una data precedente ricadono sul ripiego di `priceAt`, che è la stessa
  * risposta che riceve l'intero storico dopo la migrazione.
+ *
+ * **Un garage personale nasce con il costo dell'autista a zero**, e non è la stessa cosa che
+ * dichiararlo inattivo. Chi rende **corretto il calcolo** è `activeCostItems` in
+ * `src/services/costs.ts`, che spegne la voce a prescindere da che cosa ci sia scritto — anche su
+ * un garage arrivato da un backup più vecchio, dove quel numero può valere 22. Questo zero rende
+ * invece **onesto il dato scritto**: la schermata dei costi operativi non mostra affatto quel campo
+ * a un garage, e un 22 nascosto lì sotto sarebbe un numero che nessuno può né vedere né correggere.
+ * I pedaggi restano: un'autostrada la paga anche chi va in vacanza.
  */
 export function initialPricing(
   companyId: ID,
   now: IsoDate,
+  kind: CompanyKind = 'business',
 ): { fuelPrices: FuelPrice[]; companySettings: CompanySettings } {
   return {
     fuelPrices: FUEL_TYPES.map((fuelType) => ({
@@ -113,6 +123,10 @@ export function initialPricing(
       validFrom: isoDay(now),
       createdAt: now,
     })),
-    companySettings: { ...DEFAULT_COMPANY_SETTINGS, companyId },
+    companySettings: {
+      ...DEFAULT_COMPANY_SETTINGS,
+      ...(kind === 'personal' ? { defaultDriverCostPerHour: 0 } : {}),
+      companyId,
+    },
   }
 }

@@ -11,6 +11,8 @@ import { reportFailure } from '@/app/errors'
 import { reverseGeocode } from '@/services/geocoding'
 import { selectableOptions } from '@/lib/archivable'
 import { AssignmentDialog } from '@/features/assignment/AssignmentDialog'
+import { VehicleComparisonDialog } from './VehicleComparisonDialog'
+import { sumServiceMinutes } from '@/services/vehicleCosts'
 import { StopGroupList } from './StopGroupList'
 import { StopSearchBox } from './StopSearchBox'
 import { TripPlannerHeader } from './TripPlannerHeader'
@@ -32,6 +34,7 @@ export function TripPlannerPage() {
   const places = usePlaces(planner.trip?.companyId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [assigning, setAssigning] = useState(false)
+  const [comparing, setComparing] = useState(false)
   /*
    * Quale pannello si guarda quando ce ne sta uno solo, cioè sotto `desktop`. Sopra quella soglia
    * questo valore non cambia niente: i due pannelli sono affiancati e le linguette non ci sono.
@@ -39,7 +42,7 @@ export function TripPlannerPage() {
   const [pane, setPane] = useState<PlannerPane>('stops')
   const confirm = useConfirm()
 
-  const { trip, stops, depot, vehicles, parts, cost } = planner
+  const { trip, stops, depot, vehicles, parts, cost, personal } = planner
 
   /** Le tappe che nessun mezzo porta: quelle mai assegnate e quelle rimaste su un mezzo uscito. */
   const loose = useMemo(
@@ -209,6 +212,8 @@ export function TripPlannerPage() {
             .catch(reportFailure('Non è stato possibile cambiare il mezzo del viaggio.'))
         }
         onOpenAssignment={() => setAssigning(true)}
+        personal={personal}
+        onCompare={() => setComparing(true)}
         onDuplicate={() =>
           void duplicate().catch(reportFailure('Non è stato possibile duplicare il viaggio.'))
         }
@@ -242,6 +247,7 @@ export function TripPlannerPage() {
               check={planner.check}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              personal={personal}
             />
           </div>
 
@@ -267,6 +273,8 @@ export function TripPlannerPage() {
             isStale={planner.isStale}
             startTimeMinutes={trip.startTimeMinutes}
             focusedVehicleId={focusedVehicleId}
+            personal={personal}
+            people={trip.people}
           />
         </div>
 
@@ -299,6 +307,29 @@ export function TripPlannerPage() {
         depot={depot}
         rates={planner.rates}
         fuelPrices={planner.fuelPrices}
+      />
+
+      {/*
+        Il confronto riceve **l'itinerario già calcolato** e non ne chiede uno proprio: la distanza
+        non cambia da mezzo a mezzo, e un garage contiene solo tipologie con lo stesso profilo
+        stradale. Chiamare il servizio di percorso per ciascun mezzo brucerebbe la quota N volte per
+        N risposte identiche — la chiave di cache contiene gli ingombri anche quando non vengono
+        spediti. Resta montato da chiuso come la ripartizione, e per lo stesso motivo.
+      */}
+      <VehicleComparisonDialog
+        open={comparing}
+        onClose={() => setComparing(false)}
+        vehicles={selectableVehicles}
+        rates={planner.rates}
+        fuelPrices={planner.fuelPrices}
+        activeItems={planner.activeItems}
+        date={trip.date}
+        distanceM={cost.distanceM}
+        durationS={cost.durationS}
+        serviceMinutes={sumServiceMinutes(stops)}
+        people={trip.people}
+        currentVehicleId={trip.vehicleIds[0]}
+        estimated={parts.some((part) => part.route?.provider === 'estimate')}
       />
     </div>
   )

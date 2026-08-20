@@ -11,9 +11,16 @@ export interface VehicleFormIdentityProps {
   /** Le persone fra cui scegliere. Vuoto = la rubrica dell'azienda è ancora vuota. */
   drivers: Driver[]
   companyId: string
+  /** Il titolare è un garage personale: la specie la legge `VehicleFormDialog`, una volta sola. */
+  personal: boolean
 }
 
-export function VehicleFormIdentity({ form, drivers, companyId }: VehicleFormIdentityProps) {
+export function VehicleFormIdentity({
+  form,
+  drivers,
+  companyId,
+  personal,
+}: VehicleFormIdentityProps) {
   const { register, watch, changeType, formState } = form
   const { errors } = formState
   // La sede scelta va tenuta nel menu anche se nel frattempo è stata archiviata: sparire dal
@@ -29,7 +36,7 @@ export function VehicleFormIdentity({ form, drivers, companyId }: VehicleFormIde
         label="Tipologia"
         hint="Determina i valori tecnici predefiniti e il profilo di calcolo del percorso"
       >
-        <VehicleTypePicker value={watch('typeId')} onChange={changeType} />
+        <VehicleTypePicker value={watch('typeId')} onChange={changeType} personal={personal} />
       </FieldGroup>
 
       <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
@@ -69,24 +76,34 @@ export function VehicleFormIdentity({ form, drivers, companyId }: VehicleFormIde
         {/* Da campo libero a scelta dalla rubrica: è il passaggio di [D25]. Una patente non si
             può attaccare a un testo, e la stessa persona su tre mezzi era tre stringhe da tenere
             allineate a mano. Il suggerimento dice dove si aggiunge una persona, perché altrimenti
-            chi apre questo menu vuoto non ha modo di indovinarlo. */}
-        <Field
-          label="Autista assegnato"
-          hint={
-            drivers.length === 0
-              ? 'La rubrica è vuota: le persone si aggiungono dalla sezione Autisti'
-              : undefined
-          }
-        >
-          <Select {...register('driverId')} disabled={drivers.length === 0}>
-            <option value="">Nessuno</option>
-            {drivers.map((driver) => (
-              <option key={driver.id} value={driver.id}>
-                {driver.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+            chi apre questo menu vuoto non ha modo di indovinarlo.
+
+            **In un garage il campo non c'è**: la rubrica degli autisti non esiste, e un menu
+            sempre vuoto che rimanda a una sezione che non compare sarebbe una domanda senza
+            risposta possibile. Il riferimento resta comunque vuoto — `cleaned()` traduce la
+            stringa del `<select>` in un'assenza, e a garage nessuno l'ha mai riempita. */}
+        {!personal && (
+          <Field
+            label="Autista assegnato"
+            hint={
+              drivers.length === 0
+                ? 'La rubrica è vuota: le persone si aggiungono dalla sezione Autisti'
+                : undefined
+            }
+          >
+            <Select {...register('driverId')} disabled={drivers.length === 0}>
+              <option value="">Nessuno</option>
+              {drivers.map((driver) => (
+                <option key={driver.id} value={driver.id}>
+                  {driver.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {/* **La sede base resta**, ed è la sola differenza rispetto all'autista: un garage ha i
+            suoi punti di partenza — casa, il posto auto, la seconda casa — e un viaggio parte da
+            uno di quelli come parte da un deposito. */}
         <Field
           label="Sede base"
           hint={

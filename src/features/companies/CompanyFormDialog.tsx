@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Dialog, Field, FieldGroup, Input } from '@/components/ui'
+import { CompanyKindPicker } from './CompanyKindPicker'
 import { companyRepo } from '@/db/repositories'
 import { dataUrlByteSize, resizeImageToDataUrl } from '@/lib/imageResize'
 import { bytes } from '@/lib/format'
 import { showError } from '@/app/errors'
-import type { Company } from '@/entities/types'
+import type { Company, CompanyKind } from '@/entities/company'
 
 export interface CompanyFormDialogProps {
   open: boolean
@@ -27,6 +28,7 @@ const MAX_LOGO_BYTES = 150 * 1024
 
 export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogProps) {
   const [name, setName] = useState('')
+  const [kind, setKind] = useState<CompanyKind>('business')
   const [vat, setVat] = useState('')
   const [address, setAddress] = useState('')
   const [email, setEmail] = useState('')
@@ -38,6 +40,7 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
 
   useEffect(() => {
     setName(company?.name ?? '')
+    setKind(company?.kind ?? 'business')
     setVat(company?.vat ?? '')
     setAddress(company?.address ?? '')
     setEmail(company?.email ?? '')
@@ -71,20 +74,51 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
     }
   }
 
+  const personal = kind === 'personal'
+  const subject = personal ? 'garage' : 'azienda'
+
   const save = async () => {
     if (!name.trim() || saving || logoError) return
     // `logo` è sempre presente nel payload, anche quando vale `undefined`: `Table.update` di
     // Dexie tratta `undefined` come cancellazione solo se la chiave è passata, e ometterla
     // lascerebbe il vecchio logo al suo posto invece di rimuoverlo.
-    const payload = { name: name.trim(), vat, address, email, phone, logo }
+    /*
+     * **Su un garage i quattro campi aziendali non entrano in archivio**, e la strada per
+     * scriverceli è più corta di quanto sembri: il selettore nasce su «Azienda», quindi basta
+     * compilare la partita IVA e **poi** passare a «Garage personale» perché quei valori restino
+     * nello stato di React e finiscano nella riga di un titolare che quei campi non mostra più.
+     * È lo stesso difetto che `cleaned()` del form mezzo risolve per i controlli smontati, ed è
+     * un campo scritto e mai più letto — l'errore che [D16] ha già tolto una volta.
+     */
+    const payload = personal
+      ? {
+          name: name.trim(),
+          vat: undefined,
+          address: undefined,
+          email: undefined,
+          phone: undefined,
+          logo,
+        }
+      : { name: name.trim(), vat, address, email, phone, logo }
     setSaving(true)
     try {
+      // **`kind` sta solo nel ramo di creazione**, e non è una dimenticanza: la specie si sceglie
+      // una volta sola. Passarla anche in modifica la renderebbe cambiabile da un payload
+      // condiviso, senza che nessuno lo abbia deciso — e spostare un titolare fra le due specie
+      // sposterebbe mezzi, viaggi e scadenze in un mondo che non è il loro.
       if (company) await companyRepo.update(company.id, payload)
-      else await companyRepo.create(payload)
-      toast.success(company ? `"${payload.name}" aggiornata.` : `"${payload.name}" creata.`)
+      else await companyRepo.create({ ...payload, kind })
+      // Il genere segue la specie: «creata» è di «azienda», e un garage non è un'azienda. Una
+      // notifica che sgrammatica il proprio soggetto è il segnale che l'interfaccia è stata
+      // adattata a metà — e questa è l'ultima frase che si legge dopo aver creato un garage.
+      toast.success(
+        company
+          ? `"${payload.name}" ${personal ? 'aggiornato' : 'aggiornata'}.`
+          : `"${payload.name}" ${personal ? 'creato' : 'creata'}.`,
+      )
       onClose()
     } catch (error) {
-      showError(error, "Non è stato possibile salvare l'azienda.")
+      showError(error, `Non è stato possibile salvare ${personal ? 'il garage' : "l'azienda"}.`)
     } finally {
       setSaving(false)
     }
@@ -94,8 +128,12 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
     <Dialog
       open={open}
       onClose={onClose}
-      title={company ? 'Modifica azienda' : 'Nuova azienda'}
-      description="Ogni azienda ha una propria flotta, rubrica e storico viaggi, separati dalle altre."
+      title={company ? `Modifica ${subject}` : 'Nuovo titolare'}
+      description={
+        personal
+          ? 'Un garage personale ha i tuoi mezzi e i tuoi viaggi, tenuti separati dal lavoro.'
+          : 'Ogni azienda ha una propria flotta, rubrica e storico viaggi, separati dalle altre.'
+      }
       footer={
         <>
           <Button onClick={onClose}>Annulla</Button>
@@ -104,18 +142,25 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
             onClick={() => void save()}
             disabled={!name.trim() || saving || Boolean(logoError)}
           >
-            {company ? 'Salva' : 'Crea azienda'}
+            {company ? 'Salva' : `Crea ${subject}`}
           </Button>
         </>
       }
     >
       <div className="space-y-3.5">
-        <Field label="Ragione sociale">
+        {/* Solo alla nascita: vedi `CompanyKindPicker`, la specie non si cambia dopo. */}
+        {!company && (
+          <FieldGroup label="Di chi sono i mezzi">
+            <CompanyKindPicker value={kind} onChange={setKind} />
+          </FieldGroup>
+        )}
+
+        <Field label={personal ? 'Nome del garage' : 'Ragione sociale'}>
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
             autoFocus
-            placeholder="Trasporti Rossi Srl"
+            placeholder={personal ? 'Auto di casa' : 'Trasporti Rossi Srl'}
           />
         </Field>
 
@@ -177,20 +222,34 @@ export function CompanyFormDialog({ open, onClose, company }: CompanyFormDialogP
           </div>
         </FieldGroup>
 
-        <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
-          <Field label="Partita IVA">
-            <Input value={vat} onChange={(event) => setVat(event.target.value)} />
-          </Field>
-          <Field label="Telefono">
-            <Input value={phone} onChange={(event) => setPhone(event.target.value)} />
-          </Field>
-        </div>
-        <Field label="Sede">
-          <Input value={address} onChange={(event) => setAddress(event.target.value)} />
-        </Field>
-        <Field label="Email">
-          <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        </Field>
+        {/*
+          I dati fiscali e di contatto sono di un'organizzazione, e su un garage personale non
+          descrivono niente: chiederli lascerebbe quattro campi vuoti per sempre, e la scheda li
+          mostrerebbe come mancanze. Il punto di partenza di un viaggio personale non è questo
+          indirizzo — è una sede, e si gestisce da «Punti di partenza».
+        */}
+        {!personal && (
+          <>
+            <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
+              <Field label="Partita IVA">
+                <Input value={vat} onChange={(event) => setVat(event.target.value)} />
+              </Field>
+              <Field label="Telefono">
+                <Input value={phone} onChange={(event) => setPhone(event.target.value)} />
+              </Field>
+            </div>
+            <Field label="Sede">
+              <Input value={address} onChange={(event) => setAddress(event.target.value)} />
+            </Field>
+            <Field label="Email">
+              <Input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
+          </>
+        )}
       </div>
     </Dialog>
   )

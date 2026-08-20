@@ -14,6 +14,10 @@ export interface TripSummaryDetailsProps {
   startTimeMinutes?: number
   /** Il mezzo di cui si sta guardando il giro sulla mappa — vedi `TripPlannerPage`. */
   focusedVehicleId?: string | null
+  /** Il viaggio è di un garage: le voci che non paga non si disegnano. */
+  personal?: boolean
+  /** In quanti si viaggia, per il costo a testa. Vedi `Trip.people`. */
+  people?: number
 }
 
 /**
@@ -37,6 +41,8 @@ export function TripSummaryDetails({
   parts,
   startTimeMinutes,
   focusedVehicleId,
+  personal,
+  people,
 }: TripSummaryDetailsProps) {
   /*
    * **Il nome della voce segue le fonti di energia**, e non è cosmesi: su un plug-in il costo
@@ -50,6 +56,13 @@ export function TripSummaryDetails({
     .filter((part): part is string => typeof part === 'string')
     .join(' + ')
 
+  /*
+   * **Su un viaggio personale le due voci spente non si disegnano affatto**, invece di mostrare due
+   * zeri. Uno zero qui direbbe «questo viaggio ha un autista che costa niente», che è falso in un
+   * modo difficile da smentire: la voce non esiste, e `computeCost` la spegne con `activeItems`.
+   * È la stessa disciplina di `actualCostPerKm`, che restituisce `null` invece di zero perché «non
+   * lo so» e «non è costato niente» sono due risposte diverse.
+   */
   const rows: { label: string; value: string }[] = [
     {
       label: hasEnergy && hasFuel ? 'Carburante ed energia' : hasEnergy ? 'Energia' : 'Carburante',
@@ -57,8 +70,20 @@ export function TripSummaryDetails({
     },
     { label: 'Usura e manutenzione', value: euro(cost.kmCost) },
     { label: 'Pedaggi stimati', value: euro(cost.tollCost) },
-    { label: 'Autista', value: euro(cost.driverCost) },
-    { label: 'Costo fisso', value: euro(cost.fixedCost) },
+    ...(personal
+      ? []
+      : [
+          { label: 'Autista', value: euro(cost.driverCost) },
+          { label: 'Costo fisso', value: euro(cost.fixedCost) },
+        ]),
+    /*
+     * **Il costo a testa si mostra solo in più di uno.** In uno solo ripeterebbe il totale con
+     * un'aria di precisione che non ha, e un campo non compilato non vuol dire «sono solo»: vuol
+     * dire che la domanda non è stata posta — vedi `Trip.people`.
+     */
+    ...(personal && people !== undefined && people > 1
+      ? [{ label: `A testa, in ${people}`, value: euro(cost.total / people) }]
+      : []),
   ]
 
   /*

@@ -1,8 +1,8 @@
 import { Field, Select } from '@/components/ui'
 import { MAINTENANCE_SUBJECT_LABELS } from '@/entities/maintenanceTypes'
 import type { Driver, MaintenanceSubjectKind } from '@/entities/maintenance'
-import type { Company, ID, Vehicle } from '@/entities/types'
-
+import type { ID, Vehicle } from '@/entities/types'
+import type { Company } from '@/entities/company'
 export interface SubjectPickerProps {
   kind: MaintenanceSubjectKind
   id: ID

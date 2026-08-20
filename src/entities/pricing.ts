@@ -95,3 +95,41 @@ export interface CostBreakdown {
   total: number
   co2Kg: number
 }
+
+/**
+ * Quali voci di costo un titolare paga davvero.
+ *
+ * **Le voci del rendiconto sono cinque, e due sole possono essere spente**: il costo fisso di
+ * missione e il costo orario di chi guida. Carburante, usura al chilometro e pedaggi li paga
+ * chiunque si muova — un'autostrada la paga anche chi va in vacanza.
+ *
+ * Il tipo sta qui, fra le entità, e le costanti che lo popolano stanno in `src/services/costs.ts`
+ * insieme alla funzione che le deduce dalla specie: **il verso della dipendenza va dai servizi alle
+ * entità e mai al contrario**, e un tipo dichiarato di là avrebbe costretto questo file a importare
+ * da un servizio per descrivere un proprio campo.
+ */
+export interface ActiveCostItems {
+  fixedCost: boolean
+  driverCost: boolean
+}
+
+/**
+ * Le tariffe, i prezzi e le voci attive con cui si valorizza: viaggiano insieme perché insieme
+ * dicono **che cosa paga questo titolare**, e perché passarli come tre argomenti in fila lungo
+ * quattro funzioni li avrebbe fatti scambiare di posto prima o poi.
+ *
+ * **Sta qui e non in `analytics.ts`, dove è nato**, per due motivi che vanno insieme: è un concetto
+ * di prezzo e non di analisi — accanto a `CostBreakdown`, che è l'altro tipo calcolato e mai
+ * persistito di questo file — e `analytics.ts` è a ridosso delle 350 righe di H3, dove il campo
+ * nuovo del blocco 9 non ci sarebbe entrato con la sua documentazione.
+ */
+export interface PricingContext {
+  rates: CompanySettings
+  fuelPrices: readonly FuelPrice[]
+  /**
+   * Le voci che questo titolare paga, dedotte dalla sua specie con `activeCostItems`. Viaggiano
+   * qui e non come argomento a parte perché **cambiano con il titolare esattamente come le
+   * tariffe**: sono la stessa risposta alla stessa domanda.
+   */
+  activeItems: ActiveCostItems
+}

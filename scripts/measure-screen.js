@@ -35,6 +35,13 @@
  *      «Ripartizione del costo» del blocco 7: nessuno sbordo visibile, il grafico stava dentro la
  *      sua scheda. Il testo dentro `<svg>` (tspan, text) è escluso dallo sbordo dipinto, come i
  *      grafici lo sono già dai bersagli sotto misura.
+ *   7. **Uno pseudo-elemento che esce apposta conta come sbordo dipinto, e non è un difetto.**
+ *      `Switch` allarga l'area toccabile con `before:-inset-x-1`, quindi il suo `scrollWidth`
+ *      supera di 4 px la larghezza del riquadro — su **ogni** schermata che contenga un
+ *      interruttore, `/settings` e `/fleet` comprese, che nessun blocco recente ha toccato. È
+ *      l'eccezione dichiarata di [D19] vista dal lato della misura. Non è chiusa qui dentro:
+ *      distinguere uno pseudo-elemento voluto da uno sbordo vero vorrebbe dire sapere **perché**
+ *      un elemento sborda, e questo file misura, non interpreta. Trovata nel blocco 9.
  *
 
  * E una trappola di lettura, da D13: nel browser automatico `document.hidden` è vero, quindi non

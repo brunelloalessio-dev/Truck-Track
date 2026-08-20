@@ -1,6 +1,5 @@
 import { db } from './db'
-import type { Settings } from '@/entities/types'
-
+import type { Settings } from '@/entities/company'
 /**
  * **Restano tre campi**, e la brevità è il risultato del blocco 5: prezzi dei carburanti e tariffe
  * operative sono diventati righe per azienda — `DEFAULT_FUEL_PRICES` e `DEFAULT_COMPANY_SETTINGS`

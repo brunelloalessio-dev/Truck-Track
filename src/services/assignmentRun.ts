@@ -16,6 +16,16 @@ import type { IsoDate, Stop, Vehicle } from '@/entities/types'
  */
 
 /** Ciò che serve a valorizzare un giro: le tariffe, i prezzi, la data e il punto di partenza. */
+/**
+ * **`RunContext` non porta le voci attive, e vale sempre il caso aziendale.**
+ *
+ * Non è una dimenticanza del blocco 9: la ripartizione fra più mezzi è un'operazione **aziendale**,
+ * e un viaggio di un garage personale non può raggiungerla — `TripPlannerHeader` lo esclude per
+ * costruzione, non per convenzione. Se un domani un garage potesse ripartire un viaggio fra due
+ * mezzi, questo contesto è il punto in cui `activeItems` deve entrare, e `breakdownOfRun` quello in
+ * cui va passato a `computeCost`: senza, il garage si vedrebbe attribuire un costo fisso e un costo
+ * autista che non paga, e il numero che l'utente accetta sarebbe sbagliato in eccesso.
+ */
 export interface RunContext {
   /** Le tariffe operative **dell'azienda del viaggio**. */
   rates: CompanySettings

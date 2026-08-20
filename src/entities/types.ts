@@ -65,18 +65,6 @@ export interface TimeWindow {
   toMinutes: number
 }
 
-export interface Company {
-  id: ID
-  name: string
-  vat?: string
-  address?: string
-  phone?: string
-  email?: string
-  logo?: string // data URL dell'immagine
-  createdAt: IsoDate
-  updatedAt: IsoDate
-}
-
 export interface Depot {
   id: ID
   companyId: ID
@@ -173,6 +161,30 @@ export interface Vehicle {
    */
   electricRangeKm?: number
   tankLiters: number
+  /**
+   * Quanta corrente ci sta nella batteria, in kWh: il gemello di `tankLiters` per chi non fa il
+   * pieno alla pompa. Solo su `electric` e `plugin_hybrid`. **Non entra in nessun calcolo** — si
+   * valorizza l'energia consumata, non quella che ci starebbe dentro — ma senza di lui la scheda di
+   * un elettrico non sa dire quanto è grande. L'unità è quella del libretto.
+   */
+  batteryCapacityKwh?: number
+
+  /**
+   * Il consumo **misurato**, contro `consumptionKmPerL` che è quello dichiarato dal costruttore.
+   * Assente vuol dire «non l'ho ancora misurato», e allora vale il dichiarato.
+   *
+   * **Quando c'è è lui a valere**, e la scelta si prende solo in `energyUse` di
+   * `src/services/costs.ts`. Prima di questo campo il confronto dichiarato/effettivo era
+   * **tautologico**: i litri «effettivi» li ricavava dal dichiarato stesso.
+   *
+   * **Non è storicizzato**, come `consumptionKmPerL` e `costPerKmExtra`: cambiarlo rivalorizza
+   * all'indietro i viaggi già registrati di questo mezzo. Limite dichiarato in
+   * [D39](../../docs/work-plan/00-decisioni-tecniche.md), con il rimedio — il form scrive accanto
+   * al campo quanti viaggi cambieranno valore.
+   */
+  actualConsumptionKmPerL?: number
+  /** Il gemello misurato di `consumptionKwhPer100Km`. Stesse regole e stesso limite. */
+  actualConsumptionKwhPer100Km?: number
 
   // Costi
   costPerKmExtra: number
@@ -230,6 +242,13 @@ export interface Trip {
   returnToDepot: boolean
   /** Partenza prevista, minuti dalla mezzanotte — stessa convenzione di `Stop.timeWindow`. */
   startTimeMinutes?: number
+  /**
+   * In quanti si viaggia, per dividere la spesa. **Assente vuol dire «non dichiarato»**, non «uno»:
+   * chi non compila il campo non sta dicendo di essere solo, e il costo a persona non si mostra
+   * affatto invece di ripetere il totale con un'aria di precisione che non ha. Esiste su ogni
+   * viaggio ma **si compila solo nell'area personale**.
+   */
+  people?: number
   notes?: string
   createdAt: IsoDate
   updatedAt: IsoDate
@@ -322,25 +341,4 @@ export interface VehicleRoute {
   /** Perché `provider` è `'estimate'`. Assente su un percorso reale. */
   fallbackReason?: RouteFallbackReason
   computedAt: IsoDate
-}
-
-/**
- * Le impostazioni **dell'applicazione**: una riga sola, valida per tutte le aziende.
- *
- * **Ciò che descrive come lavora un'azienda è uscito di qui** — [D33](../../docs/work-plan/00-decisioni-tecniche.md).
- * I prezzi dei carburanti sono diventati la tabella `fuelPrices`, e le tre tariffe operative la
- * tabella `companySettings`. Il criterio che decide che cosa resta è semplice e va applicato prima
- * di aggiungere un campo qui: **se cambiando azienda la risposta cambia, non appartiene a questa
- * riga.** Il tema e l'azienda attiva sono di chi guarda lo schermo; il prezzo del gasolio è di chi
- * lo compra.
- *
- * La chiave di OpenRouteService **non sta qui**, e la sua assenza è una scelta: `settings` è fra
- * le tabelle esportate, quindi finché ci stava viaggiava in chiaro nel file di backup. Vive in
- * `src/services/apiKey.ts`, fuori da Dexie, ed è esclusa dall'esportazione per costruzione.
- */
-export interface Settings {
-  id: 'global'
-  currency: 'EUR'
-  theme: 'dark' | 'light'
-  activeCompanyId?: ID
 }
