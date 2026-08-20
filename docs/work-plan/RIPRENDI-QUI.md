@@ -8,8 +8,8 @@ arrivato a seicento righe. La storia sta in [storia.md](storia.md); le misure di
 del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi delle scelte in
 [00-decisioni-tecniche.md](00-decisioni-tecniche.md).
 
-**Ultimo aggiornamento:** 20 agosto 2026 · **Blocco 9 chiuso** (area personale) · **un ADR nuovo,
-[D39](00-decisioni-tecniche.md)** · **uno step nuovo, il 18**
+**Ultimo aggiornamento:** 20 agosto 2026 · **Blocco 9 bis chiuso** (primo avvio guidato) · **un ADR
+nuovo, [D40](00-decisioni-tecniche.md)** · **Step 18 chiuso, 14/14**
 
 ---
 
@@ -23,6 +23,12 @@ con ricerca indirizzi e riepilogo per tratta, ripartizione automatica delle tapp
 manutenzioni e scadenze, calcolo costi con prezzi storicizzati, report con filtri globali su URL e
 mappa di calore geografica, **area personale con comparatore fra i propri mezzi**, backup JSON. **Si usa su telefono e su tablet senza eccezioni**,
 pianificatore compreso.
+
+**Chi apre l'applicazione la prima volta non resta davanti a un cruscotto vuoto**
+([D40](00-decisioni-tecniche.md)): dopo «Parti da zero» entra in un percorso di cinque passi che
+**salva a ogni conferma**, su una rotta fuori dal guscio; abbandonandolo ritrova quello che ha già
+creato, e il cruscotto gli dice che cosa manca. Lo stesso percorso si riapre da «Nuova azienda» e
+«Nuovo garage».
 
 **Il garage personale è un titolare come un'azienda** ([D23](00-decisioni-tecniche.md)): si crea
 scegliendo la specie, cambia il lessico di tutto il guscio — «I tuoi mezzi», «Punti di partenza» —
@@ -41,13 +47,14 @@ esattamente il modo in cui quattro numeri su sei erano già divergenti il 19 ago
 
 ## La prossima cosa da fare
 
-**Blocco 9 bis — primo avvio guidato.** Il prompt pronto da incollare è in fondo a questo documento.
+**Blocco 10 — export.** Il prompt pronto da incollare è in fondo a questo documento.
 
-[Step 18](18-primo-avvio-guidato.md) — 14 caselle, step nuovo chiesto dal committente il 20 agosto:
-chi apre l'applicazione e sceglie «Parti da zero» viene lasciato davanti a un'applicazione vuota. Il
-minimo per pianificare un viaggio sono tre cose in un ordine obbligato — titolare, punto di partenza,
-mezzo — e nessuna schermata lo dice. Viene adesso perché il suo primo passo chiede «azienda o garage
-personale», e quella scelta esiste solo dal blocco 9.
+[Step 10](10-export.md) — 15 caselle, non iniziato — più l'esportazione rimasta fuori dallo
+[Step 09](09-report-grafici.md). GPX, KML, CSV e PDF **scritti una volta sola**, invece che una volta
+per ogni schermata che li chiede: è il criterio che ordina il piano da [D14](00-decisioni-tecniche.md),
+togliere lavoro doppio. Viene adesso perché è il primo blocco che non dipende da una decisione ancora
+aperta del committente: il guscio desktop (11) e il cloud (12) dipendono entrambi da
+[D27](00-decisioni-tecniche.md).
 
 ## Cose da sapere prima di toccare il codice
 
@@ -57,8 +64,8 @@ personale», e quella scelta esiste solo dal blocco 9.
 - **Prima di dichiarare finito qualcosa:** `npm run verify`. **Non piparlo in `tail`, `head` o
   `grep`**: l'esito osservato diventerebbe quello della pipe e un passo fallito passerebbe per verde.
 - **Se una schermata cambia forma:** la skill `measure-screen`, che sa già dove il metodo di misura
-  ha **sette** punti ciechi (l'ultimo dal blocco 9: lo pseudo-elemento con cui `Switch` allarga la
-  propria area toccabile conta come 4 px di sbordo dipinto, su ogni schermata che ne contenga uno).
+  ha **otto** punti ciechi (lo pseudo-elemento con cui `Switch` allarga la propria area toccabile
+  conta come 4 px di sbordo dipinto; un controllo disabilitato risulta sempre `0/4`).
   **Prima di chiudere un blocco:** la skill `close-block`.
 - **Niente memoria dell'agente su questo progetto.** Tutto ciò che deve sopravvivere alla sessione va
   scritto in un file Markdown nel repository. E ogni cosa vive **in un posto solo**: la tabella di
@@ -94,11 +101,30 @@ personale», e quella scelta esiste solo dal blocco 9.
   con cura ogni campo non pertinente nel **form** del mezzo, e la **scheda** continuava a stamparne i
   valori — che per un mezzo di garage sono i predefiniti della tipologia, mai chiesti né confermati.
   Trovato dal `critic`: quando un form impara una condizione, la cercano anche le viste.
-- **Il metodo di misura ha una settima trappola.** Lo pseudo-elemento con cui `Switch` allarga la
-  propria area toccabile conta come 4 px di sbordo dipinto su ogni schermata che contenga un
-  interruttore. Se `measure-screen` dice «da guardare» e l'unico rilievo è un `button.relative` da
-  4 px, **è quello** — la skill lo scrive.
+- **Il metodo di misura ha otto trappole, e le ultime due si somigliano.** Lo pseudo-elemento con cui
+  `Switch` allarga la propria area toccabile conta come 4 px di sbordo dipinto su ogni schermata che
+  contenga un interruttore; e un controllo **disabilitato** risulta sempre `0/4` bersagli raggiunti,
+  perché `Button` porta `disabled:pointer-events-none`. Nel secondo caso il rilievo si legge dal
+  `box`: se le due misure superano già il minimo, è la trappola. Entrambe sono scritte nella skill.
 
+- **Il percorso guidato modifica solo ciò che ha creato lui.** Un passo obbligatorio già soddisfatto
+  da una riga che non è nata in quella esecuzione non si attraversa, né avanti né indietro: senza,
+  chi archivia l'unica sede di un'azienda che ha già dei mezzi si ritrova al passo 3 con un **mezzo
+  vero** precompilato sotto il titolo «Il primo mezzo» — un aggiornamento dove tutto dice creazione.
+  Trovato dal `critic`, blocco 9 bis.
+- **`useLiveQuery` restituisce l'elenco precedente finché la query nuova non ha risposto.** Cambiando
+  `companyId` a metà di una schermata, le righe che si stanno guardando sono ancora quelle dell'altro
+  titolare: chi le scrive aggiorna la riga sbagliata. Il rimedio è filtrare su `companyId` **anche**
+  dopo aver chiesto la query giusta — costa una riga e chiude la classe intera.
+- **`createBrowserRouter` fotografa `window.location` quando lo si costruisce.** Costruirlo al
+  caricamento del modulo vuol dire deciderlo prima che l'utente abbia scelto qualsiasi cosa: per
+  questo `appRouter()` lo costruisce alla prima volta che serve, cioè quando `AppRoot` disegna la
+  fase `'ready'`. Un `router.navigate` su un router non ancora inizializzato non porta da nessuna
+  parte.
+- **Un avanzamento si deduce dall'archivio, non si scrive.** Non in `Settings`, che è una riga sola
+  per tutti i titolari; non in `localValue`, che sopravvivrebbe a uno sfratto del browser
+  **nascondendolo** — il difetto che D28 esiste per togliere. E l'hook che risponde deve poter dire
+  «non lo so ancora»: gli altri ripiegano su `[]`, che è indistinguibile da «non ce n'è nessuno».
 - **Un periodo mostrato in due punti della stessa schermata deve venire dalla stessa fonte.**
   `useReportData.ts` calcolava il periodo del grafico mensile (`range`) e i confini per filtrare i
   viaggi (`summaries`) con due logiche indipendenti: con un solo campo data compilato — il caso più
@@ -216,10 +242,10 @@ personale», e quella scelta esiste solo dal blocco 9.
    rilettura del blocco 6 ter: dice quali vincoli applica e quali no, ma non che il numero da
    minimizzare è il costo in euro — cioè proprio il numero che l'utente sta accettando. Step 07.
 4. **Il `set-state-in-effect` dei dialoghi**: componenti che riempiono lo stato del form dentro un
-   effetto all'apertura, e il linter lo segnala su tutti (17 avvisi oggi, contando anche i tre
-   dialoghi nuovi del blocco 7 con lo stesso schema). Non è otto difetti diversi, è uno schema solo e
-   coerente; se un giorno si cambia, si cambia in blocco — la strada è rimontare il dialogo con `key`
-   invece di riempirlo.
+   effetto all'apertura, e il linter lo segnala su tutti. Non è un difetto per ogni riga, è **uno
+   schema solo e coerente** — quanti avvisi siano oggi lo dice la tabella del [README](README.md); se
+   un giorno si cambia, si cambia in blocco, e la strada è rimontare il dialogo con `key` invece di
+   riempirlo.
 5. **La mappa nasce dentro un `display: none`** da quando il pianificatore alterna i pannelli. In
    Chromium è misurato che funziona; **su WebKit non è verificato**, e va provato su un iPhone vero —
    [D35](00-decisioni-tecniche.md).
@@ -234,6 +260,19 @@ personale», e quella scelta esiste solo dal blocco 9.
    «va tutto bene». La scheda del mezzo il caso lo dichiara già dal blocco 9; il suggeritore no.
    Trovato dal `critic`, blocco 9. Non è una regressione: era così anche prima, ma prima lo era per
    **tutti** i mezzi e nessuno poteva accorgersene.
+
+8. **I nove pulsanti spenti senza spiegazione.** `disabled={!companyId}` in `TripsPage`,
+   `DepotsPage`, `FleetPage`, `DriversPage` e `MaintenancePage`, più `disabled={!depotId}` nel form
+   del viaggio: chi ci arriva senza titolare, senza sede o senza mezzi trova un pulsante spento e
+   nessuna riga che dica perché. Il blocco 9 bis li **previene** per chi arriva dal percorso guidato —
+   il riquadro del cruscotto dice esattamente che cosa manca — ma non li corregge dove stanno: sarebbe
+   stato un giro su nove schermate dentro un blocco che ne apriva una nuova. Si chiude quando quelle
+   schermate si riaprono per altro, con la stessa frase in un posto solo — [D40](00-decisioni-tecniche.md).
+9. **L'invariante «una sola sede predefinita» vive fuori dal repository**, e da oggi gli scrittori
+   sono **due**: `DepotFormDialog` e il passo 2 del percorso guidato, che la mantengono entrambi a
+   mano e fuori transazione. Il commento di `DepotFormDialog` diceva che andava rivista «se un giorno
+   arriva un secondo scrittore»: quel giorno è arrivato. La strada è spostarla dentro `depotRepo` con
+   una `db.transaction`.
 
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
 in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
@@ -280,99 +319,89 @@ Da incollare così com'è in una sessione nuova.
 
 ---
 
-Progetto Truck Track. Oggi si fa il **blocco 9 bis — primo avvio guidato**, e solo quello.
+Progetto Truck Track. Oggi si fa il **blocco 10 — export**, e solo quello.
 
 ## Leggi prima
 
 `CLAUDE.md` alla radice e `docs/work-plan/README.md`, che è lo stato globale. Poi
-[18-primo-avvio-guidato.md](18-primo-avvio-guidato.md) per intero: le quattro decisioni le ha già
-prese il committente il 20 agosto 2026 e sono scritte lì con il loro esito, quindi **non c'è niente
-da chiedere prima di cominciare**.
+[10-export.md](10-export.md) per intero: sono 15 caselle, e tre di loro — l'esportazione dei grafici,
+la stampa del cruscotto, il riepilogo costi — arrivano dallo [Step 09](09-report-grafici.md) e sono
+lì proprio per non scrivere due volte lo stesso codice ([D14](00-decisioni-tecniche.md)).
 
-Di `00-decisioni-tecniche.md` servono **D28** (perché la schermata di primo avvio non dice
-«benvenuto», ed è il vincolo più stretto di questo blocco), **D12** (l'identità è monocromatica: le
-illustrazioni grandi non fanno eccezione, ed è una decisione già presa) e **D39** (il contrassegno di
-specie, che il primo passo del percorso deve chiedere).
+Di `00-decisioni-tecniche.md` servono **D12** (monocromatico: un PDF stampato in bianco e nero è il
+caso normale, non l'eccezione), **D25** (i dati personali restano nel backup e l'esportazione lo
+dichiara — vale anche per un foglio di viaggio con il nome dell'autista) e **D31** (l'esportazione
+JSON di un viaggio è **un'altra cosa** dal file di backup: non confondere i due formati né le loro
+versioni).
 
 ## Perché questo blocco viene adesso
 
-Il passo 1 chiede **azienda o garage personale**, e quella scelta esiste solo dal blocco 9: il
-contrassegno di specie su `Company` nasce lì. Anche il passo 3 ne dipende — le tipologie di mezzo
-proposte cambiano con la specie del titolare, e in un garage sono le tre da patente B.
+È il primo blocco che **non dipende da una decisione ancora aperta del committente**: il guscio
+desktop (11) e il cloud (12) dipendono entrambi dalla risposta a [D27](00-decisioni-tecniche.md), che
+non c'è. E arriva dopo il 9 bis perché ora esiste davvero un percorso completo da esportare — un
+titolare, una sede, un mezzo e un viaggio si creano senza indovinare nulla.
 
-Non dipende invece dall'esportazione (blocco 10), dal guscio desktop (11) né dal cloud (12), e per
-questo non aspetta: serve a **ogni utente nuovo da domani**.
-
-**Verifica prima di scrivere codice, non assumere.** Leggi `src/app/startup/FirstRunScreen.tsx`,
-`AppRoot.tsx` e `startupState.ts` così come sono oggi, e `src/features/companies/CompanyFormDialog.tsx`
-con il suo `CompanyKindPicker` — il blocco 9 li ha appena toccati, e la scelta di specie è già scritta
-lì: il percorso guidato la **riusa**, non la riscrive.
+**Verifica prima di scrivere codice, non assumere.** I dati da esportare esistono già tutti e non
+vanno ricalcolati: `useTripSummaries` e `summarizeTrip` per i costi, `VehicleRoute.legs` per la
+geometria, `useReportData` per i report. Leggi come sono fatti prima di decidere il formato.
 
 ## Che cosa comprende
 
-**Il percorso**, cinque passi più la schermata finale: chi sei (azienda o garage, con il nome), il
-punto di partenza, il primo mezzo, i prezzi alla pompa, la chiave OpenRouteService. Gli ultimi due
-sono **saltabili**; i primi tre no, perché sono il minimo che rende l'applicazione utilizzabile —
-senza sede il pianificatore non calcola nulla, e oggi «Crea e pianifica» resta spento senza dire
-perché.
+**I formati geografici** — GPX, KML/KMZ, GeoJSON — dalla geometria dell'itinerario già calcolato.
+**I formati tabellari** — CSV delle tappe, CSV del rendiconto, JSON di un viaggio reimportabile.
+**I documenti PDF** — foglio di viaggio, mappa statica, riepilogo costi. **La condivisione rapida** —
+collegamento Google Maps con le tappe in sequenza, Waze per la tappa successiva.
+**Le tre caselle arrivate dai report**: CSV di ogni grafico e stampa del cruscotto.
 
-**Ogni passo salva alla conferma**, non alla fine: chi abbandona al secondo passo ritrova la propria
-azienda già creata, e il cruscotto gli dice che cosa manca ancora.
-
-**Lo stesso percorso si riapre** da «Nuova azienda» e «Nuovo garage», senza il cappello di benvenuto.
-
-**Le illustrazioni grandi sono monocromatiche**, nella famiglia delle icone dei mezzi: tratto 1,6 px,
-`currentColor`, nessun riempimento. Nessuna eccezione a D12.
+**Una libreria PDF è una dipendenza nuova**, quindi va **proposta e confermata** prima di aggiungerla
+(regole-codice, _Confini del layer dati_ §7): peso sul bundle, licenza, manutenzione attiva. La
+stampa del browser è l'alternativa da valutare per prima, e per la mappa statica va verificato che
+cosa MapLibre sa già esportare.
 
 ## Che cosa NON comprende, ed è deliberato
 
-**La schermata di primo avvio non si tocca.** Non dice «benvenuto» per una ragione registrata in
-D28: compare anche a chi i dati li **aveva** e li ha persi per uno sfratto del browser, ed è
-l'ultimo momento in cui quella perdita si rimedia importando un backup. Il percorso comincia **dopo**
-«Parti da zero».
+**Il file di backup non si tocca.** `exportAll()` e la catena di `backupUpgrades.ts` sono un'altra
+cosa: un backup è l'archivio intero e ha una propria versione, un export è un viaggio o un report.
+Confonderli vuol dire alzare `BACKUP_SCHEMA_VERSION` per un formato che non c'entra — D31.
 
-**Nessun dato inventato**: chi vuole provare ha già la terza strada del primo avvio.
+**Niente invio per email né condivisione remota**: sono Step 12 e 13, e dipendono da D27.
 
-**Nessun passo per gli autisti**: vale solo per il titolare azienda, e la rubrica non serve a
-pianificare il primo viaggio.
-
-L'**esportazione** resta allo [Step 10](10-export.md), il **registro dei pieni** resta fuori
-sequenza, e il **contrassegno di motorizzazione** nel pianificatore e nei report resta il debito 6.
+I nove pulsanti spenti senza spiegazione (debito 8) e l'invariante della sede predefinita (debito 9)
+restano dove sono, a meno che tu non riapra proprio quelle schermate per altro.
 
 ## Le cose già verificate che ti risparmiano un giro
 
 1. **`npm run verify` esce verde.** I numeri stanno nella tabella del README, che è l'unico posto in
    cui si aggiornano. Se diventa rosso, l'hai rotto tu. **Non piparlo in `tail`, `head` o `grep`**:
    è successo, e l'esito osservato diventa quello della pipe.
-2. **`npm run checkboxes` esce verde**, e conosce già lo Step 18. Rilancialo dopo aver spuntato.
-3. **`npm run guardrails` ha zero eccezioni dichiarate.** Attenzione: il blocco 9 ha dovuto
-   **estrarre quattro moduli prima di scrivere** perché sei file erano fra zero e otto righe dal
-   limite H3. Conta le righe **prima**, non dopo.
-4. **La scelta di specie esiste già**: `CompanyKindPicker` è un gruppo Radix a scelta singola, e
-   `CompanyFormDialog` sa già cambiare etichette, campi e testi secondo la specie. Il passo 1 del
-   percorso è quel componente, non uno nuovo.
-5. **Il selettore di posizione esiste già**: `LocationPicker`, riusato da sedi e luoghi — ricerca
-   indirizzo, clic sulla mappa, trascinamento del marcatore. Il passo 2 è quello.
-6. **Le icone dei mezzi sono la famiglia grafica da imitare** per le illustrazioni grandi:
-   `viewBox 0 0 24 24`, `stroke: currentColor`, `strokeWidth 1.6`, nessun `fill`. Guarda
-   `src/entities/vehicle-icons/CarIcon.tsx` prima di disegnare.
-7. **Se tocchi una schermata, misurala con la skill `measure-screen`**: sa già di **sette** trappole,
-   l'ultima dal blocco 9 — lo pseudo-elemento di `Switch` conta come 4 px di sbordo dipinto, e non è
-   un difetto.
+2. **`npm run checkboxes` esce verde.** Rilancialo dopo aver spuntato.
+3. **`npm run guardrails` ha zero eccezioni dichiarate**, e il file più lungo è
+   `useAssignmentDraft.ts` a **349 righe su 350**: se lo tocchi, va spezzato prima. Conta le righe
+   **prima** di scrivere, non dopo.
+4. **La formattazione dei numeri e delle date ha un modulo solo**, `src/lib/format.ts`, e «oggi» si
+   chiede a `todayIso()` di `src/lib/day.ts` — mai a `new Date().toISOString()`, che in Italia di
+   sera sbaglia giorno. Un CSV con le date sbagliate non se ne accorge nessuno.
+5. **Il costo di un viaggio si calcola alla sua data**, e le voci attive dipendono dalla specie del
+   titolare: `computeCost` vuole `date` e `activeItems` — D33 e D39. Un rendiconto esportato che
+   li dimentica mostra numeri diversi dalla schermata da cui è uscito.
+6. **Se tocchi una schermata, misurala con la skill `measure-screen`**: sa già di **otto** trappole,
+   l'ultima dal blocco 9 bis — un controllo **disabilitato** risulta sempre `0/4`, e non è un
+   bersaglio sotto misura.
 
 ## Disciplina
 
-Il `supervisor` sul piano prima di scrivere: il percorso tocca più di 3 file e introduce un
-meccanismo nuovo — uno stepper che scrive in archivio a ogni passo — quindi è sopra soglia. Il
-`critic` a fine lavoro se tocchi `src/db/` o più di 80 righe.
+Il `supervisor` sul piano prima di scrivere: quindici caselle toccano più di 3 file e con ogni
+probabilità introducono un layer nuovo, quindi è sopra soglia. Il `critic` a fine lavoro se tocchi
+`src/db/`, il calcolo dei costi, o più di 80 righe.
 
-**Una cosa che il blocco 9 ha imparato e vale qui più che altrove:** quando un form impara una
-condizione, **la cercano anche le viste**. Il percorso guidato scrive dati che poi qualcun altro
-mostra — verifica che chi li mostra sappia della specie, invece di scoprirlo dal `critic`.
+**Una cosa che il blocco 9 bis ha imparato e vale qui:** un dato letto con `useLiveQuery` mentre
+cambia il titolare è ancora quello di prima. Chi esporta legge molte tabelle insieme — verifica che
+appartengano tutte al titolare che l'utente sta guardando, invece di fidarti dell'ordine delle
+risposte.
 
 ## Cosa NON rifare
 
-I blocchi **1, 2, 2 bis, 3, 4, 5, 6, 6 bis, 6 ter, 7, 8 e 9** sono chiusi. In particolare: le
-anagrafiche, il modello dei costi, la ripartizione, i report e l'area personale non si riaprono. Se
-ti sembra che manchi qualcosa in uno di quelli, la risposta è quasi sempre in
-[storia.md](storia.md) o nell'ADR — vai a leggere prima di riscrivere.
+I blocchi **1, 2, 2 bis, 3, 4, 5, 6, 6 bis, 6 ter, 7, 8, 9 e 9 bis** sono chiusi. In particolare: le
+anagrafiche, il modello dei costi, la ripartizione, i report, l'area personale e il primo avvio
+guidato non si riaprono. Se ti sembra che manchi qualcosa in uno di quelli, la risposta è quasi
+sempre in [storia.md](storia.md) o nell'ADR — vai a leggere prima di riscrivere.

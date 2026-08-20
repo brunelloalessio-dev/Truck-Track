@@ -15,6 +15,68 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocco 9 bis — Primo avvio guidato · 20 agosto 2026
+
+Step 18 (14/14), lo step nato il giorno prima. Chi apriva l'applicazione e sceglieva «Parti da zero»
+veniva lasciato davanti a un cruscotto vuoto con dieci voci di menu: il minimo per pianificare un
+viaggio sono tre cose in un ordine obbligato — un titolare, un punto di partenza, un mezzo — e
+nessuna schermata lo diceva. Le scelte stanno in [D40](00-decisioni-tecniche.md); qui il senso, e i
+difetti.
+
+- **Il percorso è una rotta fuori dal guscio, ed è la prima del progetto.** Fino a ieri ogni rotta era
+  figlia di `AppLayout`. Mostrare le dieci voci di menu intorno a chi si sta spiegando quale aprire
+  per prima era la contraddizione più diretta possibile — e il selettore in alto avrebbe detto
+  «Nessun titolare». Il costo è dichiarato: là fuori non c'è `ConfirmProvider`, e per questo il passo
+  dei prezzi **non** riusa `FuelPricesCard`, che da lì chiederebbe una conferma.
+- **Ogni passo salva alla conferma, e non alla fine.** Chi abbandona al secondo passo ritrova la
+  propria azienda già creata e un cruscotto che gli dice che cosa manca. È la seconda metà della
+  promessa: senza il riquadro, «salva alla conferma» sarebbe stato solo un dettaglio implementativo.
+- **L'avanzamento non si scrive da nessuna parte.** Non in `Settings`, che è una riga sola per tutti i
+  titolari; non in `localStorage`, che sopravvivrebbe a uno sfratto del browser **nascondendolo** —
+  il difetto che [D28](00-decisioni-tecniche.md) esiste per togliere. Si deduce dall'archivio, e una
+  risposta dedotta non può mentire su un titolare cancellato a mano.
+- **La schermata di primo avvio non è stata toccata di una parola.** Cambia solo la funzione passata
+  a `choose('empty', …)`. Il cappello «Cominciamo» sta **dopo** la scelta, dove non può più far
+  sembrare un primo avvio uguale a una perdita di dati.
+
+### I tre difetti trovati misurando, e non leggendo
+
+- **Il percorso partiva e non si vedeva.** La prima versione riscriveva l'indirizzo con
+  `history.replaceState` e basta: a schermo comparivano `/inizia` nella barra degli indirizzi e **il
+  cruscotto vuoto sotto**. `createBrowserRouter` fotografa `window.location` quando lo si costruisce,
+  e quell'istante era l'`import` di `AppRoot` — l'avvio dell'applicazione, prima che qualcuno
+  scegliesse alcunché. Il router ora si costruisce alla prima volta che serve.
+- **La seconda azienda mostrava la sede della prima**, già compilata, e alla conferma l'avrebbe
+  aggiornata invece di crearne una. `useLiveQuery` restituisce l'elenco precedente finché la query
+  nuova non ha risposto, e `companyId` era appena cambiato. Un filtro su `companyId` chiude la classe
+  intera, e costa una riga.
+- **Un passo poteva aggiornare un mezzo vero credendo di crearne uno.** Trovato dal `critic`: chi
+  archivia l'unica sede di un'azienda che ha già dei mezzi torna al passo 2, lo conferma, e arriva al
+  passo 3 con un mezzo esistente precompilato sotto il titolo «Il primo mezzo». Il rimedio non è
+  un'etichetta più onesta: il percorso modifica **solo ciò che ha creato lui**, e i passi già
+  soddisfatti da righe altrui non si attraversano affatto.
+
+### Due cose imparate che valgono oltre il blocco
+
+- **L'ottava trappola del metodo di misura**, e non è un difetto del codice: un controllo
+  **disabilitato** risulta sempre `0/4` bersagli raggiunti, perché `Button` porta
+  `disabled:pointer-events-none`. Il pulsante «Verifica» della chiave, che nasce spento, compariva a
+  tutte e cinque le larghezze come bersaglio sotto misura pur essendo 84×44 — il doppio del minimo.
+  Si legge dal `box`. Registrata nella skill e nel frammento, e vale identica su `/settings`.
+- **La famiglia grafica è il tratto che si vede, non il numero scritto nel file.** Le illustrazioni
+  grandi usano una griglia 96 invece di 24 proprio per **restare** a 1,6 px di tratto: con la griglia
+  delle icone, ingrandite a 96 px avrebbero avuto un tratto da 6,4.
+
+### Il costo del blocco, misurato
+
+Sei agenti di esplorazione raggruppati per area — avvio, titolare, sede, mezzo, prezzi, libreria —
+per **0,82 M di token**, contro i 2,2 M che il blocco 6 ter aveva speso con venti agenti su
+diciassette file. La regola del fan-out dimensionato sui file da aprire ha retto alla seconda prova.
+Il `supervisor` ha approvato il piano verificando le cifre a campione e non ha trovato citazioni
+false; il `critic` ha trovato i due difetti veri che nessuna verifica meccanica avrebbe visto.
+
+---
+
 ## Blocco 9 — Area personale · 20 agosto 2026
 
 Step 15 (16/17, 1 rientrata). Il garage personale è un titolare come un'azienda, e da quella sola

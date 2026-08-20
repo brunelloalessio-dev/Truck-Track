@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Building2, Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Building2, House, Plus } from 'lucide-react'
 import { Button, EmptyState, PageHeader } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useActiveCompanyId, useCompanies } from '@/app/data'
+import { newOwnerLink } from '@/features/onboarding/setupPath'
 import { CompanyFormDialog } from './CompanyFormDialog'
 import { CompanyGroup } from './CompanyGroup'
 import type { Company } from '@/entities/company'
@@ -12,17 +14,19 @@ import type { Company } from '@/entities/company'
  * sinonimi: un garage personale compare in questo elenco con gli stessi comandi — rendere attivo,
  * modificare, eliminare — e senza i campi che non gli appartengono. Titolo e sottotitolo lo dicono
  * invece di lasciarlo scoprire alla prima riga fuori posto.
+ *
+ * **Creare non passa più dal form secco, e i due ingressi sono due.** Chi crea il secondo titolare
+ * ha lo stesso problema del primo giorno — gli servono comunque un punto di partenza e un mezzo
+ * perché quel titolare serva a qualcosa — e un form che chiede il nome e chiude non glielo dice.
+ * «Nuova azienda» e «Nuovo garage» aprono il percorso guidato, senza il cappello di benvenuto: la
+ * specie è già scelta, quindi il primo passo chiede il solo nome. Il dialogo resta, e resta per la
+ * **modifica**, che è dove logo, partita IVA e contatti si compilano.
  */
 export function CompaniesPage() {
   const companies = useCompanies()
   const activeId = useActiveCompanyId()
   const [editing, setEditing] = useState<Company | null>(null)
   const [open, setOpen] = useState(false)
-
-  const openNew = () => {
-    setEditing(null)
-    setOpen(true)
-  }
 
   const openEdit = (company: Company) => {
     setEditing(company)
@@ -35,9 +39,18 @@ export function CompaniesPage() {
         title="Aziende e garage"
         subtitle="Ogni titolare ha mezzi, viaggi e costi separati dagli altri"
         actions={
-          <Button variant="primary" onClick={openNew}>
-            <Plus size={16} /> Nuovo titolare
-          </Button>
+          <>
+            <Link to={newOwnerLink('personal')} className="contents">
+              <Button>
+                <House size={16} /> Nuovo garage
+              </Button>
+            </Link>
+            <Link to={newOwnerLink('business')} className="contents">
+              <Button variant="primary">
+                <Plus size={16} /> Nuova azienda
+              </Button>
+            </Link>
+          </>
         }
       />
 
@@ -48,9 +61,11 @@ export function CompaniesPage() {
             title="Nessun titolare"
             description="Crea il primo — un'azienda o il tuo garage — per iniziare a inserire mezzi e pianificare viaggi."
             action={
-              <Button variant="primary" onClick={openNew}>
-                <Plus size={16} /> Nuovo titolare
-              </Button>
+              <Link to={newOwnerLink('business')} className="contents">
+                <Button variant="primary">
+                  <Plus size={16} /> Comincia
+                </Button>
+              </Link>
             }
           />
         </div>

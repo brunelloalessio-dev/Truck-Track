@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import { Database, FlaskConical, TriangleAlert, Upload } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { importAll, readValidatedBackup } from '@/db/backup'
-import { markArchiveInitialized } from '@/db/startup'
 import { seedDemoData } from '@/db/seed'
 import { recordBackup } from '@/services/backupJournal'
 import { requestPersistence } from '@/services/storagePersistence'
 import { describeError } from '@/lib/errorMessage'
+import { beginGuidedSetup } from './beginGuidedSetup'
 import { setStartupPhase } from './startupState'
 import { FirstRunOption } from './FirstRunOption'
 
@@ -88,7 +88,7 @@ export function FirstRunScreen() {
             icon={<Database size={16} />}
             title="Parti da zero"
             description="Un archivio vuoto: aziende, mezzi e viaggi li inserisci tu."
-            onSelect={() => choose('empty', markArchiveInitialized)}
+            onSelect={() => choose('empty', beginGuidedSetup)}
             disabled={busy !== null}
             busy={busy === 'empty'}
           />

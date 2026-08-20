@@ -77,7 +77,7 @@ innalzamento del file di backup.
 | Blocco 4               |   10 | Si agganciano a manutenzioni e incombenze                                                                         |
 | Blocco 5               |    4 | Si agganciano al modello dei costi                                                                                |
 | Blocco 6, 7            |    2 | Ripartizione fra i mezzi, anagrafiche                                                                             |
-| Dopo, o trasversali    |    9 | Nessuna finestra che si chiude. Le 4 aggiunte del 20 agosto sono fonti esterne verificate           |
+| Dopo, o trasversali    |    9 | Nessuna finestra che si chiude. Le 4 aggiunte del 20 agosto sono fonti esterne verificate                         |
 
 Le taglie sono quelle del piano: **S** mezza giornata, **M** uno o due giorni, **L** tre-cinque,
 **XL** oltre la settimana. Lo stato dice se la voce è **nuova** o **coperta in parte** — dove
@@ -194,7 +194,7 @@ integrazione continua: [D36](00-decisioni-tecniche.md).
 |  48 | dopo            | La mappa senza rete: un file PMTiles proprio, non tile di CARTO scaricate in blocco                                         |   L    | in parte           |
 |  49 | dopo            | Dexie Cloud come quarta strada nella valutazione dello Step 13                                                              |   S    | nuova              |
 |  50 | dopo            | Come si cattura la mappa per il PDF: decidere prima del blocco 10, perché una riga di MapView scade prima                   |   S    | in parte           |
-|  51 | dopo            | Anagrafica azienda da Partita IVA: nessuna fonte aperta chiamabile dal browser, resta la validazione locale del formato    |   S    | nuova              |
+|  51 | dopo            | Anagrafica azienda da Partita IVA: nessuna fonte aperta chiamabile dal browser, resta la validazione locale del formato     |   S    | nuova              |
 |  52 | dopo            | Dati tecnici veicolo da targa o telaio: nessuna fonte aperta gratuita, resta la validazione locale del formato              |   S    | nuova              |
 |  53 | dopo            | Rischio meteo sul percorso pianificato                                                                                      |   M    | nuova              |
 |  54 | dopo            | Dati ISTAT di comuni e province, tenuti in tasca per un campo che oggi non esiste                                           |   S    | nuova              |

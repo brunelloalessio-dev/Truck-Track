@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Plus, Route } from 'lucide-react'
 import { Button, Card, EmptyState, PageHeader, Select } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { TRIP_STATUS_LABELS } from '@/entities/vehicleTypes'
 import { cn } from '@/lib/cn'
 import { euro, km } from '@/lib/format'
+import { NEW_TRIP_PARAM } from './newTripLink'
 import { TripFormDialog } from './TripFormDialog'
 import { TRIP_COLUMNS, TRIP_ROW_CLASS } from './tripColumns'
 import { TripRow } from './TripRow'
@@ -12,8 +14,28 @@ import { useTripSummaries } from './useTripSummaries'
 
 export function TripsPage() {
   const { summaries, companyId } = useTripSummaries()
+  const [params, setParams] = useSearchParams()
   const [status, setStatus] = useState('')
+  /*
+   * **Il form si apre anche da un indirizzo**, e serve alla schermata finale del percorso guidato:
+   * la sua promessa è «senza aprire un form da solo», e un collegamento che lasciasse l'utente su
+   * un elenco vuoto con un pulsante da cercare sarebbe l'ultimo passo indovinato di un percorso
+   * nato per toglierli tutti.
+   *
+   * Il parametro è la sorgente finché c'è, e chiudendo il dialogo si toglie dall'indirizzo con
+   * `replace`: senza, il tasto indietro riaprirebbe il form appena chiuso, e un ricaricamento
+   * altrettanto.
+   */
+  const fromLink = params.get(NEW_TRIP_PARAM) === '1'
   const [creating, setCreating] = useState(false)
+  const open = creating || fromLink
+
+  const closeForm = () => {
+    setCreating(false)
+    if (!fromLink) return
+    params.delete(NEW_TRIP_PARAM)
+    setParams(params, { replace: true })
+  }
 
   const filtered = useMemo(
     () => (status ? summaries.filter((summary) => summary.trip.status === status) : summaries),
@@ -102,9 +124,7 @@ export function TripsPage() {
         </Card>
       )}
 
-      {companyId && (
-        <TripFormDialog open={creating} onClose={() => setCreating(false)} companyId={companyId} />
-      )}
+      {companyId && <TripFormDialog open={open} onClose={closeForm} companyId={companyId} />}
     </PageContainer>
   )
 }

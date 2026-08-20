@@ -10,7 +10,7 @@ da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ## Indice
 
-Trentotto decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
+Quaranta decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
 riga, salta al punto. La colonna «Blocco» dice in quale blocco di lavoro la decisione è stata presa,
 e `—` significa che è anteriore ai blocchi o che è una domanda del committente.
 
@@ -55,6 +55,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D37](#d37--il-blocco-7-un-selettore-di-posizione-solo-un-logo-che-non-gonfia-il-backup-e-un-ripiego-che-sa-perché) | Il blocco 7: un selettore di posizione solo, un logo che non gonfia il backup, e un ripiego che sa perché | 7      |
 | [D38](#d38--il-blocco-8-la-spesa-senza-mezzo-resta-separata-e-una-cache-per-identità-non-per-contenuto)             | Il blocco 8: la spesa senza mezzo resta separata, e una cache per identità non per contenuto              | 8      |
 | [D39](#d39--il-blocco-9-un-contrassegno-che-vale-su-ogni-riga-e-un-consumo-che-si-misura)                           | Il blocco 9: un contrassegno che vale su ogni riga, e un consumo che si misura                            | 9      |
+| [D40](#d40--il-blocco-9-bis-un-percorso-che-non-tiene-niente-in-ostaggio-e-un-avanzamento-che-non-si-scrive)        | Il blocco 9 bis: un percorso che non tiene niente in ostaggio, e un avanzamento che non si scrive         | 9 bis  |
 
 ---
 
@@ -2728,6 +2729,172 @@ Il giorno in cui un garage potesse contenere un mezzo pesante, quella è la riga
 
 ---
 
+## D40 — Il blocco 9 bis: un percorso che non tiene niente in ostaggio, e un avanzamento che non si scrive
+
+Sei scelte del blocco 9 bis. Le prime tre sono di impianto e si spiegano insieme — dove vive il
+percorso, come ci si arriva, dove sta il suo avanzamento; le altre tre sono di dettaglio, e ognuna
+nasce da un vincolo che il codice esistente poneva già.
+
+### Il percorso è una rotta **fuori** da `AppLayout`, e la posizione è il suo significato
+
+**Scelta:** `/inizia` è una rotta **sorella** di `AppLayout`, non una sua figlia — la prima e unica
+del progetto. Non eredita barra laterale, selettore del titolare, `ConfirmProvider` né l'effetto che
+applica il tema.
+
+**Perché.** Il percorso esiste perché chi apre l'applicazione per la prima volta non sa quale delle
+dieci voci di menu aprire per prima. Mostrargliele intorno mentre glielo si spiega è la
+contraddizione più diretta possibile, e il selettore in alto direbbe per giunta «Nessun titolare».
+
+**L'alternativa scartata era una fase di avvio nuova**, sul modello di `'first-run'`, e va detta
+perché sembra la strada naturale: `AppRoot` fa già uno `switch` su `StartupPhase` e monta schermate
+fuori dal router. Non regge sul secondo requisito: lo stesso percorso deve riaprirsi da «Nuova
+azienda» e «Nuovo garage», cioè **dentro** l'applicazione, dove una fase di avvio non torna più.
+Una rotta lo copre in tutti e due i casi; una fase in uno solo.
+
+**Il costo si paga in due punti, ed è dichiarato.** `ConfirmProvider` sta dentro `AppLayout`, quindi
+nessun passo può chiamare `useConfirm` — è il motivo per cui il passo dei prezzi **non** riusa
+`FuelPricesCard`, che monta lo storico e da lì chiede una conferma. E l'effetto del tema viveva
+anch'esso in `AppLayout`: è uscito in `useThemeClass()`, che ora chiamano tutti e due.
+
+### `history.replaceState` prima che il router nasca, e il router che nasce quando serve
+
+**Scelta:** dopo «Parti da zero», `beginGuidedSetup()` scrive la riga delle impostazioni e poi
+riscrive l'indirizzo con `history.replaceState`. `createBrowserRouter` non si costruisce più al
+caricamento del modulo: lo costruisce `appRouter()`, chiamata da `AppRoot` nel ramo `'ready'`.
+
+**Perché la seconda metà esiste, ed è un difetto misurato e non previsto.** La prima versione aveva
+il solo `replaceState`, e a schermo si vedeva `/inizia` nella barra degli indirizzi e **il cruscotto
+vuoto sotto**. `createBrowserRouter` fotografa `window.location` nell'istante in cui lo si
+costruisce, e quell'istante era l'`import` di `AppRoot` — cioè l'avvio dell'applicazione, prima che
+qualcuno scegliesse alcunché. Riscrivere l'indirizzo dopo non lo osservava nessuno.
+
+**Perché non `router.navigate`**, che sarebbe la risposta ovvia: in fase `'first-run'` il
+`RouterProvider` non è montato, quindi il router non è inizializzato, e navigare su un router fermo
+non porta da nessuna parte. **Perché non un `loader` che rediriga da `/`**: farebbe anello con «Lo
+faccio dopo», che dal percorso porta proprio al cruscotto.
+
+**E la schermata di primo avvio non cambia di una parola.** Cambia solo la funzione passata a
+`choose('empty', …)`, che ha già la forma richiesta. Le sue tre strade e il suo avviso sulla perdita
+dei dati sono il rimedio a un danno misurato ([D28](#d28--la-tenuta-dei-dati-primo-avvio-esplicito-e-ciò-che-non-entra-nel-backup-esce-da-dexie)),
+non un'introduzione — e il cappello «Cominciamo» sta **dopo** la scelta, dove non può più confondere
+un primo avvio con uno sfratto.
+
+### L'avanzamento non si scrive da nessuna parte: si deduce dall'archivio
+
+**Scelta:** non esiste un campo «primo avvio completato». `useSetupProgress()` fa **una sola**
+`useLiveQuery` che legge impostazioni, titolari, sedi e mezzi, e risponde `undefined` finché
+l'archivio non ha risposto.
+
+**Le due alternative sono entrambe sbagliate, e per due motivi diversi.** In `Settings` non ci può
+stare: è una riga sola per tutti i titolari, e il criterio di `CLAUDE.md` è «se cambiando azienda la
+risposta cambia, non appartiene lì». In `localValue` nemmeno: sopravvivrebbe a uno sfratto del
+browser e **lo nasconderebbe**, che è precisamente il difetto che D28 esiste per togliere. La
+domanda ha già la propria risposta dentro l'archivio — un titolare, una sede attiva, un mezzo
+attivo — e una risposta dedotta non può mentire su un titolare cancellato a mano.
+
+**`undefined` mentre carica non è pignoleria.** Gli altri hook ripiegano su `[]`, che è
+indistinguibile da «non ce n'è nessuno»: un riquadro che decidesse su quel valore lampeggerebbe «ti
+manca una sede» a chi ne ha tre, ed è la stessa trappola che `TripFormDialog` documenta sul proprio
+precompilamento. Per lo stesso motivo la lettura è **una** e non quattro: quattro sottoscrizioni
+possono rispondere in quattro momenti, e il riquadro direbbe cose diverse a ogni fotogramma.
+
+**Il passo iniziale si calcola una volta sola**, e non è la stessa cosa: `SetupPage` aspetta che
+`progress` esista e solo allora monta `SetupFlow`, che tiene il passo in `useState`. Derivandolo dai
+dati, «Indietro» tornerebbe avanti da solo un istante dopo, perché il passo appena confermato
+risulta fatto.
+
+### Il percorso modifica solo ciò che ha creato lui
+
+**Scelta:** un passo obbligatorio già soddisfatto da una riga che **non** è nata in questa
+esecuzione non si attraversa, né avanti né indietro; e le righe si filtrano sul titolare corrente
+prima di guardarle.
+
+**Le due falle erano vere e sono state trovate misurando, non leggendo.**
+
+La prima l'ha trovata il `critic`: chi archivia l'unica sede di un'azienda che ha già dei mezzi
+torna al passo 2, lo conferma, e si ritrova al passo 3 con un **mezzo vero** precompilato sotto il
+titolo «Il primo mezzo» — un aggiornamento in silenzio dove tutto dice «creazione». Il rimedio non è
+un'etichetta più onesta: è non attraversare affatto quel passo.
+
+La seconda è emersa provando il secondo ingresso: creando la **seconda** azienda, il passo 2 mostrava
+la sede della **prima**, già compilata, e alla conferma l'avrebbe aggiornata. `useLiveQuery`
+restituisce l'elenco precedente finché la query nuova non ha risposto, e `companyId` era appena
+cambiato. Il filtro `item.companyId === companyId` costa una riga e chiude la classe intera.
+
+**E l'invariante della sede predefinita ha ora un secondo custode.** `depotRepo` non la conosce —
+vive dentro `DepotFormDialog`, con il debito già dichiarato nel suo commento — quindi il percorso la
+mantiene allo stesso modo, leggendo **anche le sedi archiviate**: una sede archiviata conserva il
+proprio `isDefault`, e ripristinandola sarebbero due predefinite fra cui `TripFormDialog` sceglie la
+prima che trova. Spostare l'invariante dentro `depotRepo` con una transazione resta da fare, e ora
+gli scrittori sono due invece di uno.
+
+### Il passo del mezzo chiede cinque campi, e lo decide lo schema
+
+**Scelta:** tipologia, nome, targa, alimentazione, consumo. L'alimentazione muove anche la
+motorizzazione nei **due casi puri**: elettrico vuol dire `powertrain: 'electric'` e un consumo in
+kWh/100 km; gli altri quattro carburanti restano `combustion`.
+
+**Il piano ne chiedeva tre**, e i due in più non sono un allargamento: `vehicleDraftSchema` rende
+obbligatorio anche `name`, quindi un passo che chiedesse la sola targa fallirebbe la validazione **in
+silenzio**; e senza l'alimentazione il passo dopo chiederebbe il prezzo del gasolio a chi ha
+un'auto a benzina, perché il predefinito di ogni tipologia del catalogo è `diesel`.
+
+**Il legame fra i due campi sta in un posto solo**, e il motivo è che il `superRefine` dello schema
+decide che cosa è obbligatorio guardando `powertrain` e non `fuelType`: se i due si separassero, un
+mezzo dichiarato «Elettrico» potrebbe salvarsi senza consumo in kWh e **costare zero di energia su
+ogni viaggio**. Per la stessa ragione la deduzione si rifà anche dopo un cambio di tipologia, che
+riscrive `fuelType` fra i predefiniti di catalogo senza toccare la motorizzazione: oggi nessuna delle
+otto tipologie nasce elettrica, quindi non cambia niente — il giorno in cui una lo fosse, cambierebbe
+tutto e nessuno se ne accorgerebbe.
+
+**Limite dichiarato:** ibrido e plug-in non si scelgono qui. Sono i due casi con **due** fonti di
+energia da dichiarare, e stanno nel form completo.
+
+### Le illustrazioni cambiano griglia per restare nella stessa famiglia
+
+**Scelta:** le sei illustrazioni grandi usano `viewBox 0 0 96 96` invece del `0 0 24 24` delle icone
+dei mezzi, con lo stesso `strokeWidth: 1.6`, `currentColor` e nessun riempimento.
+
+**Perché non la stessa griglia, che sembrerebbe la scelta coerente.** `iconBase()` fissa il tratto a
+1,6 su una griglia 24: ingrandita a 96 px di lato, quella stessa istruzione rende un tratto da
+**6,4 px**, quattro volte quello delle icone accanto. La famiglia grafica è il tratto che si
+**vede**, non il numero scritto nel file: con la griglia alla misura del disegno, 1,6 resta 1,6 a
+schermo. Nessuna eccezione a [D12](#d12--identità-visiva-monocromatica) — nessun esadecimale, nessun
+token di stato, e i passi fatti si distinguono per **forma** (la spunta) e non per colore.
+
+### Che cosa questo blocco non chiude
+
+- **Il percorso non chiede logo, partita IVA, contatti e sede fiscale.** Un titolare nato da qui ha
+  quei quattro campi vuoti finché non li compila dal form del titolare, che resta al suo posto **per
+  la modifica**. È il prezzo di un primo passo che chiede due cose sole, ed è il passo che sta
+  davanti a tutti gli altri.
+- **La «sede base» del mezzo resta vuota**: `Vehicle.depotId` serve a distinguere fra più sedi, e con
+  una sola non distingue niente. Scriverlo qui sarebbe un campo mai chiesto né confermato — lo stesso
+  difetto che il blocco 9 ha appena tolto dalla scheda del mezzo.
+- **Il passo della chiave non ha una conferma da intercettare.** `setOrsApiKey` scrive a ogni tasto,
+  perché la chiave sta in `localStorage` e non in una tabella: «Salta» non annulla ciò che si è già
+  digitato, e la schermata lo dice invece di lasciarlo scoprire.
+- **I nove pulsanti spenti senza spiegazione restano nove.** `disabled={!companyId}` in cinque
+  schermate, più `disabled={!depotId}` nel form del viaggio. Il rimedio di questo blocco è il
+  riquadro del cruscotto — che quei nove casi li previene tutti per l'utente nuovo — non un giro su
+  nove schermate per l'utente che ci arriva da un'altra strada.
+- **Dopo un ricaricamento «Indietro» salta ai passi che il percorso non ha creato in questa
+  esecuzione**, quindi da «Prezzi» torna a «Chi sei». È la conseguenza voluta della regola qui sopra,
+  e va saputa: per rivedere una sede già salvata si passa da «Punti di partenza», non dal percorso.
+
+### Un difetto trovato misurando, e l'ottava trappola del metodo
+
+Oltre alle due falle già raccontate, la misura delle schermate ne ha prodotta una terza che non è un
+difetto del codice ma del **metodo**: un controllo **disabilitato** risulta sempre `0/4` bersagli
+raggiunti, perché `Button` porta `disabled:pointer-events-none` e `elementFromPoint` restituisce il
+genitore. Il pulsante «Verifica» della chiave nasce spento — il campo è vuoto — e a tutte e cinque le
+larghezze compariva come bersaglio sotto misura pur essendo 84×44, il doppio del minimo. Si legge dal
+`box`, e si toglie compilando il campo che lo accende. È registrata nella skill `measure-screen` e in
+testa a `scripts/measure-screen.js`, dove sono le altre sette — e vale identica su `/settings`, che
+nessun blocco recente ha toccato.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                  |
@@ -2831,3 +2998,4 @@ Il giorno in cui un garage potesse contenere un mezzo pesante, quella è la riga
 | 2026-08-20 | D39          | Limite dichiarato: il consumo misurato **non è storicizzato**, quindi correggerlo rivalorizza all'indietro. Il form scrive accanto al campo quanti viaggi cambieranno                     |
 | 2026-08-20 | D39, Step 15 | Decise dal committente: **i motocicli sono cancellati** (cade con loro la decisione sul profilo ORS) e il **registro dei pieni** esce dal blocco — un «pieno» non è un'unità sola         |
 | 2026-08-20 | D39, D14     | **Step 18 nuovo** su richiesta del committente: primo avvio guidato, blocco 9 bis. Il suo primo passo chiede «azienda o garage», e quella scelta nasce nel blocco 9                       |
+| 2026-08-20 | D40          | Blocco 9 bis: il percorso guidato vive su una rotta fuori da `AppLayout`, l'avanzamento si deduce dall'archivio, e il percorso modifica solo ciò che ha creato lui                        |
