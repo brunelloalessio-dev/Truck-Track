@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import {
+  useActiveCompany,
   useActiveCompanyId,
   useCompanySettings,
   useCompanyRoutes,
@@ -8,7 +9,9 @@ import {
   useTrips,
   useVehicles,
 } from '@/app/data'
-import { summarizeTrip, type PricingContext, type TripSummary } from '@/features/reports/analytics'
+import { summarizeTrip, type TripSummary } from '@/features/reports/analytics'
+import { activeCostItems } from '@/services/costs'
+import type { PricingContext } from '@/entities/pricing'
 import { memoize, refTag } from '@/services/reportCache'
 
 export interface TripSummariesResult {
@@ -21,6 +24,7 @@ export interface TripSummariesResult {
 /** Riepilogo di tutti i viaggi della company attiva, con distanze e costi già calcolati. */
 export function useTripSummaries(): TripSummariesResult {
   const companyId = useActiveCompanyId()
+  const company = useActiveCompany()
   const trips = useTrips(companyId)
   const routes = useCompanyRoutes(companyId)
   // Archiviati compresi: vedi `useReportData`. Un riepilogo di viaggio è un conto, non una scelta.
@@ -32,7 +36,14 @@ export function useTripSummaries(): TripSummariesResult {
   // Le due letture si uniscono qui una volta sola: ricostruire l'oggetto dentro la `map` lo
   // ricreerebbe per ogni viaggio, e ricostruirlo fuori dalla `useMemo` la invaliderebbe a ogni
   // render — che su otto mesi di viaggi si vede.
-  const pricing = useMemo<PricingContext>(() => ({ rates, fuelPrices }), [rates, fuelPrices])
+  // Le voci attive scendono dalla **specie del titolare**: un garage non paga il costo fisso di
+  // missione né l'autista. Finché la specie non è nota si vale il caso aziendale, che è il
+  // comportamento di sempre — non un numero provvisorio diverso da quello definitivo.
+  const activeItems = activeCostItems(company?.kind ?? 'business')
+  const pricing = useMemo<PricingContext>(
+    () => ({ rates, fuelPrices, activeItems }),
+    [rates, fuelPrices, activeItems],
+  )
 
   // Il riepilogo di ogni viaggio passa dalla cache dei report — [D38](../../../docs/work-plan/00-decisioni-tecniche.md):
   // finché `routes`, `vehicles`, `stops` e `pricing` restano lo stesso riferimento (nessuna

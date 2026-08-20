@@ -1,3 +1,5 @@
+import { BUSINESS_COST_ITEMS } from '@/services/costs'
+import type { ActiveCostItems } from '@/entities/pricing'
 import { describe, expect, it } from 'vitest'
 import {
   defaultMonthRange,
@@ -27,10 +29,15 @@ import type { FuelPrice } from '@/entities/pricing'
  * `vehicleMonthlySeries`.
  */
 
-function pricing(overrides?: Partial<{ fuelPrices: FuelPrice[] }>): PricingContext {
+function pricing(
+  overrides?: Partial<{ fuelPrices: FuelPrice[]; activeItems: ActiveCostItems }>,
+): PricingContext {
   return {
     rates: sampleCompanySettings(),
     fuelPrices: overrides?.fuelPrices ?? [sampleFuelPrice()],
+    // Il caso aziendale è quello che questi test descrivono da sempre: le voci sono tutte attive,
+    // e i numeri attesi qui sotto restano quelli di prima del blocco 9.
+    activeItems: overrides?.activeItems ?? BUSINESS_COST_ITEMS,
   }
 }
 

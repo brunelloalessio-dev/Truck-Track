@@ -43,13 +43,33 @@ describe('upgradeBackupFile', () => {
 
   it('lascia intatte le tabelle su cui nessun passo ha qualcosa da dire', () => {
     // Il passo v1 → v2 è dichiaratamente identità; v2 → v3 tocca mezzi, sedi, luoghi, tappe e
-    // percorsi; v3 → v4 mezzi e impostazioni. Aziende e viaggi non li riguarda nessuno dei tre, e
-    // la catena non deve toccarli per il fatto di essere passata di lì.
+    // percorsi; v3 → v4 mezzi e impostazioni; v4 → v5 le aziende. **I viaggi non li tocca
+    // nessuno dei quattro**, e la catena non deve toccarli per il fatto di essere passata di lì.
+    //
+    // Le aziende erano in questo elenco fino al blocco 8, e ne sono uscite con il contrassegno di
+    // specie: il caso ha un test proprio qui sotto, invece di sparire da questo.
     const upgraded = upgradeBackupFile(v1()) as { data: Record<string, unknown> }
     const original = v1().data as Record<string, unknown>
-    for (const table of ['companies', 'trips']) {
-      expect(upgraded.data[table]).toEqual(original[table])
+    expect(upgraded.data.trips).toEqual(original.trips)
+  })
+
+  it('dà una specie a ogni titolare, e non ne cambia nessun altro campo', () => {
+    // Senza questo passo il campione v1 fallirebbe `safeParse`: `kind` è obbligatorio in
+    // `companySchema`, e ogni file esportato prima del blocco 9 non ce l'ha. Che sia `business` e
+    // non `personal` non è una scelta prudenziale: prima di quel blocco un garage personale non si
+    // poteva creare, quindi non esiste una riga in archivio che questo passo possa scambiare.
+    const upgraded = upgradeBackupFile(v1()) as {
+      data: { companies: Record<string, unknown>[] }
     }
+    const original = (v1().data as { companies: Record<string, unknown>[] }).companies
+
+    expect(upgraded.data.companies).toHaveLength(original.length)
+    upgraded.data.companies.forEach((company, index) => {
+      expect(company.kind).toBe('business')
+      // Il resto della riga passa intatto: la migrazione aggiunge, non riscrive.
+      const { kind: _kind, ...rest } = company
+      expect(rest).toEqual(original[index])
+    })
   })
 
   it("non inventa una priorità dove l'utente non l'ha messa", () => {

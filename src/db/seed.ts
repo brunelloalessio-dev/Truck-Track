@@ -15,8 +15,8 @@ import {
 import { buildMaintenance } from './seedMaintenance'
 import { vehicleType } from '@/entities/vehicleTypes'
 import type { Driver } from '@/entities/maintenance'
-import type { Company, Depot, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
-
+import type { Depot, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+import type { Company } from '@/entities/company'
 /** Popola il database con una flotta, una rubrica luoghi e otto mesi di viaggi storici. */
 export async function seedDemoData(): Promise<void> {
   const random = makeRandom(20250818)
@@ -25,6 +25,7 @@ export async function seedDemoData(): Promise<void> {
     {
       id: newId('co'),
       name: 'Brunello Logistica',
+      kind: 'business',
       vat: 'IT02345670248',
       address: 'Viale della Scienza 12, Vicenza',
       phone: '+39 0444 123456',
@@ -35,6 +36,7 @@ export async function seedDemoData(): Promise<void> {
     {
       id: newId('co'),
       name: 'Adriatica Trasporti',
+      kind: 'business',
       vat: 'IT03998770409',
       address: 'Via Emilia 210, Rimini',
       phone: '+39 0541 987654',

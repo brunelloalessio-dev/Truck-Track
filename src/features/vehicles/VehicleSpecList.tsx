@@ -19,9 +19,25 @@ export interface VehicleSpecListProps {
   driverName?: string
   /** Il nome della sede base, risolto dal chiamante: vedi `VehicleDetailPage`. */
   depotName?: string
+  /**
+   * Il mezzo è di un garage personale.
+   *
+   * **La scheda nasconde ciò che il form non ha mai chiesto.** Un mezzo personale nasce con massa,
+   * assi, portata e volume presi dai valori predefiniti della tipologia, e il form quei campi non
+   * li mostra affatto: stamparli qui vorrebbe dire presentare come dati del mezzo dei numeri che
+   * nessuno ha confermato — il «numero plausibile che nessuno andrebbe a controllare» che il resto
+   * del blocco evita ovunque. I due costi di missione valgono zero **e sono spenti** da
+   * `activeCostItems`: mostrarli direbbe che questo mezzo ha un autista pagato niente.
+   */
+  personal?: boolean
 }
 
-export function VehicleSpecList({ vehicle, driverName, depotName }: VehicleSpecListProps) {
+export function VehicleSpecList({
+  vehicle,
+  driverName,
+  depotName,
+  personal,
+}: VehicleSpecListProps) {
   const type = vehicleType(vehicle.typeId)
 
   // La riga dei bancali compare **solo se il mezzo li dichiara**: un «—» al suo posto direbbe
@@ -50,15 +66,51 @@ export function VehicleSpecList({ vehicle, driverName, depotName }: VehicleSpecL
    */
   const burnsFuel = vehicle.powertrain !== 'electric'
   const takesCharge = vehicle.powertrain === 'electric' || vehicle.powertrain === 'plugin_hybrid'
+
+  /*
+   * **I due consumi misurati compaiono solo dove sono stati misurati**, con lo stesso criterio dei
+   * bancali: assente vuol dire «non l'ho ancora rilevato», e un «—» al suo posto verrebbe letto
+   * come un consumo pari a zero. Quando ci sono, sono loro a entrare nei costi — la scelta si fa in
+   * `energyUse` di `src/services/costs.ts` — quindi la riga sta **accanto** al dichiarato e non
+   * altrove: le due si leggono confrontandole.
+   */
+  const actualFuelRow: Row[] =
+    vehicle.actualConsumptionKmPerL === undefined
+      ? []
+      : [{ label: 'Consumo reale', value: `${num(vehicle.actualConsumptionKmPerL, 1)} km/l` }]
+  const actualElectricRow: Row[] =
+    vehicle.actualConsumptionKwhPer100Km === undefined
+      ? []
+      : [
+          {
+            label: 'Consumo elettrico reale',
+            value: `${num(vehicle.actualConsumptionKwhPer100Km, 1)} kWh/100 km`,
+          },
+        ]
+  const batteryRow: Row[] =
+    vehicle.batteryCapacityKwh === undefined
+      ? []
+      : [{ label: 'Batteria', value: `${num(vehicle.batteryCapacityKwh, 1)} kWh` }]
+
   const energyRows: Row[] = [
     ...(burnsFuel
       ? [
           { label: 'Carburante', value: FUEL_LABELS[vehicle.fuelType] },
           { label: 'Consumo termico', value: `${num(vehicle.consumptionKmPerL, 1)} km/l` },
+          ...actualFuelRow,
           { label: 'Serbatoio', value: `${num(vehicle.tankLiters)} l` },
           {
             label: 'Autonomia a carburante',
-            value: `${num(vehicle.tankLiters * vehicle.consumptionKmPerL)} km`,
+            /*
+             * **Sul consumo che entra davvero nei costi**, cioè il misurato quando c'è. Lasciarla
+             * sul dichiarato avrebbe fatto convivere due risposte diverse alla stessa domanda
+             * nella stessa scheda: il costo di un viaggio calcolato su un consumo, e i chilometri
+             * che quel serbatoio fa calcolati su un altro. Chi ha misurato 8 km/l dove il libretto
+             * ne dichiara 10 vuole sapere quanto lontano arriva **davvero**.
+             */
+            value: `${num(
+              vehicle.tankLiters * (vehicle.actualConsumptionKmPerL ?? vehicle.consumptionKmPerL),
+            )} km`,
           },
         ]
       : []),
@@ -70,6 +122,8 @@ export function VehicleSpecList({ vehicle, driverName, depotName }: VehicleSpecL
           },
         ]
       : []),
+    ...(takesCharge ? actualElectricRow : []),
+    ...(takesCharge ? batteryRow : []),
     ...(vehicle.powertrain === 'plugin_hybrid' && vehicle.electricRangeKm !== undefined
       ? [{ label: 'Autonomia elettrica', value: `${num(vehicle.electricRangeKm)} km` }]
       : []),
@@ -95,18 +149,29 @@ export function VehicleSpecList({ vehicle, driverName, depotName }: VehicleSpecL
         { label: 'Lunghezza', value: `${num(vehicle.lengthM, 2)} m` },
         { label: 'Larghezza', value: `${num(vehicle.widthM, 2)} m` },
         { label: 'Altezza', value: `${num(vehicle.heightM, 2)} m` },
-        { label: 'Massa complessiva', value: `${num(vehicle.grossWeightT, 1)} t` },
-        ...emptyWeightRow,
-        { label: 'Assi', value: String(vehicle.axles) },
-        { label: 'Merci pericolose', value: vehicle.hazmat ? 'Abilitato' : 'Non abilitato' },
+        ...(personal
+          ? []
+          : [
+              { label: 'Massa complessiva', value: `${num(vehicle.grossWeightT, 1)} t` },
+              ...emptyWeightRow,
+              { label: 'Assi', value: String(vehicle.axles) },
+              {
+                label: 'Merci pericolose',
+                value: vehicle.hazmat ? 'Abilitato' : 'Non abilitato',
+              },
+            ]),
       ],
     },
     {
       title: 'Carico e consumi',
       rows: [
-        { label: 'Portata', value: `${num(vehicle.capacityKg)} kg` },
-        { label: 'Volume', value: `${num(vehicle.capacityM3, 1)} m³` },
-        ...palletRow,
+        ...(personal
+          ? []
+          : [
+              { label: 'Portata', value: `${num(vehicle.capacityKg)} kg` },
+              { label: 'Volume', value: `${num(vehicle.capacityM3, 1)} m³` },
+              ...palletRow,
+            ]),
         { label: 'Motorizzazione', value: POWERTRAIN_LABELS[vehicle.powertrain] },
         ...energyRows,
       ],
@@ -115,8 +180,12 @@ export function VehicleSpecList({ vehicle, driverName, depotName }: VehicleSpecL
       title: 'Costi',
       rows: [
         { label: 'Costo extra al km', value: `${num(vehicle.costPerKmExtra, 2)} €/km` },
-        { label: 'Costo fisso per viaggio', value: `${num(vehicle.fixedCostPerTrip, 2)} €` },
-        { label: 'Costo autista', value: `${num(vehicle.driverCostPerHour, 2)} €/h` },
+        ...(personal
+          ? []
+          : [
+              { label: 'Costo fisso per viaggio', value: `${num(vehicle.fixedCostPerTrip, 2)} €` },
+              { label: 'Costo autista', value: `${num(vehicle.driverCostPerHour, 2)} €/h` },
+            ]),
         { label: 'Profilo di calcolo', value: ROUTING_PROFILE_LABELS[type.routingProfile] },
       ],
     },

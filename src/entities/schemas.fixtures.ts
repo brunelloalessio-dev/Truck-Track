@@ -1,4 +1,5 @@
-import type { Company, Depot, Place, Settings, Stop, Trip, Vehicle, VehicleRoute } from './types'
+import type { Depot, Place, Stop, Trip, Vehicle, VehicleRoute } from './types'
+import type { Company, Settings } from './company'
 import type { Driver, MaintenanceRecord, MaintenanceSchedule } from './maintenance'
 import type { CompanySettings, FuelPrice } from './pricing'
 
@@ -14,6 +15,7 @@ export function sampleCompany(): Company {
   return {
     id: 'co_demo1',
     name: 'Brunello Logistica',
+    kind: 'business',
     vat: 'IT02345670248',
     address: 'Viale della Scienza 12, Vicenza',
     phone: '+39 0444 123456',

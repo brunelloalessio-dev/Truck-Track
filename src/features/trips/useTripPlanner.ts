@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  useActiveCostItems,
+  useCompany,
   useCompanySettings,
   useDepots,
   useFuelPrices,
@@ -18,7 +20,7 @@ import { optimizeOrder } from '@/services/optimizer'
 import { checkAssignment, groupStopsByVehicle } from '@/services/assignmentCheck'
 import type { AssignmentCheck } from '@/services/assignmentCheck'
 import type { LngLat } from '@/lib/geo'
-import type { CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
+import type { ActiveCostItems, CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
 import type { Stop, Vehicle, VehicleRoute } from '@/entities/types'
 
 /**
@@ -53,6 +55,17 @@ export interface TripPlannerState {
   /** Le tariffe e i prezzi dell'azienda **del viaggio**: chi ne ha bisogno non li rilegge. */
   rates: CompanySettings
   fuelPrices: FuelPrice[]
+  /** Le voci che il titolare del viaggio paga: su un garage, né fisso né autista. */
+  activeItems: ActiveCostItems
+  /**
+   * Il viaggio è di un garage personale.
+   *
+   * Decide **che cosa la schermata chiede**, non che cosa il viaggio è: niente carico, niente
+   * finestre orarie, niente autista, niente ripartizione — e al loro posto il confronto fra i
+   * mezzi. Il modello sotto resta identico, ed è la ragione per cui lo storico personale si separa
+   * da quello aziendale senza un filtro nuovo: ci pensa già `companyId`.
+   */
+  personal: boolean
   isStale: boolean
   calculating: boolean
   error: string | null
@@ -91,6 +104,16 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
   // collegamento, e le due cose possono non coincidere.
   const rates = useCompanySettings(trip?.companyId)
   const fuelPrices = useFuelPrices(trip?.companyId)
+  const activeItems = useActiveCostItems(trip?.companyId)
+  /*
+   * **La specie del titolare del viaggio**, non di quello attivo: vale la stessa nota delle tariffe
+   * qui sopra. Da lei dipende che cosa la schermata chiede e che cosa nasconde — carico, finestre
+   * orarie, autista, ripartizione — e non che cosa il viaggio *è*: un viaggio personale resta un
+   * `Trip` con le stesse tabelle e gli stessi hook, ed è il motivo per cui lo storico si separa da
+   * solo senza un filtro nuovo.
+   */
+  const company = useCompany(trip?.companyId)
+  const personal = company?.kind === 'personal'
   const orsApiKey = apiKeyForRequests(useOrsApiKey())
 
   const [calculating, setCalculating] = useState(false)
@@ -123,6 +146,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
                   vehicle,
                   rates,
                   fuelPrices,
+                  activeItems,
                   // Un viaggio ancora da fare ha comunque la sua data, e si valorizza a quella: se è
                   // nel futuro `priceAt` restituisce il prezzo più recente conosciuto, che è la
                   // miglior previsione disponibile e non un'invenzione.
@@ -134,7 +158,7 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
               : emptyCost(),
         }
       })
-  }, [vehicleIds, vehicles, groups, routes, trip, rates, fuelPrices])
+  }, [vehicleIds, vehicles, groups, routes, trip, rates, fuelPrices, activeItems])
 
   const check = useMemo(
     () =>
@@ -277,6 +301,8 @@ export function useTripPlanner(tripId?: string): TripPlannerState {
     cost,
     rates,
     fuelPrices,
+    activeItems,
+    personal,
     isStale,
     calculating,
     error,

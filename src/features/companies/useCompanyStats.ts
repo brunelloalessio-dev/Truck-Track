@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   useCompanyRoutes,
+  useActiveCostItems,
   useCompanySettings,
   useCompanyStops,
   useFuelPrices,
@@ -9,6 +10,7 @@ import {
 } from '@/app/data'
 import { computeCost } from '@/services/costs'
 import { sumServiceMinutes } from '@/services/vehicleCosts'
+import { todayIso } from '@/lib/day'
 
 export interface CompanyStats {
   tripsThisMonth: number
@@ -33,6 +35,7 @@ export function useCompanyStats(companyId?: string): CompanyStats {
   const stops = useCompanyStops(companyId)
   const rates = useCompanySettings(companyId)
   const fuelPrices = useFuelPrices(companyId)
+  const activeItems = useActiveCostItems(companyId)
   const vehicles = useVehicles(companyId, { includeArchived: true })
 
   return useMemo(() => {
@@ -41,7 +44,10 @@ export function useCompanyStats(companyId?: string): CompanyStats {
 
     const tripById = new Map(trips.map((trip) => [trip.id, trip]))
     const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]))
-    const currentMonth = new Date().toISOString().slice(0, 7)
+    // `todayIso()` e non `new Date().toISOString()`: la seconda converte in UTC, e l'ultimo
+    // giorno del mese alle 23 italiane il «mese corrente» diventerebbe quello dopo. Terza
+    // occorrenza dello stesso difetto nel progetto, dopo le due che il `critic` trovò nel blocco 7.
+    const currentMonth = todayIso().slice(0, 7)
     const tripIdsThisMonth = new Set<string>()
     let costThisMonth = 0
 
@@ -56,6 +62,7 @@ export function useCompanyStats(companyId?: string): CompanyStats {
         vehicle,
         rates,
         fuelPrices,
+        activeItems,
         date: trip.date,
         distanceM: route.distanceM,
         durationS: route.durationS,
@@ -67,5 +74,5 @@ export function useCompanyStats(companyId?: string): CompanyStats {
     }
 
     return { tripsThisMonth: tripIdsThisMonth.size, costThisMonth }
-  }, [companyId, trips, routes, stops, vehicles, rates, fuelPrices])
+  }, [companyId, trips, routes, stops, vehicles, rates, fuelPrices, activeItems])
 }

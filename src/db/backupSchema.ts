@@ -1,15 +1,14 @@
 import { z } from 'zod'
 import {
-  companySchema,
   depotSchema,
   isoDateSchema,
   placeSchema,
-  settingsSchema,
   stopSchema,
   tripSchema,
   vehicleRouteSchema,
   vehicleSchema,
 } from '@/entities/schemas'
+import { companySchema, settingsSchema } from '@/entities/companySchemas'
 import { companySettingsSchema, fuelPriceSchema } from '@/entities/pricingSchemas'
 import {
   driverSchema,

@@ -15,6 +15,14 @@ export interface StopGroupListProps {
   check: AssignmentCheck
   selectedId: string | null
   onSelect: (id: string | null) => void
+  /**
+   * Il viaggio è di un garage personale: niente carico, niente vincoli.
+   *
+   * Le tappe **restano identiche nel modello** — `demandKg`, `demandM3` e `serviceMinutes` sono
+   * obbligatori su `Stop` e nascono a zero come già oggi — quindi qui non si spegne un dato: si
+   * smette di chiedere e di mostrare ciò che in un viaggio personale non significa niente.
+   */
+  personal?: boolean
 }
 
 /**
@@ -36,6 +44,7 @@ export function StopGroupList({
   check,
   selectedId,
   onSelect,
+  personal,
 }: StopGroupListProps) {
   const problemOf = (vehicleId: string) => {
     const load = check.loads.find((item) => item.vehicleId === vehicleId)
@@ -58,6 +67,7 @@ export function StopGroupList({
   if (parts.length === 0 || solo) {
     return (
       <StopList
+        personal={personal}
         tripId={tripId}
         stops={allStops}
         allStops={allStops}
@@ -74,6 +84,7 @@ export function StopGroupList({
         return (
           <section key={part.vehicle.id} className="space-y-1.5">
             <StopGroupHeader
+              personal={personal}
               letter={vehicleLetter(index)}
               vehicle={part.vehicle}
               load={load}
@@ -85,6 +96,7 @@ export function StopGroupList({
               <p className="pl-8 text-[13px] text-subtle">Nessuna tappa su questo mezzo.</p>
             ) : (
               <StopList
+                personal={personal}
                 tripId={tripId}
                 stops={part.stops}
                 allStops={allStops}
@@ -102,6 +114,7 @@ export function StopGroupList({
             Senza mezzo ({loose.length})
           </p>
           <StopList
+            personal={personal}
             tripId={tripId}
             stops={loose}
             allStops={allStops}

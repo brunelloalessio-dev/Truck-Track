@@ -1,7 +1,7 @@
 import { newId, nowIso } from '@/lib/id'
 import type { Driver, MaintenanceRecord, MaintenanceSchedule } from '@/entities/maintenance'
-import type { Company, Vehicle } from '@/entities/types'
-
+import type { Vehicle } from '@/entities/types'
+import type { Company } from '@/entities/company'
 /**
  * Interventi e scadenze dimostrativi, sugli stessi otto mesi dei viaggi.
  *

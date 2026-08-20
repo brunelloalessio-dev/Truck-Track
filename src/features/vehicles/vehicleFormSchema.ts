@@ -75,6 +75,29 @@ export const vehicleDraftSchema = vehicleSchema
       'Il serbatoio deve essere maggiore di zero',
     ),
 
+    /*
+     * **I tre campi del blocco 9 sono `.nullable()` e non `.optional()`**, e la differenza non è
+     * di stile: `undefined` non è un valore che un controllo possa rendere, quindi un campo
+     * facoltativo che il form deve poter mostrare **vuoto** ha bisogno di `null`. È la stessa forma
+     * dei bancali, e serve allo stesso scopo — tenere «non dichiarato» distinto da zero. Qui lo
+     * zero sarebbe per giunta un'affermazione falsa: «questa auto fa zero km con un litro».
+     *
+     * Restano facoltativi anche a garage: «non l'ho ancora misurato» è il caso normale, non un dato
+     * mancante da rimproverare.
+     */
+    batteryCapacityKwh: z
+      .number()
+      .positive('La capacità della batteria deve essere maggiore di zero')
+      .nullable(),
+    actualConsumptionKmPerL: z
+      .number()
+      .positive('Il consumo reale deve essere maggiore di zero')
+      .nullable(),
+    actualConsumptionKwhPer100Km: z
+      .number()
+      .positive('Il consumo reale deve essere maggiore di zero')
+      .nullable(),
+
     costPerKmExtra: requiredNumber('Indica il costo extra').nonnegative(
       'Il costo non può essere negativo',
     ),

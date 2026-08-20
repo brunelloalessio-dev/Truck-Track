@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   useCompanyRoutes,
+  useActiveCostItems,
   useCompanySettings,
   useCompanyStops,
   useFuelPrices,
@@ -50,6 +51,7 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
   const stops = useCompanyStops(vehicle?.companyId)
   const rates = useCompanySettings(vehicle?.companyId)
   const fuelPrices = useFuelPrices(vehicle?.companyId)
+  const activeItems = useActiveCostItems(vehicle?.companyId)
 
   return useMemo(() => {
     const empty: VehicleStats = {
@@ -92,6 +94,7 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
         vehicle,
         rates,
         fuelPrices,
+        activeItems,
         date: trip.date,
         distanceM: route.distanceM,
         durationS: route.durationS,
@@ -129,5 +132,5 @@ export function useVehicleStats(vehicle?: Vehicle): VehicleStats {
     stats.costPerKm = stats.km > 0 ? stats.totalCost / stats.km : 0
     stats.history.sort((a, b) => b.date.localeCompare(a.date))
     return stats
-  }, [vehicle, trips, routes, stops, rates, fuelPrices])
+  }, [vehicle, trips, routes, stops, rates, fuelPrices, activeItems])
 }

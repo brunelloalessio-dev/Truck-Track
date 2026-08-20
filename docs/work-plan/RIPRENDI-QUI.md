@@ -8,8 +8,8 @@ arrivato a seicento righe. La storia sta in [storia.md](storia.md); le misure di
 del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi delle scelte in
 [00-decisioni-tecniche.md](00-decisioni-tecniche.md).
 
-**Ultimo aggiornamento:** 19 agosto 2026 · **Blocco 8 chiuso** (report) · **un ADR nuovo,
-[D38](00-decisioni-tecniche.md)**
+**Ultimo aggiornamento:** 20 agosto 2026 · **Blocco 9 chiuso** (area personale) · **un ADR nuovo,
+[D39](00-decisioni-tecniche.md)** · **uno step nuovo, il 18**
 
 ---
 
@@ -20,28 +20,34 @@ contrassegno di motorizzazione, cruscotto del mezzo completo (KPI, andamento car
 ripartizione costi, confronto consumo dichiarato/effettivo, prossimo viaggio), sedi e rubrica luoghi
 gestibili in scrittura con selettore di posizione a trascinamento, pianificazione percorsi su mappa
 con ricerca indirizzi e riepilogo per tratta, ripartizione automatica delle tappe fra i mezzi,
-manutenzioni e scadenze, calcolo costi con prezzi storicizzati, **report con filtri globali su URL,
-andamento mensile dei km per mezzo, confronto tra mezzi con consumo reale, mappa di calore
-geografica, suggerimenti di ottimizzazione e report di manutenzione**, backup JSON. **Si usa su
-telefono e su tablet senza eccezioni**, pianificatore compreso.
+manutenzioni e scadenze, calcolo costi con prezzi storicizzati, report con filtri globali su URL e
+mappa di calore geografica, **area personale con comparatore fra i propri mezzi**, backup JSON. **Si usa su telefono e su tablet senza eccezioni**,
+pianificatore compreso.
+
+**Il garage personale è un titolare come un'azienda** ([D23](00-decisioni-tecniche.md)): si crea
+scegliendo la specie, cambia il lessico di tutto il guscio — «I tuoi mezzi», «Punti di partenza» —
+perde la voce Autisti, non paga costo fisso né autista, e il suo storico si separa da quello
+aziendale **senza un filtro nuovo**, perché ci pensa già `companyId`.
 
 **Il piano si conta da solo e le regole hanno un cancello.** `npm run verify` incatena tipi, test,
 linter, formattatore e guardrail; `npm run guardrails` misura H1/H3/H4/H5/H6 su tutto `src/` — **zero
 eccezioni dichiarate**; `npm run checkboxes` verifica che i contatori del piano tornino con le
-caselle vere. **L'ambiente di test esiste**: `fake-indexeddb`, `jsdom`, Testing Library — 371 test su
-27 file, repository e migrazioni Dexie compresi.
+caselle vere. **L'ambiente di test esiste**: `fake-indexeddb`, `jsdom`, Testing Library — repository,
+migrazioni Dexie e funzioni di calcolo compresi. **Quanti siano i test lo dice la tabella del
+[README](README.md)**, che è l'unico posto in cui quel numero si aggiorna: scriverlo anche qui è
+esattamente il modo in cui quattro numeri su sei erano già divergenti il 19 agosto.
 
 **Lo stato misurato sta nella tabella del [README](README.md)**, e solo lì.
 
 ## La prossima cosa da fare
 
-**Blocco 9 — area personale.** Il prompt pronto da incollare è in fondo a questo documento.
+**Blocco 9 bis — primo avvio guidato.** Il prompt pronto da incollare è in fondo a questo documento.
 
-[Step 15](15-area-personale.md) — 17 caselle, 1 a metà: il comparatore vive sul modello dei costi
-del blocco 5, e il garage personale è un titolare come un'azienda ([D23](00-decisioni-tecniche.md)).
-Viene dopo il blocco 8 perché la regola «il garage non entra nelle somme aziendali» è una
-**verifica**, e aveva bisogno che report e cruscotti esistessero davvero per essere verificata contro
-uno schermo — non solo dedotta dal modello.
+[Step 18](18-primo-avvio-guidato.md) — 14 caselle, step nuovo chiesto dal committente il 20 agosto:
+chi apre l'applicazione e sceglie «Parti da zero» viene lasciato davanti a un'applicazione vuota. Il
+minimo per pianificare un viaggio sono tre cose in un ordine obbligato — titolare, punto di partenza,
+mezzo — e nessuna schermata lo dice. Viene adesso perché il suo primo passo chiede «azienda o garage
+personale», e quella scelta esiste solo dal blocco 9.
 
 ## Cose da sapere prima di toccare il codice
 
@@ -51,8 +57,9 @@ uno schermo — non solo dedotta dal modello.
 - **Prima di dichiarare finito qualcosa:** `npm run verify`. **Non piparlo in `tail`, `head` o
   `grep`**: l'esito osservato diventerebbe quello della pipe e un passo fallito passerebbe per verde.
 - **Se una schermata cambia forma:** la skill `measure-screen`, che sa già dove il metodo di misura
-  ha **sei** punti ciechi (uno nuovo dal blocco 7: il testo SVG dei grafici Recharts non ha uno
-  sbordo vero). **Prima di chiudere un blocco:** la skill `close-block`.
+  ha **sette** punti ciechi (l'ultimo dal blocco 9: lo pseudo-elemento con cui `Switch` allarga la
+  propria area toccabile conta come 4 px di sbordo dipinto, su ogni schermata che ne contenga uno).
+  **Prima di chiudere un blocco:** la skill `close-block`.
 - **Niente memoria dell'agente su questo progetto.** Tutto ciò che deve sopravvivere alla sessione va
   scritto in un file Markdown nel repository. E ogni cosa vive **in un posto solo**: la tabella di
   `CLAUDE.md` dice quale.
@@ -61,6 +68,36 @@ uno schermo — non solo dedotta dal modello.
   davvero da un'interfaccia non ancora scritta, non tutto ciò che è elencato vicino nel piano.
 
 ### Le regole nate dai blocchi precedenti, che restano vive
+
+- **Un campo che deve valere su ogni riga vuole una migrazione, anche se non è indicizzato.** Il
+  criterio non è «il campo è in `stores()`?» ma «esiste una riga in archivio che senza questa
+  migrazione risponderebbe male?». `Company.kind` è nella famiglia di `driverId` (v2) e `powertrain`
+  (v3), non in quella dei quattro campi opzionali del blocco 3 — [D39](00-decisioni-tecniche.md).
+  E una `version(n)` **senza `stores()`** migra comunque: gli indici e le righe sono due cose diverse.
+- **Uno zero su `driverCostPerHour` non azzera il costo dell'autista.** `computeCost` fa
+  `vehicle.driverCostPerHour || rates.defaultDriverCostPerHour`: con `||`, lo zero ripiega sulla
+  tariffa dell'azienda. A spegnere davvero una voce è `activeItems`, e a dedurlo dalla specie è
+  `activeCostItems` — **un posto solo**.
+- **Il consumo che entra nei costi è quello misurato quando c'è**, e la scelta si prende **solo** in
+  `energyUse` di `src/services/costs.ts`. Chi legge `vehicle.consumptionKmPerL` altrove mostra un
+  numero che non concorda con i costi: è già successo con l'autonomia a carburante della scheda mezzo.
+- **Il consumo misurato non è storicizzato**, quindi correggerlo **rivalorizza all'indietro** i
+  viaggi già registrati di quel mezzo. È lo stesso genere di difetto che D33 esiste per impedire, e
+  qui è dichiarato invece che chiuso: il form scrive accanto al campo quanti viaggi cambieranno.
+- **Il comparatore riceve l'itinerario, non lo chiede.** La chiave di cache di `calculateRoute`
+  contiene `restrictionsOf(vehicle)` **anche sul profilo `driving-car`, dove quei valori non vengono
+  spediti a ORS**: chiamarlo per mezzo brucia N quote per N risposte identiche.
+- **Un garage non può ripartire un viaggio fra più mezzi, e la condizione lo dice per costruzione.**
+  `RunContext` non porta `activeItems`: se quella strada si aprisse, il garage si vedrebbe attribuire
+  un costo autista che non paga. Il divieto sta in `TripPlannerHeader`, il perché in `assignmentRun.ts`.
+- **L'interfaccia di lettura va adattata insieme a quella di scrittura.** Il blocco 9 aveva nascosto
+  con cura ogni campo non pertinente nel **form** del mezzo, e la **scheda** continuava a stamparne i
+  valori — che per un mezzo di garage sono i predefiniti della tipologia, mai chiesti né confermati.
+  Trovato dal `critic`: quando un form impara una condizione, la cercano anche le viste.
+- **Il metodo di misura ha una settima trappola.** Lo pseudo-elemento con cui `Switch` allarga la
+  propria area toccabile conta come 4 px di sbordo dipinto su ogni schermata che contenga un
+  interruttore. Se `measure-screen` dice «da guardare» e l'unico rilievo è un `button.relative` da
+  4 px, **è quello** — la skill lo scrive.
 
 - **Un periodo mostrato in due punti della stessa schermata deve venire dalla stessa fonte.**
   `useReportData.ts` calcolava il periodo del grafico mensile (`range`) e i confini per filtrare i
@@ -190,6 +227,14 @@ uno schermo — non solo dedotta dal modello.
    griglia flotta e scheda del mezzo dal blocco 7; le altre due schermate restano senza — un confine
    di perimetro dichiarato, non una svista, ma resta da fare quando quelle schermate si riaprono.
 
+7. **Il suggeritore di consumo anomalo non distingue «nessuna anomalia» da «niente da
+   confrontare».** `fleetConsumptionAnomalies` chiama `consumptionAnomaly` sui litri che
+   `computeCost` ricava dal consumo del mezzo: su un mezzo **senza** consumo misurato lo scarto è
+   zero per costruzione, quindi non produrrà mai un suggerimento — e l'elenco vuoto si legge come
+   «va tutto bene». La scheda del mezzo il caso lo dichiara già dal blocco 9; il suggeritore no.
+   Trovato dal `critic`, blocco 9. Non è una regressione: era così anche prima, ma prima lo era per
+   **tutti** i mezzi e nessuno poteva accorgersene.
+
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
 in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
 `critic` del blocco 7 ha corretto il secondo mentre era già dentro quel file per il logo._
@@ -203,8 +248,6 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
 - **Step 08:** se le voci di costo si possano **sovrascrivere a consuntivo** con il valore reale, e
   con esse il confronto preventivo/consuntivo. Sono la stessa cosa vista da due lati, richiedono un
   modello del consuntivo e valgono da sole quanto un blocco.
-- **Step 15:** le voci di costo attive su un viaggio personale, e il profilo di percorso per i
-  motocicli.
 - **Step 13:** se e quando introdurre account e aziende condivise. La raccomandazione era Supabase, e
   va **riletta contro i vincoli di D27** invece che presa com'è.
 - **Step 06:** se il riordino delle tappe a trascinamento serva davvero. La domanda è tiepida: il
@@ -237,99 +280,99 @@ Da incollare così com'è in una sessione nuova.
 
 ---
 
-Progetto Truck Track. Oggi si fa il **blocco 9 — area personale**, e solo quello.
+Progetto Truck Track. Oggi si fa il **blocco 9 bis — primo avvio guidato**, e solo quello.
 
 ## Leggi prima
 
 `CLAUDE.md` alla radice e `docs/work-plan/README.md`, che è lo stato globale. Poi
-[15-area-personale.md](15-area-personale.md) per intero — contiene tre decisioni da prendere prima
-di scrivere codice, di cui una **già presa dal committente** (dove vivono i mezzi personali) e due
-ancora aperte (i costi personali, il profilo di percorso dei motocicli).
+[18-primo-avvio-guidato.md](18-primo-avvio-guidato.md) per intero: le quattro decisioni le ha già
+prese il committente il 20 agosto 2026 e sono scritte lì con il loro esito, quindi **non c'è niente
+da chiedere prima di cominciare**.
 
-Di `00-decisioni-tecniche.md` servono **D23** (il garage personale è un titolare come un'azienda,
-niente proprietario polimorfo — è la decisione che questo blocco attua con il contrassegno di
-specie su `Company`), **D33** (il prezzo alla data del viaggio, che vale anche per un viaggio
-personale), e **D38** (il blocco 8: come i report leggono `Company`/`Vehicle` oggi — il contrassegno
-di specie che nasce qui è il primo campo che un filtro multi-titolare potrebbe leggere, e i report
-vanno riverificati che non lo facciano per sbaglio).
+Di `00-decisioni-tecniche.md` servono **D28** (perché la schermata di primo avvio non dice
+«benvenuto», ed è il vincolo più stretto di questo blocco), **D12** (l'identità è monocromatica: le
+illustrazioni grandi non fanno eccezione, ed è una decisione già presa) e **D39** (il contrassegno di
+specie, che il primo passo del percorso deve chiedere).
 
 ## Perché questo blocco viene adesso
 
-Il comparatore vive sul modello dei costi del blocco 5, che ora ha prezzi storicizzati e test.
-**Ma il motivo vero della sequenza è un altro**: «il garage non entra nelle somme aziendali» è una
-regola di interfaccia, non una proprietà che il modello garantisce da sé (D23 lo dice esplicitamente),
-e verificarla richiede che report, cruscotto e ogni lettura per azienda **esistano già** — il blocco
-8 li ha appena chiusi. Aprire l'area personale prima avrebbe significato scrivere il contrassegno di
-specie senza avere schermate vere contro cui controllare che il garage non ci finisca dentro.
-**Verifica prima di scrivere codice, non assumere**: leggi `src/app/data.ts` (`useActiveCompanyId`,
-`useCompanies`) e `src/features/reports/useReportData.ts` così come sono oggi — il blocco 8 li ha
-appena toccati, e la mappa esatta degli hook potrebbe non coincidere più con quello che questo
-prompt presume.
+Il passo 1 chiede **azienda o garage personale**, e quella scelta esiste solo dal blocco 9: il
+contrassegno di specie su `Company` nasce lì. Anche il passo 3 ne dipende — le tipologie di mezzo
+proposte cambiano con la specie del titolare, e in un garage sono le tre da patente B.
+
+Non dipende invece dall'esportazione (blocco 10), dal guscio desktop (11) né dal cloud (12), e per
+questo non aspetta: serve a **ogni utente nuovo da domani**.
+
+**Verifica prima di scrivere codice, non assumere.** Leggi `src/app/startup/FirstRunScreen.tsx`,
+`AppRoot.tsx` e `startupState.ts` così come sono oggi, e `src/features/companies/CompanyFormDialog.tsx`
+con il suo `CompanyKindPicker` — il blocco 9 li ha appena toccati, e la scelta di specie è già scritta
+lì: il percorso guidato la **riusa**, non la riscrive.
 
 ## Che cosa comprende
 
-**Le due decisioni ancora aperte, prima di tutto il resto** (vedi
-[15-area-personale.md](15-area-personale.md), sezione «Le decisioni da prendere prima di scrivere
-codice», punti 2 e 3): se e come parametrizzare `src/services/costs.ts` sulle voci attive (un
-viaggio personale non paga costo fisso né autista — sommarli darebbe sempre vincitore il mezzo più
-veloce, la risposta sbagliata); se i motocicli usano il profilo `driving-car` di OpenRouteService o
-restano senza calcolo del percorso. Vanno decise e scritte in `00-decisioni-tecniche.md` prima del
-codice, non durante.
+**Il percorso**, cinque passi più la schermata finale: chi sei (azienda o garage, con il nome), il
+punto di partenza, il primo mezzo, i prezzi alla pompa, la chiave OpenRouteService. Gli ultimi due
+sono **saltabili**; i primi tre no, perché sono il minimo che rende l'applicazione utilizzabile —
+senza sede il pianificatore non calcola nulla, e oggi «Crea e pianifica» resta spento senza dire
+perché.
 
-**Anagrafica personale:** contrassegno di specie su `Company` (azienda o garage) con la sua
-migrazione — additiva, un campo solo; il garage non entra nelle somme aziendali, verificato
-schermata per schermata (report, KPI, confronti — quelli del blocco 8 compresi, sono i primi
-consumatori reali); tipologie motociclo/scooter con le icone (l'automobile esiste già); scheda del
-mezzo personale; consumo reale invece di quello dichiarato; sezione separata in navigazione.
+**Ogni passo salva alla conferma**, non alla fine: chi abbandona al secondo passo ritrova la propria
+azienda già creata, e il cruscotto gli dice che cosa manca ancora.
 
-**Comparatore:** costo di ogni mezzo personale disponibile su uno stesso itinerario, calcolato **una
-volta sola** (H5, `src/services/cache.ts`: la distanza non cambia per mezzo, salvo vincoli di sagoma
-diversi — non è il caso di auto/moto); prospetto affiancato (costo totale, €/km, carburante, durata,
-CO₂); il più conveniente evidenziato **e di quanto**; confronto fra motorizzazioni diverse in euro,
-non in litri; il caso limite del plug-in sotto/sopra l'autonomia elettrica.
+**Lo stesso percorso si riapre** da «Nuova azienda» e «Nuovo garage», senza il cappello di benvenuto.
 
-**Pianificazione personale:** viaggio con tappe ma senza carico, finestre orarie e autista; andata e
-ritorno come norma; storico separato da quello aziendale; costo per persona quando si viaggia in più
-di uno.
+**Le illustrazioni grandi sono monocromatiche**, nella famiglia delle icone dei mezzi: tratto 1,6 px,
+`currentColor`, nessun riempimento. Nessuna eccezione a D12.
 
 ## Che cosa NON comprende, ed è deliberato
 
-L'**esportazione** resta allo [Step 10](10-export.md) (D14). Il **consuntivo manuale** e il confronto
-preventivo/consuntivo restano fuori sequenza, in attesa di una decisione del committente — sono la
-stessa domanda posta per l'azienda nello Step 08, non una specifica del blocco 9.
+**La schermata di primo avvio non si tocca.** Non dice «benvenuto» per una ragione registrata in
+D28: compare anche a chi i dati li **aveva** e li ha persi per uno sfratto del browser, ed è
+l'ultimo momento in cui quella perdita si rimedia importando un backup. Il percorso comincia **dopo**
+«Parti da zero».
 
-Il **contrassegno di motorizzazione** nel pianificatore e nei report resta un debito del blocco 7
-(vedi «Debiti tecnici aperti» qui sopra, voce 6): questo blocco non lo chiude, a meno che il
-comparatore non ne abbia bisogno per distinguere i mezzi personali fra loro — verificalo leggendo la
-casella prima di escluderlo.
+**Nessun dato inventato**: chi vuole provare ha già la terza strada del primo avvio.
+
+**Nessun passo per gli autisti**: vale solo per il titolare azienda, e la rubrica non serve a
+pianificare il primo viaggio.
+
+L'**esportazione** resta allo [Step 10](10-export.md), il **registro dei pieni** resta fuori
+sequenza, e il **contrassegno di motorizzazione** nel pianificatore e nei report resta il debito 6.
 
 ## Le cose già verificate che ti risparmiano un giro
 
-1. **`npm run verify` esce verde**, 371 test su 27 file. Se diventa rosso, l'hai rotto tu. Non
-   piparlo in `tail`, `head` o `grep`.
-2. **`npm run checkboxes` esce verde**: i contatori del piano tornano con le caselle vere. Rilancialo
-   dopo aver spuntato qualcosa, prima di scrivere i numeri nel README.
-3. **`npm run guardrails` ha zero eccezioni dichiarate.** Se il tuo lavoro ne introduce una,
-   dichiarala nello script con l'ADR che la motiva — non lasciarla implicita.
-4. **`src/services/reportCache.ts` esiste**, per identità di riferimento: se il comparatore
-   ricalcola costi per più mezzi sullo stesso itinerario, verifica se si applica invece di costruire
-   una seconda cache.
-5. **`consumptionAnomaly.ts` e `actualCostPerKm` esistono** in `src/services/`: se il comparatore
-   confronta consumo dichiarato/reale o costo/km, sono già scritte e generalizzate dal blocco 8.
-6. **Se tocchi una schermata, misurala con la skill `measure-screen`**: sa già di sei trappole, l'ultima
-   sui grafici Recharts — non conta come sbordo il testo SVG.
+1. **`npm run verify` esce verde.** I numeri stanno nella tabella del README, che è l'unico posto in
+   cui si aggiornano. Se diventa rosso, l'hai rotto tu. **Non piparlo in `tail`, `head` o `grep`**:
+   è successo, e l'esito osservato diventa quello della pipe.
+2. **`npm run checkboxes` esce verde**, e conosce già lo Step 18. Rilancialo dopo aver spuntato.
+3. **`npm run guardrails` ha zero eccezioni dichiarate.** Attenzione: il blocco 9 ha dovuto
+   **estrarre quattro moduli prima di scrivere** perché sei file erano fra zero e otto righe dal
+   limite H3. Conta le righe **prima**, non dopo.
+4. **La scelta di specie esiste già**: `CompanyKindPicker` è un gruppo Radix a scelta singola, e
+   `CompanyFormDialog` sa già cambiare etichette, campi e testi secondo la specie. Il passo 1 del
+   percorso è quel componente, non uno nuovo.
+5. **Il selettore di posizione esiste già**: `LocationPicker`, riusato da sedi e luoghi — ricerca
+   indirizzo, clic sulla mappa, trascinamento del marcatore. Il passo 2 è quello.
+6. **Le icone dei mezzi sono la famiglia grafica da imitare** per le illustrazioni grandi:
+   `viewBox 0 0 24 24`, `stroke: currentColor`, `strokeWidth 1.6`, nessun `fill`. Guarda
+   `src/entities/vehicle-icons/CarIcon.tsx` prima di disegnare.
+7. **Se tocchi una schermata, misurala con la skill `measure-screen`**: sa già di **sette** trappole,
+   l'ultima dal blocco 9 — lo pseudo-elemento di `Switch` conta come 4 px di sbordo dipinto, e non è
+   un difetto.
 
 ## Disciplina
 
-Il `supervisor` sul piano prima di scrivere: questo blocco tocca lo schema Dexie (il contrassegno di
-specie su `Company`, con migrazione) ed è sopra soglia per definizione. Il `critic` a fine lavoro —
-**obbligatorio**, tocca il calcolo dei costi (`src/services/costs.ts` parametrizzato sulle voci
-attive) e lo schema Dexie.
+Il `supervisor` sul piano prima di scrivere: il percorso tocca più di 3 file e introduce un
+meccanismo nuovo — uno stepper che scrive in archivio a ogni passo — quindi è sopra soglia. Il
+`critic` a fine lavoro se tocchi `src/db/` o più di 80 righe.
 
-**Misura, non dedurre.** «Il garage non entra nelle somme aziendali» si verifica aprendo ogni
-schermata che fa una somma per azienda, non leggendo il modello.
+**Una cosa che il blocco 9 ha imparato e vale qui più che altrove:** quando un form impara una
+condizione, **la cercano anche le viste**. Il percorso guidato scrive dati che poi qualcun altro
+mostra — verifica che chi li mostra sappia della specie, invece di scoprirlo dal `critic`.
 
-## Fine sessione
+## Cosa NON rifare
 
-Invoca la skill `close-block`: contiene la sequenza completa — verifica meccanica, caselle,
-contatori, stato globale, ADR, `storia.md`, `RIPRENDI-QUI.md` e il prompt del blocco successivo.
+I blocchi **1, 2, 2 bis, 3, 4, 5, 6, 6 bis, 6 ter, 7, 8 e 9** sono chiusi. In particolare: le
+anagrafiche, il modello dei costi, la ripartizione, i report e l'area personale non si riaprono. Se
+ti sembra che manchi qualcosa in uno di quelli, la risposta è quasi sempre in
+[storia.md](storia.md) o nell'ADR — vai a leggere prima di riscrivere.

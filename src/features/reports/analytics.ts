@@ -1,18 +1,13 @@
 import { computeCost, emptyCost, sumCosts } from '@/services/costs'
 import { sumServiceMinutes } from '@/services/vehicleCosts'
 import { consumptionAnomaly, type ConsumptionAnomaly } from '@/services/consumptionAnomaly'
-import type { CompanySettings, CostBreakdown, FuelPrice } from '@/entities/pricing'
-import type { Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+import type { CostBreakdown, PricingContext } from '@/entities/pricing'
 
-/**
- * Le tariffe e i prezzi con cui si valorizza: viaggiano insieme perché insieme descrivono **che
- * cosa paga questa azienda**, e perché passarli come due argomenti in fila lungo quattro funzioni
- * li avrebbe fatti scambiare di posto prima o poi.
- */
-export interface PricingContext {
-  rates: CompanySettings
-  fuelPrices: readonly FuelPrice[]
-}
+// `PricingContext` è nato qui e vive ora fra le entità: si riesporta perché i consumatori lo
+// importano da questo modulo insieme a `TripSummary`, e spezzare quell'import in due non
+// aggiungerebbe niente.
+export type { PricingContext }
+import type { Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 
 export interface TripSummary {
   trip: Trip
@@ -50,6 +45,7 @@ export function summarizeTrip(
       vehicle,
       rates: pricing.rates,
       fuelPrices: pricing.fuelPrices,
+      activeItems: pricing.activeItems,
       date: trip.date,
       distanceM: route.distanceM,
       durationS: route.durationS,
@@ -221,6 +217,7 @@ export function vehicleUsage(
       vehicle: row.vehicle,
       rates: pricing.rates,
       fuelPrices: pricing.fuelPrices,
+      activeItems: pricing.activeItems,
       date,
       distanceM: route.distanceM,
       durationS: route.durationS,

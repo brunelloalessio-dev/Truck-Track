@@ -31,7 +31,7 @@ export function SettingsPage() {
         {company && (
           <>
             <FuelPricesCard companyId={company.id} companyName={company.name} prices={fuelPrices} />
-            <OperatingCostsCard rates={rates} companyName={company.name} />
+            <OperatingCostsCard rates={rates} companyName={company.name} kind={company.kind} />
           </>
         )}
         <RoutingServiceCard />

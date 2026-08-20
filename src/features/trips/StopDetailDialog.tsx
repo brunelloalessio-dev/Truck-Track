@@ -13,6 +13,16 @@ export interface StopDetailDialogProps {
   onClose: () => void
   /** La tappa da modificare. `null` quando il dialogo è chiuso e resta montato. */
   stop: Stop | null
+  /**
+   * Il viaggio è di un garage personale.
+   *
+   * **Restano la sosta, l'etichetta e le note; spariscono carico, finestra oraria, priorità e
+   * tipologia richiesta.** I campi nascosti non diventano facoltativi nel modello — `demandKg`,
+   * `demandM3` e `serviceMinutes` sono obbligatori su `Stop` e nascono a zero come già oggi — e i
+   * tre vincoli si cancellano con `undefined` **esplicito** come sempre: chi apre questo dialogo su
+   * una tappa personale non deve poter lasciare in archivio una finestra oraria che non vede più.
+   */
+  personal?: boolean
 }
 
 /**
@@ -29,7 +39,7 @@ export interface StopDetailDialogProps {
  * selettore che l'utente già conosce, e la conversione in minuti la fa `stopFormSchema`, che è
  * puro e collaudato. Lasciarli entrambi vuoti vuol dire «nessun vincolo», ed è il caso normale.
  */
-export function StopDetailDialog({ open, onClose, stop }: StopDetailDialogProps) {
+export function StopDetailDialog({ open, onClose, stop, personal }: StopDetailDialogProps) {
   const form = useForm<StopDraft, unknown, StopDraft>({
     resolver: zodResolver(stopDraftSchema),
     defaultValues: stop ? toStopDraft(stop) : undefined,
@@ -48,7 +58,20 @@ export function StopDetailDialog({ open, onClose, stop }: StopDetailDialogProps)
   const save = form.handleSubmit(async (draft) => {
     if (!stop) return
     try {
-      await stopRepo.update(stop.id, stopPatchFromDraft(draft))
+      /*
+       * **I tre vincoli nascosti si cancellano, non si conservano.** React Hook Form tiene il
+       * valore di un controllo smontato — è misurato e scritto sul form del mezzo — quindi una
+       * tappa che portasse una finestra oraria da un'importazione se la vedrebbe riscritta da un
+       * dialogo che quel campo non lo mostra nemmeno. La cancellazione passa da `undefined`
+       * **esplicito**, che è l'unica istruzione che `Table.update` di Dexie riconosce.
+       */
+      const patch = stopPatchFromDraft(draft)
+      await stopRepo.update(
+        stop.id,
+        personal
+          ? { ...patch, timeWindow: undefined, priority: undefined, requiredTypeId: undefined }
+          : patch,
+      )
       onClose()
     } catch {
       toast.error('Non è stato possibile salvare la tappa.')
@@ -75,45 +98,55 @@ export function StopDetailDialog({ open, onClose, stop }: StopDetailDialogProps)
       }
     >
       <div className="space-y-4">
-        <div>
-          <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
-            Carico da scaricare
-          </p>
-          {/* Tre numeri brevi con etichette brevi, che si leggono confrontandoli fra loro: è
+        {/*
+          **Su un viaggio personale il carico non si chiede.** I tre campi restano nella bozza con i
+          loro zeri — sono obbligatori su `Stop` e nascono così da sempre — ma chiederli vorrebbe
+          dire far compilare a chi va al mare quanti chili scarica. Nascondere e non rendere
+          facoltativo è deliberato: un campo obbligatorio invisibile produce un pulsante che non
+          salva in silenzio, ed è un difetto che questo progetto ha già pagato una volta sul form
+          del mezzo.
+        */}
+        {!personal && (
+          <div>
+            <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
+              Carico da scaricare
+            </p>
+            {/* Tre numeri brevi con etichette brevi, che si leggono confrontandoli fra loro: è
               l'eccezione alla colonna singola che le _Regole grafiche_ ammettono. */}
-          <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3">
-            <Field label="Peso (kg)" error={errors.demandKg?.message}>
-              <Input
-                type="number"
-                step="10"
-                {...form.register('demandKg', { valueAsNumber: true })}
-              />
-            </Field>
-            <Field label="Volume (m³)" error={errors.demandM3?.message}>
-              <Input
-                type="number"
-                step="0.1"
-                {...form.register('demandM3', { valueAsNumber: true })}
-              />
-            </Field>
-            <Field label="Bancali" hint="Facoltativo" error={errors.demandPallets?.message}>
-              {/* `valueAsNumber` su un campo vuoto dà `NaN`, che qui è un valore e non un'assenza:
+            <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3">
+              <Field label="Peso (kg)" error={errors.demandKg?.message}>
+                <Input
+                  type="number"
+                  step="10"
+                  {...form.register('demandKg', { valueAsNumber: true })}
+                />
+              </Field>
+              <Field label="Volume (m³)" error={errors.demandM3?.message}>
+                <Input
+                  type="number"
+                  step="0.1"
+                  {...form.register('demandM3', { valueAsNumber: true })}
+                />
+              </Field>
+              <Field label="Bancali" hint="Facoltativo" error={errors.demandPallets?.message}>
+                {/* `valueAsNumber` su un campo vuoto dà `NaN`, che qui è un valore e non un'assenza:
                   i bancali sono l'unico campo di carico che può restare in bianco, e vuoto deve
                   restare distinto da zero. */}
-              <Input
-                type="number"
-                step="1"
-                {...form.register('demandPallets', {
-                  setValueAs: (raw: string) => (raw === '' ? null : Number(raw)),
-                })}
-              />
-            </Field>
+                <Input
+                  type="number"
+                  step="1"
+                  {...form.register('demandPallets', {
+                    setValueAs: (raw: string) => (raw === '' ? null : Number(raw)),
+                  })}
+                />
+              </Field>
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
-            Quando e quanto ci si ferma
+            {personal ? 'Quanto ci si ferma' : 'Quando e quanto ci si ferma'}
           </p>
           <div className="grid grid-cols-2 tablet:grid-cols-3 gap-3">
             <Field label="Sosta (min)" error={errors.serviceMinutes?.message}>
@@ -123,39 +156,50 @@ export function StopDetailDialog({ open, onClose, stop }: StopDetailDialogProps)
                 {...form.register('serviceMinutes', { valueAsNumber: true })}
               />
             </Field>
-            <Field label="Non prima di" error={errors.windowFrom?.message}>
-              <Input type="time" {...form.register('windowFrom')} />
-            </Field>
-            <Field label="Non dopo" error={errors.windowTo?.message}>
-              <Input type="time" {...form.register('windowTo')} />
-            </Field>
+            {!personal && (
+              <>
+                <Field label="Non prima di" error={errors.windowFrom?.message}>
+                  <Input type="time" {...form.register('windowFrom')} />
+                </Field>
+                <Field label="Non dopo" error={errors.windowTo?.message}>
+                  <Input type="time" {...form.register('windowTo')} />
+                </Field>
+              </>
+            )}
           </div>
-          <p className="text-[13px] text-subtle mt-1.5">
-            Lasciando vuoti i due orari la tappa si serve quando capita.
-          </p>
+          {!personal && (
+            <p className="text-[13px] text-subtle mt-1.5">
+              Lasciando vuoti i due orari la tappa si serve quando capita.
+            </p>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
-          <Field label="Priorità">
-            <Select {...form.register('priority')}>
-              {Object.entries(STOP_PRIORITY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Mezzo richiesto" hint="Solo se questa tappa esige una tipologia precisa">
-            <Select {...form.register('requiredTypeId')}>
-              <option value="">Qualsiasi mezzo</option>
-              {VEHICLE_TYPES.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+        {/* Priorità e tipologia richiesta sono vincoli della **ripartizione**, che in un garage non
+            esiste: un mezzo solo non ha niente da ripartire, e «questa tappa esige un frigorifero»
+            non è una frase che si dice delle proprie commissioni. */}
+        {!personal && (
+          <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
+            <Field label="Priorità">
+              <Select {...form.register('priority')}>
+                {Object.entries(STOP_PRIORITY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Mezzo richiesto" hint="Solo se questa tappa esige una tipologia precisa">
+              <Select {...form.register('requiredTypeId')}>
+                <option value="">Qualsiasi mezzo</option>
+                {VEHICLE_TYPES.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+        )}
 
         <Field label="Note">
           <Textarea

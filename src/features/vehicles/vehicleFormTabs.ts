@@ -19,6 +19,13 @@ const TECHNICAL_FIELDS = new Set<keyof VehicleDraft>([
   'consumptionKwhPer100Km',
   'electricRangeKm',
   'tankLiters',
+  // I tre campi del blocco 9 vivono accanto ai consumi dichiarati, in «Dati tecnici». Senza
+  // questa riga finirebbero d'ufficio su 'identity' — è il ramo di ripiego di `tabOfField` — e
+  // il salto sull'errore aprirebbe la scheda sbagliata, cioè una scheda dove il messaggio non
+  // c'è: esattamente il silenzio che questa mappa esiste per togliere.
+  'batteryCapacityKwh',
+  'actualConsumptionKmPerL',
+  'actualConsumptionKwhPer100Km',
 ])
 
 const COST_FIELDS = new Set<keyof VehicleDraft>([

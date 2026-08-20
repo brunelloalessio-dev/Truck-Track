@@ -18,6 +18,10 @@ export interface TripSummaryPanelProps {
   /** Passati a `TripSummaryDetails` per il riepilogo per tratta — vedi `RouteLegsSummary`. */
   startTimeMinutes?: number
   focusedVehicleId?: string | null
+  /** Il viaggio è di un garage personale: vedi `TripSummaryDetails`. */
+  personal?: boolean
+  /** In quanti si viaggia, per il costo a testa. */
+  people?: number
 }
 
 /** Perché `provider === 'estimate'`, nelle parole di chi guarda il riepilogo. */
@@ -62,6 +66,8 @@ export function TripSummaryPanel({
   isStale,
   startTimeMinutes,
   focusedVehicleId,
+  personal,
+  people,
 }: TripSummaryPanelProps) {
   const open = useUi((state) => state.plannerSummaryOpen)
   const toggle = useUi((state) => state.togglePlannerSummary)
@@ -170,6 +176,8 @@ export function TripSummaryPanel({
           parts={parts}
           startTimeMinutes={startTimeMinutes}
           focusedVehicleId={focusedVehicleId}
+          personal={personal}
+          people={people}
         />
       )}
     </div>

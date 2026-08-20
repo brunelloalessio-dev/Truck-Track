@@ -12,7 +12,7 @@ import {
   useConfirm,
 } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
-import { useDepots, useDriver, useSubjectSchedules, useVehicle } from '@/app/data'
+import { useCompany, useDepots, useDriver, useSubjectSchedules, useVehicle } from '@/app/data'
 import { vehicleRepo } from '@/db/repositories'
 import { showError } from '@/app/errors'
 import { VehicleDetailHeader } from './VehicleDetailHeader'
@@ -39,6 +39,9 @@ export function VehicleDetailPage() {
   const { vehicleId } = useParams()
   const navigate = useNavigate()
   const vehicle = useVehicle(vehicleId)
+  // La specie del titolare del mezzo: decide che cosa la scheda mostra, non che cosa il mezzo è.
+  const company = useCompany(vehicle?.companyId)
+  const personal = company?.kind === 'personal'
   const driver = useDriver(vehicle?.driverId)
   // Si conta, non si sceglie: la sede resta visibile anche se nel frattempo è stata archiviata,
   // altrimenti la scheda mostrerebbe «—» per un mezzo che una sede base ce l'ha ancora — [D32].
@@ -168,7 +171,12 @@ export function VehicleDetailPage() {
             </Card>
           </div>
 
-          <VehicleSpecList vehicle={vehicle} driverName={driver?.name} depotName={depot?.name} />
+          <VehicleSpecList
+            vehicle={vehicle}
+            driverName={driver?.name}
+            depotName={depot?.name}
+            personal={personal}
+          />
         </TabPanel>
         <TabPanel value="maintenance">
           <VehicleMaintenance vehicle={vehicle} />

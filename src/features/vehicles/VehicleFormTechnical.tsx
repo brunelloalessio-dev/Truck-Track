@@ -4,7 +4,37 @@ import { FUEL_LABELS, POWERTRAIN_LABELS } from '@/entities/vehicleTypes'
 import { blankableNumber } from './blankableNumber'
 import type { VehicleFormApi } from './useVehicleForm'
 
-export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
+export interface VehicleFormTechnicalProps {
+  form: VehicleFormApi
+  /** Il titolare è un garage personale: la specie la legge `VehicleFormDialog`, una volta sola. */
+  personal: boolean
+  /** Quanti viaggi già registrati si rivaluterebbero cambiando il consumo reale. Vedi `hintActual`. */
+  affectedTrips: number
+}
+
+/**
+ * **Il limite del consumo misurato, scritto accanto al campo che lo porta.**
+ *
+ * `computeCost` legge sempre il valore **corrente** del mezzo, quindi correggere il consumo reale
+ * rivalorizza all'indietro ogni viaggio già registrato di quel mezzo. Non è una classe nuova di
+ * difetto — `consumptionKmPerL` e `costPerKmExtra` si comportano allo stesso modo da sempre — ma
+ * questo campo **nasce per essere corretto nel tempo**, mano a mano che i pieni dicono qualcosa di
+ * più preciso: il caso raro di quegli altri qui diventa il caso normale.
+ *
+ * Il numero dei viaggi toccati è il modo di dirlo **senza un dialogo di conferma**, che qui sarebbe
+ * fuori posto: è un campo fra venti dentro un form che salva tutto insieme, e una conferma per uno
+ * solo di essi verrebbe letta come una domanda sul salvataggio intero. Nemmeno un silenzio, però:
+ * chi rivede un consumo deve sapere che sta riscrivendo dei consuntivi.
+ */
+function hintActual(affectedTrips: number): string {
+  if (affectedTrips === 0) return "Quando c'è, entra nei costi al posto del dichiarato"
+  if (affectedTrips === 1) {
+    return 'Entra nei costi al posto del dichiarato: cambiandolo si rivaluta 1 viaggio già registrato'
+  }
+  return `Entra nei costi al posto del dichiarato: cambiandolo si rivalutano ${affectedTrips} viaggi già registrati`
+}
+
+export function VehicleFormTechnical({ form, personal, affectedTrips }: VehicleFormTechnicalProps) {
   const { register, control, formState, setValue, watch } = form
   const { errors } = formState
 
@@ -37,50 +67,71 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
           <Field label="Altezza (m)" error={errors.heightM?.message}>
             <Input type="number" step="0.1" {...register('heightM', { valueAsNumber: true })} />
           </Field>
-          <Field label="Assi" error={errors.axles?.message}>
-            <Input type="number" {...register('axles', { valueAsNumber: true })} />
-          </Field>
+          {!personal && (
+            <Field label="Assi" error={errors.axles?.message}>
+              <Input type="number" {...register('axles', { valueAsNumber: true })} />
+            </Field>
+          )}
         </div>
       </div>
 
-      <div>
-        <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
-          Pesi e capacità
-        </p>
-        <div className="grid grid-cols-2 tablet:grid-cols-4 gap-3">
-          <Field label="Massa compl. (t)" error={errors.grossWeightT?.message}>
-            <Input
-              type="number"
-              step="0.5"
-              {...register('grossWeightT', { valueAsNumber: true })}
-            />
-          </Field>
-          <Field label="Portata (kg)" error={errors.capacityKg?.message}>
-            <Input type="number" {...register('capacityKg', { valueAsNumber: true })} />
-          </Field>
-          <Field label="Volume (m³)" error={errors.capacityM3?.message}>
-            <Input type="number" step="0.5" {...register('capacityM3', { valueAsNumber: true })} />
-          </Field>
-          {/* `valueAsNumber` su un campo vuoto darebbe `NaN`, che qui è un valore e non
-              un'assenza: i bancali sono l'unica capacità che può restare in bianco, e vuoto deve
-              restare distinto da zero. Il perché di `blankableNumber` sta nel suo modulo — il
-              caso che si sbaglia non è la stringa vuota, è il `null`. */}
-          <Field label="Bancali" hint="Facoltativo" error={errors.capacityPallets?.message}>
-            <Input
-              type="number"
-              step="1"
-              {...register('capacityPallets', { setValueAs: blankableNumber })}
-            />
-          </Field>
-          <Field label="Peso a vuoto (kg)" hint="Facoltativo" error={errors.emptyWeightKg?.message}>
-            <Input
-              type="number"
-              step="10"
-              {...register('emptyWeightKg', { setValueAs: blankableNumber })}
-            />
-          </Field>
+      {/* **Un garage non trasporta merce, quindi il gruppo intero sparisce.** Portata, volume,
+          bancali e massa complessiva sono i numeri con cui si decide che cosa carica un mezzo di
+          un'azienda; su un'auto di casa sono domande senza risposta, e i cinque campi insieme
+          formavano l'unica sezione della scheda che poteva restare senza nemmeno un campo.
+
+          **Nessuno di essi diventa però facoltativo nello schema.** Restano riempiti dai predefiniti
+          della tipologia, che per un'autovettura sono veri — 2 assi, 1,9 t, 400 kg — mentre renderli
+          opzionali significherebbe consentire un mezzo senza massa a chi il campo ce l'ha davanti.
+          Il motivo per esteso sta in `VehicleFormCosts`, dove la stessa scelta si ripete sui costi. */}
+      {!personal && (
+        <div>
+          <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
+            Pesi e capacità
+          </p>
+          <div className="grid grid-cols-2 tablet:grid-cols-4 gap-3">
+            <Field label="Massa compl. (t)" error={errors.grossWeightT?.message}>
+              <Input
+                type="number"
+                step="0.5"
+                {...register('grossWeightT', { valueAsNumber: true })}
+              />
+            </Field>
+            <Field label="Portata (kg)" error={errors.capacityKg?.message}>
+              <Input type="number" {...register('capacityKg', { valueAsNumber: true })} />
+            </Field>
+            <Field label="Volume (m³)" error={errors.capacityM3?.message}>
+              <Input
+                type="number"
+                step="0.5"
+                {...register('capacityM3', { valueAsNumber: true })}
+              />
+            </Field>
+            {/* `valueAsNumber` su un campo vuoto darebbe `NaN`, che qui è un valore e non
+                un'assenza: i bancali sono l'unica capacità che può restare in bianco, e vuoto deve
+                restare distinto da zero. Il perché di `blankableNumber` sta nel suo modulo — il
+                caso che si sbaglia non è la stringa vuota, è il `null`. */}
+            <Field label="Bancali" hint="Facoltativo" error={errors.capacityPallets?.message}>
+              <Input
+                type="number"
+                step="1"
+                {...register('capacityPallets', { setValueAs: blankableNumber })}
+              />
+            </Field>
+            <Field
+              label="Peso a vuoto (kg)"
+              hint="Facoltativo"
+              error={errors.emptyWeightKg?.message}
+            >
+              <Input
+                type="number"
+                step="10"
+                {...register('emptyWeightKg', { setValueAs: blankableNumber })}
+              />
+            </Field>
+          </div>
         </div>
-      </div>
+      )}
 
       <div>
         <p className="text-[13px] uppercase tracking-wide text-subtle font-medium mb-2">
@@ -117,11 +168,31 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
             </Field>
           )}
           {burnsFuel && (
-            <Field label="Consumo (km/l)" error={errors.consumptionKmPerL?.message}>
+            <Field
+              label="Consumo (km/l)"
+              hint="Dichiarato dal costruttore"
+              error={errors.consumptionKmPerL?.message}
+            >
               <Input
                 type="number"
                 step="0.1"
                 {...register('consumptionKmPerL', { valueAsNumber: true })}
+              />
+            </Field>
+          )}
+          {/* Il consumo **misurato** sta accanto al dichiarato, perché è lì che si confrontano. È
+              facoltativo e vuoto deve restare distinto da zero, come sui bancali: «questa auto fa
+              zero km con un litro» non è un'affermazione che qualcuno voglia fare. */}
+          {burnsFuel && (
+            <Field
+              label="Consumo reale (km/l)"
+              hint={hintActual(affectedTrips)}
+              error={errors.actualConsumptionKmPerL?.message}
+            >
+              <Input
+                type="number"
+                step="0.1"
+                {...register('actualConsumptionKmPerL', { setValueAs: blankableNumber })}
               />
             </Field>
           )}
@@ -136,6 +207,19 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
                 type="number"
                 step="0.1"
                 {...register('consumptionKwhPer100Km', { setValueAs: blankableNumber })}
+              />
+            </Field>
+          )}
+          {takesCharge && (
+            <Field
+              label="Consumo reale (kWh/100 km)"
+              hint={hintActual(affectedTrips)}
+              error={errors.actualConsumptionKwhPer100Km?.message}
+            >
+              <Input
+                type="number"
+                step="0.1"
+                {...register('actualConsumptionKwhPer100Km', { setValueAs: blankableNumber })}
               />
             </Field>
           )}
@@ -157,21 +241,41 @@ export function VehicleFormTechnical({ form }: { form: VehicleFormApi }) {
               <Input type="number" {...register('tankLiters', { valueAsNumber: true })} />
             </Field>
           )}
+          {/* Il gemello del serbatoio per chi non fa il pieno alla pompa. **Non entra in nessun
+              calcolo** — si valorizza l'energia consumata, non quella che ci starebbe dentro — ma
+              senza di lui la scheda di un elettrico non sa dire quanto è grande. */}
+          {takesCharge && (
+            <Field
+              label="Capacità della batteria (kWh)"
+              hint="Facoltativo, non entra nei costi"
+              error={errors.batteryCapacityKwh?.message}
+            >
+              <Input
+                type="number"
+                step="0.5"
+                {...register('batteryCapacityKwh', { setValueAs: blankableNumber })}
+              />
+            </Field>
+          )}
         </div>
       </div>
 
-      {/* L'interruttore non è un campo nativo: `Controller` gli fa da tramite verso il form. */}
-      <Controller
-        control={control}
-        name="hazmat"
-        render={({ field }) => (
-          <Switch
-            checked={field.value}
-            onChange={field.onChange}
-            label="Abilitato al trasporto di merci pericolose (ADR)"
-          />
-        )}
-      />
+      {/* L'interruttore non è un campo nativo: `Controller` gli fa da tramite verso il form.
+          In un garage non compare: l'ADR è un'abilitazione al trasporto professionale di merci
+          pericolose, e su un'auto di casa la risposta è «no» senza che nessuno debba darla. */}
+      {!personal && (
+        <Controller
+          control={control}
+          name="hazmat"
+          render={({ field }) => (
+            <Switch
+              checked={field.value}
+              onChange={field.onChange}
+              label="Abilitato al trasporto di merci pericolose (ADR)"
+            />
+          )}
+        />
+      )}
     </div>
   )
 }

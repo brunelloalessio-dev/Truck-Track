@@ -6,10 +6,7 @@ import {
   DEFAULT_COMPANY_SETTINGS,
   DEFAULT_SETTINGS,
   depotRepo,
-  driverRepo,
   fuelPriceRepo,
-  maintenanceRecordRepo,
-  maintenanceScheduleRepo,
   placeRepo,
   routeRepo,
   settingsRepo,
@@ -17,13 +14,12 @@ import {
   tripRepo,
   vehicleRepo,
 } from '@/db/repositories'
-import type { MaintenanceSubjectKind } from '@/entities/maintenance'
 import { getOrsApiKey, subscribeOrsApiKey } from '@/services/apiKey'
 import { getLastBackupAt, subscribeLastBackup } from '@/services/backupJournal'
 import { prefersReducedMotion, subscribeReducedMotion } from '@/lib/reducedMotion'
-import type { CompanySettings, FuelPrice } from '@/entities/pricing'
-import type { Settings } from '@/entities/types'
-
+import { activeCostItems } from '@/services/costs'
+import type { ActiveCostItems, CompanySettings, FuelPrice } from '@/entities/pricing'
+import type { Settings } from '@/entities/company'
 /**
  * Hook di lettura reattiva. Dexie notifica i componenti quando i dati cambiano,
  * quindi non serve uno stato globale duplicato.
@@ -77,18 +73,56 @@ export function useCompanies() {
   return useLiveQuery(() => companyRepo.list(), [], [])
 }
 
+/**
+ * Il titolare attivo: quello scelto, oppure un ripiego.
+ *
+ * **Il ripiego preferisce un'azienda a un garage, e la riga esiste per una falla misurata.**
+ * `companyRepo.list()` ordina per **nome**, quindi il vecchio `companies[0]?.id` avrebbe eletto un
+ * garage chiamato «Auto di casa» a titolare attivo al primo avvio — o ogni volta che
+ * `activeCompanyId` punta a un titolare cancellato. Da lì il garage non sarebbe «entrato in una
+ * somma aziendale»: sarebbe **diventato** la somma, su ogni schermata, senza che nulla lo segnali.
+ *
+ * Il garage resta comunque raggiungibile — il ripiego non è un divieto, è un ordine di preferenza —
+ * e se l'unico titolare è un garage, quello si sceglie: `?? companies[0]?.id` è il caso di chi usa
+ * l'applicazione **solo** per i propri mezzi, che è un uso legittimo e non una configurazione a
+ * metà.
+ */
 export function useActiveCompanyId(): string | undefined {
   const settings = useSettings()
   const companies = useCompanies()
   if (settings.activeCompanyId && companies.some((c) => c.id === settings.activeCompanyId)) {
     return settings.activeCompanyId
   }
-  return companies[0]?.id
+  return companies.find((c) => c.kind === 'business')?.id ?? companies[0]?.id
 }
 
 export function useActiveCompany() {
   const id = useActiveCompanyId()
+  return useCompany(id)
+}
+
+/**
+ * Un titolare qualunque, per identificativo.
+ *
+ * Serve a chi lavora su dati che **non** appartengono al titolare attivo: la scheda di un mezzo
+ * raggiunta da un collegamento, il pianificatore di un viaggio di un'altra azienda. Le due cose
+ * possono non coincidere, ed è il motivo per cui `useTripPlanner` legge `trip.companyId` invece di
+ * `useActiveCompanyId`.
+ */
+export function useCompany(id?: string) {
   return useLiveQuery(async () => (id ? companyRepo.get(id) : undefined), [id])
+}
+
+/**
+ * Le voci di costo che un titolare paga, pronte da passare a `computeCost`.
+ *
+ * **Finché la specie non è nota vale il caso aziendale**, che è il comportamento di sempre: un
+ * predefinito diverso da quello definitivo mostrerebbe per una frazione di secondo un costo che poi
+ * cambia da solo, ed è il genere di numero che nessuno fa in tempo a mettere in dubbio.
+ */
+export function useActiveCostItems(companyId?: string): ActiveCostItems {
+  const company = useCompany(companyId)
+  return activeCostItems(company?.kind ?? 'business')
 }
 
 /**
@@ -211,114 +245,23 @@ export function useCompanyStops(companyId?: string) {
   )
 }
 
-// ----------------------------------------------- Rubrica e registro (blocco 4)
-
-/** Le persone della rubrica. Le archiviate restano fuori se non le si chiede — vedi `useVehicles`. */
-export function useDrivers(companyId?: string, options?: { includeArchived?: boolean }) {
-  const includeArchived = options?.includeArchived ?? false
-  return useLiveQuery(
-    async () => {
-      if (!companyId) return []
-      const list = await driverRepo.listByCompany(companyId)
-      const visible = includeArchived ? list : list.filter((d) => d.archivedAt === null)
-      return visible.sort((a, b) => a.name.localeCompare(b.name))
-    },
-    [companyId, includeArchived],
-    [],
-  )
-}
-
-/**
- * Una persona, archiviata o no.
- *
- * Non filtra: si arriva qui da un collegamento, e chi apre la scheda di chi ha lasciato l'azienda
- * deve trovarcela — nasconderla darebbe «persona non trovata» per un mezzo che ancora la cita
- * nello storico.
+/*
+ * **Gli hook della rubrica e del registro sono usciti in `maintenanceData.ts`**, e da qui si
+ * riesportano: questo file aveva raggiunto le 350 righe di H3 col blocco 9. È la stessa uscita che
+ * `repositories.ts` ha già fatto cinque volte, con la stessa regola — **il percorso di import resta
+ * uno solo**, `@/app/data`, perché è quello che le convenzioni dichiarano e perché due strade per
+ * la stessa cosa diventano due stili nel giro di un blocco.
  */
-export function useDriver(id?: string) {
-  return useLiveQuery(async () => (id ? driverRepo.get(id) : undefined), [id])
-}
-
-export function useMaintenanceRecords(companyId?: string) {
-  return useLiveQuery(
-    async () => {
-      if (!companyId) return []
-      const list = await maintenanceRecordRepo.listByCompany(companyId)
-      // La più recente in cima: è l'ordine in cui un registro si legge.
-      return list.sort((a, b) => b.date.localeCompare(a.date))
-    },
-    [companyId],
-    [],
-  )
-}
-
-export function useMaintenanceSchedules(companyId?: string) {
-  return useLiveQuery(
-    async () => (companyId ? maintenanceScheduleRepo.listByCompany(companyId) : []),
-    [companyId],
-    [],
-  )
-}
-
-/**
- * Le scadenze di **tutte** le aziende.
- *
- * È l'unica lettura del progetto che ignora l'azienda attiva, e lo fa apposta: una scadenza
- * invisibile perché si stava guardando un'altra azienda è una scadenza che si scopre in ritardo,
- * ed è esattamente il caso che il riquadro delle incombenze esiste per evitare.
- */
-export function useAllSchedules() {
-  return useLiveQuery(() => maintenanceScheduleRepo.listAll(), [], [])
-}
-
-/**
- * Mezzi e persone di **tutte** le aziende, archiviati compresi.
- *
- * Serve al riquadro delle incombenze, che legge le scadenze di tutte le aziende e deve saper dire
- * di chi è ciascuna: un mezzo archiviato non va assegnato a un viaggio, ma la sua targa serve
- * comunque a leggere una riga che lo cita.
- *
- * Sta qui e non dentro il componente perché è dove l'interfaccia va a chiedere i dati — la
- * convenzione vale anche quando la query è composta invece che diretta.
- */
-export function useAllSubjects(companyIds: string[]) {
-  // La chiave è la stringa e non l'array: `useLiveQuery` confronta le dipendenze per identità, e
-  // un array ricostruito a ogni render rieseguirebbe la query a ogni render.
-  const key = companyIds.join(',')
-  return useLiveQuery(
-    async () => {
-      const ids = key === '' ? [] : key.split(',')
-      const [vehicles, drivers] = await Promise.all([
-        Promise.all(ids.map((id) => vehicleRepo.listByCompany(id))),
-        Promise.all(ids.map((id) => driverRepo.listByCompany(id))),
-      ])
-      return { vehicles: vehicles.flat(), drivers: drivers.flat() }
-    },
-    [key],
-    { vehicles: [], drivers: [] },
-  )
-}
-
-/** Le voci di registro di un intestatario: è ciò che alimenta la vista per mezzo e per persona. */
-export function useSubjectRecords(kind?: MaintenanceSubjectKind, id?: string) {
-  return useLiveQuery(
-    async () => {
-      if (!kind || !id) return []
-      const list = await maintenanceRecordRepo.listBySubject({ kind, id })
-      return list.sort((a, b) => b.date.localeCompare(a.date))
-    },
-    [kind, id],
-    [],
-  )
-}
-
-export function useSubjectSchedules(kind?: MaintenanceSubjectKind, id?: string) {
-  return useLiveQuery(
-    async () => (kind && id ? maintenanceScheduleRepo.listBySubject({ kind, id }) : []),
-    [kind, id],
-    [],
-  )
-}
+export {
+  useAllSchedules,
+  useAllSubjects,
+  useDriver,
+  useDrivers,
+  useMaintenanceRecords,
+  useMaintenanceSchedules,
+  useSubjectRecords,
+  useSubjectSchedules,
+} from './maintenanceData'
 
 /**
  * La chiave di OpenRouteService, così com'è scritta. Chi deve usarla per una chiamata la passa

@@ -10,7 +10,7 @@ da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ## Indice
 
-Trentasette decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
+Trentotto decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
 riga, salta al punto. La colonna «Blocco» dice in quale blocco di lavoro la decisione è stata presa,
 e `—` significa che è anteriore ai blocchi o che è una domanda del committente.
 
@@ -54,6 +54,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D36](#d36--il-blocco-6-ter-un-piano-che-si-conta-da-solo-e-le-regole-con-una-implementazione-sola)                 | Il blocco 6 ter: un piano che si conta da solo, e le regole con una implementazione sola                  | 6 ter  |
 | [D37](#d37--il-blocco-7-un-selettore-di-posizione-solo-un-logo-che-non-gonfia-il-backup-e-un-ripiego-che-sa-perché) | Il blocco 7: un selettore di posizione solo, un logo che non gonfia il backup, e un ripiego che sa perché | 7      |
 | [D38](#d38--il-blocco-8-la-spesa-senza-mezzo-resta-separata-e-una-cache-per-identità-non-per-contenuto)             | Il blocco 8: la spesa senza mezzo resta separata, e una cache per identità non per contenuto              | 8      |
+| [D39](#d39--il-blocco-9-un-contrassegno-che-vale-su-ogni-riga-e-un-consumo-che-si-misura)                           | Il blocco 9: un contrassegno che vale su ogni riga, e un consumo che si misura                            | 9      |
 
 ---
 
@@ -2566,6 +2567,167 @@ misurerebbe.
 
 ---
 
+## D39 — Il blocco 9: un contrassegno che vale su ogni riga, e un consumo che si misura
+
+Cinque scelte del blocco 9. Le prime due sono di modello e costano una migrazione; la terza è la
+decisione che lo [Step 15](15-area-personale.md) aveva lasciato aperta sui costi; le ultime due sono
+del committente, e una **toglie** lavoro invece di aggiungerne.
+
+### `Company.kind` è obbligatorio, e si scrive su ogni riga esistente
+
+**Scelta:** `Company` prende `kind: CompanyKind` **obbligatorio**, con una `db.version(4)` che
+riscrive le righe già in archivio e un passo `4→5` della catena del backup che fa lo stesso sui file.
+`BACKUP_SCHEMA_VERSION` passa da 4 a **5**, Dexie da 3 a **4**: i due numeri restano diversi, come
+[D31](#d31--la-versione-del-file-di-backup-non-è-la-versione-di-dexie-e-la-catena-nasce-prima-di-servire)
+pretende.
+
+**L'alternativa scartata era più economica, e va detta perché sembra migliore.** Un campo
+facoltativo letto da un accessore unico — `companyKind(company)` sul modello di `effectiveVehicleId`
+— non avrebbe richiesto **nessuna** migrazione: né la versione di Dexie, né il passo di catena, né i
+due test che li sorvegliano. Il costo che si sarebbe pagato al posto di quello è però di un genere
+peggiore: **il valore predefinito vivrebbe nel lettore**, e ogni lettore che se ne dimenticasse
+vedrebbe un garage come un'azienda — cioè esattamente il difetto che questo contrassegno esiste per
+impedire. Con il campo obbligatorio, invece, i **tre** punti in cui una `Company` nasce — il form, il
+seme dimostrativo, l'importazione di un backup — sono costretti **dal compilatore** a dichiarare la
+specie. È successo davvero: alzando l'obbligatorietà, `tsc` ha segnalato tutti e tre in una passata,
+più due fixture e una riga di test. Un accessore avrebbe ottenuto lo stesso risultato solo se
+qualcuno se ne fosse ricordato.
+
+**Il commento in `db.ts` sulle versioni «per zero lavoro reale» non si applica a questo caso**, ed è
+la confusione più facile da fare. Quel commento parla dei quattro campi del blocco 3 —
+`demandPallets`, `timeWindow`, `priority`, `capacityPallets` — che restano **facoltativi per sempre**:
+un archivio che non li ha è già a posto, e una transazione di cambio versione non avrebbe niente da
+scrivere. `kind` è nella famiglia opposta, quella di `driverId` (v2) e `powertrain` (v3): campi che
+devono **valere su ogni riga**. Il criterio da applicare la prossima volta non è «il campo è
+indicizzato?» ma «esiste una riga in archivio che senza questa migrazione risponderebbe male?».
+
+**La `version(4)` non dichiara nessuno `stores()`**, e nemmeno questo è una dimenticanza: `kind` non
+è indicizzato, quindi non c'è nessun indice da ridichiarare — ma le righe vanno riscritte lo stesso.
+Toccare una tabella non richiede di averne ridichiarato gli indici, ed è scritto in `db.ts` dal
+blocco 4.
+
+### Il garage non entra nelle somme aziendali, e la sola falla era una riga
+
+**Misurato, non dedotto: nessuna schermata del progetto somma su più aziende.** Le uniche due
+aggregazioni su un insieme di titolari più grande di uno sono il conteggio «e altre N» delle
+incombenze e il `companies.length` della pastiglia del backup. Ogni totale in euro — report,
+cruscotto, elenco viaggi, scheda mezzo, scheda azienda — nasce da un `companyId` singolo che scende
+da `useActiveCompanyId`. Il garage non poteva quindi «inquinare» un euro aziendale.
+
+**Poteva però diventarlo.** `useActiveCompanyId` ripiegava su `companies[0]?.id`, e `companyRepo.list`
+ordina per **nome**: un garage chiamato «Auto di casa» sarebbe diventato il titolare attivo al primo
+avvio, o ogni volta che `activeCompanyId` puntava a un titolare cancellato. Da lì il garage non
+sarebbe entrato in una somma — sarebbe **diventato** la somma, su ogni schermata, in silenzio. Il
+ripiego preferisce ora un'azienda, e cade sul garage solo se non ci sono aziende: chi usa
+l'applicazione **soltanto** per i propri mezzi è un caso legittimo, non una configurazione a metà.
+
+**La conseguenza gradita:** con il garage modellato come titolare, storico dei viaggi e report si
+separano **da soli**, senza un filtro nuovo. Un contrassegno su `Trip` dentro la stessa azienda
+avrebbe richiesto di filtrare ogni consumatore di `useTripSummaries` a mano, e il primo dimenticato
+avrebbe mescolato i viaggi personali nel consuntivo aziendale.
+
+**Un'eccezione dichiarata, e una sola: le scadenze del garage entrano nel riquadro delle
+incombenze**, con il nome del titolare accanto. Il riquadro è l'unica lettura del progetto che ignora
+il titolare attivo, e la sua ragione dichiarata è che «una scadenza invisibile perché si stava
+guardando un'altra azienda è una scadenza che si scopre in ritardo» — la revisione dell'auto di casa
+è il caso tipico, non l'eccezione. Non contraddice la regola perché **una scadenza non è una somma di
+denaro**: il conteggio «e altre N» era già un conteggio su tutti i titolari prima di questo blocco, e
+resta quello che è. Deciso dal committente il 20 agosto 2026.
+
+### Le voci di costo si spengono con un parametro, non con uno zero
+
+**Scelta:** `CostInput` guadagna `activeItems?: ActiveCostItems`, **assente = tutte attive**, e
+`activeCostItems(kind)` è l'unico posto in cui la deduzione dalla specie si fa. Su un garage si
+spengono costo fisso di missione e costo orario di chi guida; carburante, usura al chilometro e
+pedaggi restano — un'autostrada la paga anche chi va in vacanza.
+
+**Perché non bastava azzerare i due campi sul mezzo, ed è misurato.** `computeCost` calcola
+`hourlyRate = vehicle.driverCostPerHour || rates.defaultDriverCostPerHour`: con `||`, uno zero sul
+mezzo **non azzera niente** — ripiega sulla tariffa dell'azienda. Un viaggio personale «senza
+autista» avrebbe mostrato 30 € di autista, e il test che lo dimostra è in `costsPersonal.test.ts`.
+
+**Restano comunque due livelli, e il motivo di tenerli tutti e due va scritto o il prossimo lettore
+ne toglie uno.** Lo zero scritto sui campi del mezzo personale e su `defaultDriverCostPerHour` del
+garage rende **onesto il dato**: la schermata dei costi operativi non mostra affatto quel campo a un
+garage, e un 22 nascosto lì sotto sarebbe un numero che nessuno può né vedere né correggere. Il
+parametro rende **corretto il calcolo**, e lo rende corretto anche su un garage nato prima di questo
+blocco o arrivato da un backup, dove quei numeri valgono ancora 20 e 22. Sono due scopi diversi, non
+la stessa difesa ripetuta.
+
+**Il precedente di [D33](#d33--il-blocco-5-un-prezzo-ha-una-data-unazienda-ha-i-suoi-costi-e-ibrido-non-è-un-carburante)
+taglia in tutte e due le direzioni, e la differenza va conosciuta.** `CostInput.date` è obbligatorio
+proprio per non lasciare un valore predefinito silenzioso, e un campo facoltativo qui **sembra** la
+stessa violazione. Non lo è: il predefinito di `date` — «oggi» — era **sbagliato per quasi tutti** i
+chiamanti, mentre «tutte le voci attive» è **giusto per tutti e otto** quelli che esistevano prima di
+questo blocco, che sono aziendali. Chi se ne dimentica ottiene il comportamento di sempre, non un
+numero falso.
+
+**Il limite dichiarato:** un `CostBreakdown` **non dice** quali voci ha pagato. Lo sa il chiamante,
+perché ogni schermata del progetto è di un titolare solo. Metterlo dentro il conto avrebbe
+obbligato `sumCosts` a una regola di fusione fra voci attive diverse che nessuno ha chiesto, per un
+caso — sommare un viaggio aziendale e uno personale — che nessuna schermata produce. Dove il numero
+si mostra, a non disegnare le due voci spente è l'interfaccia: `TripSummaryDetails` non le costruisce
+affatto, invece di mostrare due zeri che direbbero «questo viaggio ha un autista che costa niente».
+
+**La sovrapposizione con `optimizer.costPerKm` esiste e resta.** Quella funzione somma già solo tre
+voci a valle, quindi passarle `activeItems` non cambierebbe un centesimo, e non gliela si passa. Da
+oggi ci sono però **due** meccanismi che escludono le stesse due voci per due ragioni diverse: là
+perché il fisso è per viaggio e l'autista si paga a tempo che lì non si conosce ancora, qui perché il
+titolare quelle voci non le paga affatto. Chi un domani ne unificasse uno dei due, unifichi anche i
+motivi.
+
+### Il consumo si misura, e il confronto smette di essere tautologico
+
+**Scelta:** `Vehicle` prende `actualConsumptionKmPerL` e `actualConsumptionKwhPer100Km` — i gemelli
+**misurati** dei due dichiarati — più `batteryCapacityKwh`. `energyUse` di `src/services/costs.ts`
+preferisce il misurato quando c'è, ed è l'unica riga in cui la scelta si prende.
+
+**Il difetto che questo chiude era già a schermo, e nessuno lo vedeva.** Il confronto «consumo
+dichiarato / effettivo» della scheda del mezzo era **tautologico**: i litri «effettivi» li ricavava
+da `computeCost`, che li calcolava come `distanceKm / consumptionKmPerL` — cioè dal dichiarato
+stesso. Lo scarto era **sempre zero** su ogni mezzo `combustion` e `hybrid`, e uno zero lì si legge
+come una conferma. Con il misurato in mezzo, i chilometri per litro ricostruiti sono quelli veri, e
+quello scarto comincia a significare qualcosa — **anche sui mezzi aziendali**, dove il difetto c'era
+da sempre.
+
+**Il limite va conosciuto, ed è lo stesso genere di difetto che D33 esiste per impedire.**
+`computeCost` legge sempre il valore **corrente** del mezzo: correggere il consumo reale
+**rivalorizza all'indietro** ogni viaggio già registrato di quel mezzo, perché questo numero non è
+storicizzato come lo è un `FuelPrice`. Non è una classe nuova — `consumptionKmPerL` e
+`costPerKmExtra` si comportano già così — ma **questo campo nasce per essere corretto nel tempo**,
+quindi lo si incontra spesso invece che quasi mai. Il rimedio scelto non è un divieto né un dialogo
+di conferma — è un campo fra venti dentro un form che salva tutto insieme — ma la conseguenza
+**scritta accanto al campo**, con il numero dei viaggi che cambieranno valore. Storicizzarlo per
+davvero è la stessa domanda del registro dei pieni, e vale un blocco.
+
+### Il registro dei pieni e i motocicli escono, e le due uscite hanno motivi opposti
+
+**Il registro dei pieni non entra**, ed è una decisione del committente con un argomento che regge da
+solo: **un «pieno» non è un'unità sola**. Un'auto a gasolio compra litri, una elettrica kilowattora,
+il metano si vende a chilogrammi, e un plug-in compra tutte e due le cose nello stesso mese. Un
+registro fatto bene vuole una riga per **vettore energetico**, non una per rifornimento — ed è
+esattamente la separazione che D33 ha già dovuto fare tenendo `fuelLiters` ed `energyKwh` in due
+campi distinti. Vale un blocco, non una casella, e la condizione che lo farebbe entrare è scritta nel
+[README](README.md) fra le voci fuori sequenza.
+
+**I motocicli sono cancellati**, e con loro cade la terza decisione dello Step 15 — quella sul
+profilo di percorso — perché non ha più un soggetto. Un garage contiene **le tipologie da patente B**,
+cioè quelle che il calcolo del percorso tratta già come automobili: il criterio è una proprietà che i
+mezzi hanno di loro (`routingProfile === 'driving-car'`) e non un elenco scritto a mano, quindi non
+va tenuto allineato a nessuna seconda lista.
+
+**Ed è la ragione per cui il comparatore può riusare l'itinerario invece di ricalcolarlo per mezzo**,
+che è il vincolo più stretto di tutto il blocco. La chiave di cache di `calculateRoute` contiene
+`restrictionsOf(vehicle)` — altezza, larghezza, lunghezza, massa, carico per asse — **anche sul
+profilo `driving-car`, dove quei valori non vengono nemmeno spediti a OpenRouteService**. Tre
+automobili di misure diverse sullo stesso itinerario produrrebbero quindi tre richieste con corpo
+identico e tre risposte uguali, bruciando tre volte la quota per un confronto solo. `compareVehicles`
+riceve distanza e durata **già calcolate** e le valorizza N volte: l'eccezione dello Step 15 — «se i
+mezzi hanno vincoli di sagoma diversi il percorso cambia davvero» — resta vera e qui non si applica.
+Il giorno in cui un garage potesse contenere un mezzo pesante, quella è la riga da rileggere.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                  |
@@ -2660,3 +2822,12 @@ misurerebbe.
 | 2026-08-19 | D37, D15     | **Chiusa l'ultima eccezione H4**: `src/app/data.ts` passa ora dai repository in tutti i punti, due metodi `listByCompany` aggiunti dove mancavano                                         |
 | 2026-08-19 | D38          | Blocco 8, deciso prima del codice: la spesa di manutenzione senza mezzo resta separata e non si ripartisce; il filtro mezzi include il viaggio invece di spaccarne il costo               |
 | 2026-08-19 | D38          | La cache dei report memorizza per identità del riferimento di `useLiveQuery`, non per hash di contenuto: `Stop` non porta `updatedAt`, e un hash costerebbe quanto il calcolo diretto     |
+| 2026-08-20 | D39          | Blocco 9: `Company.kind` **obbligatorio** con `version(4)` e passo di backup `4→5`; l'alternativa dell'accessore unico è scartata con il motivo                                           |
+| 2026-08-20 | D39, D23     | **Misurato**: nessuna schermata somma su più aziende. La sola falla era il ripiego alfabetico di `useActiveCompanyId`, che poteva eleggere il garage a titolare attivo                    |
+| 2026-08-20 | D39          | Decisa dal committente: le scadenze del garage **entrano** nel riquadro delle incombenze. Eccezione dichiarata: una scadenza non è una somma di denaro                                    |
+| 2026-08-20 | D39, D33     | `CostInput.activeItems` spegne fisso e autista. Il predefinito è facoltativo e **non** contraddice l'obbligatorietà di `date`: là era sbagliato per quasi tutti, qui è giusto per tutti   |
+| 2026-08-20 | D39          | **Difetto misurato**: uno zero su `driverCostPerHour` non azzera niente — `\|\|` ripiega sulla tariffa d'azienda. È il motivo per cui serve il parametro e non basta il campo             |
+| 2026-08-20 | D39          | **Difetto trovato leggendo**: il confronto consumo dichiarato/effettivo era **tautologico** su ogni mezzo termico. Il consumo misurato lo rende vero, anche sui mezzi aziendali           |
+| 2026-08-20 | D39          | Limite dichiarato: il consumo misurato **non è storicizzato**, quindi correggerlo rivalorizza all'indietro. Il form scrive accanto al campo quanti viaggi cambieranno                     |
+| 2026-08-20 | D39, Step 15 | Decise dal committente: **i motocicli sono cancellati** (cade con loro la decisione sul profilo ORS) e il **registro dei pieni** esce dal blocco — un «pieno» non è un'unità sola         |
+| 2026-08-20 | D39, D14     | **Step 18 nuovo** su richiesta del committente: primo avvio guidato, blocco 9 bis. Il suo primo passo chiede «azienda o garage», e quella scelta nasce nel blocco 9                       |
