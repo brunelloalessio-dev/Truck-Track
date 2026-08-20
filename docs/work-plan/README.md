@@ -219,5 +219,6 @@ restano com'erano il giorno in cui furono presi.
 - [storia.md](storia.md) — che cosa ha chiuso ogni blocco, e i difetti che ha trovato
 - [glossario.md](glossario.md) — terminologia di dominio usata nel codice
 - [rischi-e-note.md](rischi-e-note.md) — rischi aperti, limiti API, domande da chiarire
+- [proposte-da-valutare.md](proposte-da-valutare.md) — proposte non ancora scelte dal committente, 54 voci
 - [../regole-codice.md](../regole-codice.md) — regole operative di codice
 - [../../CLAUDE.md](../../CLAUDE.md) — convenzioni vincolanti e guardrail

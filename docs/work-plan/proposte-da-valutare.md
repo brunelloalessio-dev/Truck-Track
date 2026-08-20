@@ -8,6 +8,13 @@
 
 **Prodotto il 19 agosto 2026**, contro il codice a `main` e contro il piano dopo D23.
 
+**Il 20 agosto 2026** una ricerca mirata — 14 agenti, un catalogo dei campi che l'utente scrive a
+mano più una verifica una per una delle fonti esterne candidate a sostituirli — ha aggiunto le voci
+**51-54** e arricchito le voci **37, 41, 42, 43** con la fonte concreta (o l'assenza di fonte,
+verificata e non ipotizzata). Il vincolo che ha deciso quasi tutto: il prodotto è client-side senza
+backend (D04), quindi un'API senza intestazioni CORS non è raggiungibile dal browser dell'utente
+finale, a prescindere da quanto sia aperto il dato.
+
 ---
 
 ## Che cosa è stato fatto, in modo che si possa giudicare quanto fidarsi
@@ -70,7 +77,7 @@ innalzamento del file di backup.
 | Blocco 4               |   10 | Si agganciano a manutenzioni e incombenze                                                                         |
 | Blocco 5               |    4 | Si agganciano al modello dei costi                                                                                |
 | Blocco 6, 7            |    2 | Ripartizione fra i mezzi, anagrafiche                                                                             |
-| Dopo, o trasversali    |    5 | Nessuna finestra che si chiude                                                                                    |
+| Dopo, o trasversali    |    9 | Nessuna finestra che si chiude. Le 4 aggiunte del 20 agosto sono fonti esterne verificate           |
 
 Le taglie sono quelle del piano: **S** mezza giornata, **M** uno o due giorni, **L** tre-cinque,
 **XL** oltre la settimana. Lo stato dice se la voce è **nuova** o **coperta in parte** — dove
@@ -187,6 +194,10 @@ integrazione continua: [D36](00-decisioni-tecniche.md).
 |  48 | dopo            | La mappa senza rete: un file PMTiles proprio, non tile di CARTO scaricate in blocco                                         |   L    | in parte           |
 |  49 | dopo            | Dexie Cloud come quarta strada nella valutazione dello Step 13                                                              |   S    | nuova              |
 |  50 | dopo            | Come si cattura la mappa per il PDF: decidere prima del blocco 10, perché una riga di MapView scade prima                   |   S    | in parte           |
+|  51 | dopo            | Anagrafica azienda da Partita IVA: nessuna fonte aperta chiamabile dal browser, resta la validazione locale del formato    |   S    | nuova              |
+|  52 | dopo            | Dati tecnici veicolo da targa o telaio: nessuna fonte aperta gratuita, resta la validazione locale del formato              |   S    | nuova              |
+|  53 | dopo            | Rischio meteo sul percorso pianificato                                                                                      |   M    | nuova              |
+|  54 | dopo            | Dati ISTAT di comuni e province, tenuti in tasca per un campo che oggi non esiste                                           |   S    | nuova              |
 
 ---
 
@@ -823,6 +834,12 @@ _Lavoro che si aggancia al dettaglio tappa, cioè alla sessione che sta per comi
 
 ### 26. Calendario dei divieti di circolazione per i mezzi oltre 7,5 t
 
+> **Riverificato il 20 agosto 2026, stesso esito.** Una ricerca web mirata non ha trovato alcun
+> formato aperto per il calendario dei divieti — solo PDF, nessun CSV/JSON/iCal, nessuna
+> intestazione CORS, e la voce non compare nemmeno nel catalogo open data dello stesso MIT. La
+> conclusione resta quella scritta sotto: tabella statica trascritta a mano ogni dicembre, non un
+> importatore.
+
 **S** · nuova
 
 **Il problema.** `Trip` ha solo una data (types.ts:96) e nessuna schermata sa che quella data può cadere in una giornata di divieto per i veicoli adibiti al trasporto di cose oltre 7,5 t fuori dai centri abitati. Il pianificatore accetta la data e produce un piano che la strada rifiuta.
@@ -1151,6 +1168,19 @@ _Lavoro che si aggancia al modello dei costi._
 
 ### 42. Il fattore CO₂ dell'elettrico non può essere zero
 
+> **Fonte trovata il 20 agosto 2026.** ISPRA pubblica ogni anno (aprile-giugno) il fattore di
+> emissione da **consumo** di energia elettrica in Italia — non quello di produzione, spesso
+> confuso nelle sintesi secondarie — ordine di grandezza 0,21-0,22 kg CO2/kWh, nel file
+> `FE_energia_elettrica_2025-V2.xlsx` con serie 1990-2024 più preliminare 2025:
+> emissioni.sina.isprambiente.it/fattori-di-emissione-produzione-consumo-energia-elettrica/. Nessuna
+> licenza open dichiarata sul file — va citata la fonte, non ridistribuito il dataset grezzo. Non
+> serve alcuna integrazione: è una costante datata da scrivere nel codice, con fonte e anno in
+> commento, aggiornata a mano una volta l'anno — stessa disciplina già in uso per i prezzi
+> carburante (voce 43). L'alternativa con vera API, Electricity Maps, ha CORS ma il livello
+> gratuito è per solo uso non commerciale; ENTSO-E è stata scartata, nessun CORS. **Di tutta la
+> ricerca del 20 agosto è l'unico caso dove l'azione è «implementare subito»**, perché il numero è
+> pronto e non costa una riga di integrazione.
+
 **S** · coperta in parte
 
 **Il problema.** `CO2_PER_LITER` dichiara `electric: 0.0` (costs.ts:4-10) e :48 lo applica; il numero è già a schermo in TripSummaryPanel.tsx:54-57. Un veicolo elettrico a zero emissioni non è una semplificazione, è un valore falso sotto qualunque perimetro che comprenda la produzione dell'energia.
@@ -1170,6 +1200,21 @@ _Lavoro che si aggancia al modello dei costi._
 **Evidenza.** Verificata su main oggi: src/services/costs.ts:4-10 (`electric: 0.0`) e :48 (`co2Kg = fuelLiters * (CO2_PER_LITER[vehicle.fuelType] ?? 0)`); src/features/trips/TripSummaryPanel.tsx:54 e :57 (il valore è a schermo); src/db/repositories.ts:167 (`electric: 0.28`). Nel piano, CO₂ compare solo in 08:40, 08:65 e 15:91.
 
 ### 43. Una fonte per lo storico dei prezzi carburante, invece di una tabella da compilare a mano
+
+> **Fonte trovata e verificata il 20 agosto 2026 — non è il MIMIT ipotizzato sotto.** L'ente giusto
+> è il MASE (Ministero dell'Ambiente e della Sicurezza Energetica) tramite la DGSAIE, con un
+> endpoint di export ufficiale delle medie nazionali settimanali per tipo di carburante, storico dal
+> 2005: `sisen.mase.gov.it/dgsaie/api/v1/weekly-prices/report/export?type=ALL&format=JSON&lang=it` —
+> già pronto per tipo di carburante, non un dump per impianto da aggregare come temeva la proposta
+> sotto. **Ma il CORS è assente** (nessun `Access-Control-Allow-Origin`, preflight 403): non
+> chiamabile dal browser dell'utente finale, quindi l'«importatore» di cui sotto non può essere un
+> fetch live in produzione — resta o uno script offline eseguito da chi sviluppa che produce un seed
+> statico bundlato, o un pulsante «Importa prezzi di riferimento» con file picker locale
+> (`FileReader`, nessuna rete) dove l'utente scarica il file a mano dal sito ufficiale. Licenza
+> IODL 2.0, attribuzione obbligatoria al MASE; il prezzo nel JSON è ×1000; il metano ha uno storico
+> più corto (da dicembre 2023); **il prezzo dell'energia elettrica per la ricarica non è in questo
+> dataset** — andrebbe cercato separatamente (es. tariffe medie ARERA) o lasciato fuori
+> dall'importatore.
 
 **M** · coperta in parte · fusa da: «Prezzi carburante importati dai dati aperti del MIMIT» + «Una fonte vera per lo storico dei prezzi carburante: l'open data MIMIT»
 
@@ -1340,3 +1385,83 @@ _Nessuna finestra che si chiude: si collocano quando conviene._
 **Rischi.** `preserveDrawingBuffer` costa prestazioni su GPU deboli e va misurato su un tablet, non sul portatile di chi sviluppa: è il motivo per cui l'alternativa fuori schermo va tenuta aperta invece di essere esclusa. E la misura va fatta a scheda attiva: D13 dice che a scheda considerata nascosta MapLibre non disegna alcun fotogramma, quindi una prova di cattura fatta lì darebbe sempre il canvas vuoto per il motivo sbagliato — e si concluderebbe che serve preserveDrawingBuffer quando magari non serve.
 
 **Evidenza.** src/components/MapView.tsx:70-75 (costruttore di MlMap: container, style, center, zoom, attributionControl — nessun preserveDrawingBuffer) e grep preserveDrawingBuffer su src/ → zero; docs/work-plan/10-export.md:33-35 (foglio di viaggio, PDF con mappa statica, riepilogo costi) e :50-55 (un generatore solo); grep su 00-decisioni-tecniche.md → nessun ADR sul PDF; docs/regole-codice.md «Cerca prima di creare, valuta prima di aggiungere una dipendenza»; docs/work-plan/00-decisioni-tecniche.md:266-296 (D13).
+
+### 51. Anagrafica azienda da Partita IVA: nessuna fonte aperta, resta la validazione locale del formato
+
+**S** · nuova
+
+**Il problema.** In `CompanyFormDialog.tsx` l'utente digita a mano ragione sociale, Partita IVA, sede, email, telefono — nessun campo si precompila da nessuna fonte. Una Partita IVA sbagliata di una cifra si scopre solo quando qualcuno se ne accorge a occhio, magari alla prima fattura.
+
+**La proposta.** Non un importatore — nessuna fonte lo permette (vedi Rischi). L'unico pezzo realistico è la validazione locale del formato: la Partita IVA italiana ha un carattere di controllo calcolabile (algoritmo di Luhn modificato su 11 cifre), verificabile in browser senza alcuna chiamata di rete. Un avviso «il numero non supera il controllo» — non «non esiste», solo «il formato è internamente incoerente» — cattura il refuso più comune a costo zero di rete e di quota.
+
+**Perché vale.** È l'unico pezzo di questa idea che non dipende da una fonte esterna inesistente, e prende il tipo di errore che oggi passa inosservato fino alla prima fattura respinta.
+
+**Rispetto al piano.** Nessuna casella lo copre: `vat` viene salvato senza validazione oltre la presenza della stringa.
+
+**Dove.** Nessuna finestra che si chiude: si aggancia a `CompanyFormDialog.tsx` quando quel file viene toccato per altro motivo.
+
+**Dipendenze.** Nessuna.
+
+**Rischi.** Il controllo di formato non dice se la Partita IVA è attiva, cessata, o esiste davvero — solo che è internamente coerente: va comunicato come tale, non spacciato per una verifica. **La ricerca del 20 agosto 2026 ha verificato che nessuna fonte gratuita risolve il resto**: VIES (Commissione Europea), l'unico servizio gratuito e senza chiave, non ha intestazioni CORS (preflight 403) e non è chiamabile dal browser; il servizio dell'Agenzia delle Entrate ha lo stesso vincolo; il Registro Imprese/InfoCamere richiede accreditamento a pagamento; OpenCorporates ha una quota gratuita di 50 richieste al giorno **condivisa da tutta l'app**, insufficiente e fragile. Nessuna sarebbe comunque chiamabile senza un backend, che il progetto non ha (D04).
+
+**Evidenza.** src/features/companies/CompanyFormDialog.tsx:32, :44, :85, :210-212 (`vat`, mai validato oltre la stringa non vuota); ricerca web del 20 agosto 2026 su VIES, Agenzia Entrate, Registro Imprese/InfoCamere, OpenCorporates — tutte verificate senza CORS o a pagamento.
+
+### 52. Dati tecnici veicolo da targa o telaio: nessuna fonte aperta, resta la validazione locale del formato
+
+**S** · nuova
+
+**Il problema.** In `VehicleFormIdentity.tsx` e `VehicleFormTechnical.tsx` marca, modello, anno e — parzialmente, dal catalogo per tipologia generica, non dal mezzo specifico — dimensioni, massa e assi si digitano a mano. La targa stessa non ha alcuna verifica di formato: una lettera trascritta come cifra, o viceversa, entra senza avviso.
+
+**La proposta.** Non un lookup — nessuna fonte lo permette (vedi Rischi). Due pezzi economici restano: **(1)** validazione locale del formato targa italiana (schema AA123BB per i veicoli standard, con le eccezioni note per rimorchi e mezzi storici) — un'espressione regolare, zero rete; **(2)** validazione locale del formato VIN/telaio (17 caratteri, alfabeto ISO 3779 senza I/O/Q; il carattere di controllo alla nona posizione è obbligatorio solo per il mercato nordamericano, quindi in Europa la validazione si ferma a lunghezza e alfabeto ammessi). Entrambi catturano refusi di trascrizione, non recuperano dati.
+
+**Perché vale.** Come la voce 51: l'unico pezzo che non dipende da una fonte esterna inesistente, a costo di poche righe.
+
+**Rispetto al piano.** Si aggancia alla voce 39 già in questo documento («I valori di catalogo sul mezzo sono indistinguibili da un dato confermato»): quella voce distingue un valore di catalogo da uno confermato, questa aggiunge solo che nemmeno un lookup esterno potrebbe mai confermarlo — non c'è una scorciatoia che la ricerca del 20 agosto abbia trovato e la voce 39 non sapesse già.
+
+**Dove.** Nessuna finestra che si chiude: si aggancia a `VehicleFormIdentity.tsx` quando quel file viene toccato per altro motivo.
+
+**Dipendenze.** Nessuna tecnica. Concettualmente legata alla voce 39.
+
+**Rischi.** **La ricerca del 20 agosto 2026 ha verificato che nessuna fonte italiana o europea gratuita esiste** per marca, modello, dimensioni e massa a partire da targa o VIN. Il PRA non ha mai pubblicato un'API — richieste di sviluppatori rimaste inevase dal 2021 nelle sedi pubbliche dove se ne discute; NHTSA vPIC decodifica VIN solo per il mercato USA/Canada, irrilevante per DAF, MAN, Scania, Iveco europei; i decoder commerciali (Eurotax, Infocar) sono a pagamento e pensati per un backend con chiave segreta, incompatibili con un bundle client-side. Non è un errore di ricerca da correggere: il dato non è pubblicato in forma aperta per il mercato italiano/europeo.
+
+**Evidenza.** src/features/vehicles/VehicleFormIdentity.tsx:46-52 (`plate`, nessuna validazione oltre l'uppercase) e :124-126 (`chassisNumber`, campo libero); voce 39 di questo documento; ricerca web del 20 agosto 2026 su PRA, NHTSA vPIC, Eurotax, Infocar.
+
+### 53. Rischio meteo sul percorso pianificato
+
+**M** · nuova
+
+**Il problema.** Nessuna schermata segnala se il giorno di un viaggio pianificato porta neve, ghiaccio o vento forte sul percorso: l'unico modo per saperlo è che qualcuno lo controlli altrove.
+
+**La proposta.** Un badge di rischio (nessuno, attenzione, avviso) sull'intestazione del viaggio o sulla tappa, calcolato dalle coordinate già presenti su `Stop`/`Trip` e dalla data del viaggio, tramite l'API meteo di Open-Meteo (open-meteo.com) — nessuna chiave, CORS confermato, quote generose (600 richieste al minuto, 10.000 al giorno). Il colore comunica uno stato ed è ammesso da S4/D12 con le sole utility `--warn`/`--danger`. Fuori portata: previsioni oltre l'orizzonte di 16 giorni dell'API, da mostrare come «non disponibile», mai come «sereno» per assenza di dato.
+
+**Perché vale.** È l'unica fonte di tutta la ricerca del 20 agosto 2026 con CORS confermato e senza alcuna chiave — la sola genuinamente integrabile dal vivo in un'app client-side senza toccare l'architettura.
+
+**Rispetto al piano.** Nessuna casella lo copre in nessuno dei 17 file di step: nessun riscontro per meteo/weather in `docs/` o `src/`.
+
+**Dove.** Nessuna finestra che si chiude: non è un arricchimento che un blocco in corso attende, va portato al committente come domanda di priorità, non messo a piano di iniziativa.
+
+**Dipendenze.** Nessuna tecnica. H5 si applica: la chiamata passa da `src/services/cache.ts` con un `CacheKind` nuovo, coordinate e data arrotondate al giorno come chiave.
+
+**Rischi.** **Il livello gratuito di Open-Meteo è dichiarato per solo uso non commerciale**: Truck Track è un gestionale per flotte aziendali, va chiarito con il committente se il prodotto rientra in quel vincolo o serve il piano a pagamento, prima di scrivere una riga. Il beneficio è informativo, non sostituisce una verifica reale dell'autista, e va presentato come tale — lo stesso principio già usato per R05. Il lavoro vero non è la chiamata ma mappare le condizioni sui waypoint del percorso senza una chiamata per tappa.
+
+**Evidenza.** ricerca web del 20 agosto 2026 su open-meteo.com (CORS, quote, licenza); `grep -rniE 'meteo|weather' docs/ src/` → nessun riscontro attinente; docs/work-plan/rischi-e-note.md R05 (precedente sull'avviso indicativo e non vincolante).
+
+### 54. Dati ISTAT di comuni e province, tenuti in tasca per un campo che oggi non esiste
+
+**S** · nuova
+
+**Il problema.** Nessuna entità (`Depot`, `Place`, `Company`) ha un campo comune/provincia/regione separato: l'indirizzo è testo libero risolto per intero dal geocoding (ORS/Nominatim, D02). Non c'è oggi modo di raggruppare un report per provincia o regione, né di validare che un comune digitato esista davvero.
+
+**La proposta.** Non implementare ora — non esiste il campo che ne beneficerebbe, ed è il tipo di superficie che D16 ha appena tolto con `Company.color`: un dato scritto prima di chi lo legge. Se in futuro nascesse un selettore di comune strutturato o un raggruppamento report per provincia, la fonte pulita è già verificata: ISTAT, Codici statistici delle unità amministrative territoriali (CSV, circa 7.900 righe, licenza CC BY 3.0 IT) — istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/. **Il CAP non è nel dataset ISTAT** — Poste Italiane non lo rilascia come dato aperto — e le fonti alternative che lo includono hanno licenza indefinita o derivata algoritmicamente, non affidabili per un prodotto commerciale: se servisse un CAP, va chiesto come campo libero validato solo per formato, non importato da una fonte terza.
+
+**Perché vale.** Evita che, il giorno in cui la domanda si ponesse davvero, qualcuno riparta da zero o scelga una fonte con licenza opaca sotto pressione di tempo.
+
+**Rispetto al piano.** Nessuna casella lo tocca: nessuna entità ha un campo comune/provincia separato dall'indirizzo libero.
+
+**Dove.** Nessuna finestra che si chiude — **è condizionata**, come il criterio già in uso nel README per le caselle fuori sequenza: entra solo se nasce un selettore comune strutturato o un raggruppamento report per provincia/regione. Fino ad allora resta qui.
+
+**Dipendenze.** Nessuna oggi. Se la condizione si avvera, l'uso corretto è a build-time (scarico una tantum, incluso nel bundle), non una chiamata a runtime: il CORS non sarebbe nemmeno il vincolo rilevante.
+
+**Rischi.** Il rischio vero è l'opposto delle altre voci di questa ricerca: aggiungere il dato prima che esista chi lo legge, invece che verificarne l'assenza di una fonte. Va tenuto in tasca, non scritto.
+
+**Evidenza.** src/entities/types.ts (nessun campo comune/provincia su `Depot`, `Place`, `Company`); ricerca web del 20 agosto 2026 su ISTAT, comuni-json, GeoNames, licenze a confronto; 00-decisioni-tecniche.md D16 (`Company.color`, il precedente sul campo scritto e mai letto).
