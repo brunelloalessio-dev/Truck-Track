@@ -9,6 +9,7 @@ import { DashboardKpis } from './DashboardKpis'
 import { FleetSnapshot } from './FleetSnapshot'
 import { UpcomingTrips } from './UpcomingTrips'
 import { UpcomingDuties } from '@/features/maintenance/UpcomingDuties'
+import { SetupChecklist } from './SetupChecklist'
 
 export function DashboardPage() {
   const companyId = useActiveCompanyId()
@@ -29,6 +30,10 @@ export function DashboardPage() {
           </Link>
         }
       />
+
+      {/* Sopra i KPI, e non in fondo: quando manca qualcosa, quattro numeri a zero non sono la
+          prima cosa da leggere — sono la conseguenza di ciò che questo riquadro spiega. */}
+      <SetupChecklist />
 
       <DashboardKpis
         data={data}

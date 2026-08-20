@@ -1,20 +1,17 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ConfirmProvider } from '@/components/ui'
-import { useSettings } from '@/app/data'
 import { Sidebar } from './Sidebar'
 import { RouteFallback } from './RouteFallback'
 import { Topbar } from './Topbar'
+import { useThemeClass } from './useThemeClass'
 
 export function AppLayout() {
-  const settings = useSettings()
   const location = useLocation()
   const content = useRef<HTMLElement>(null)
   const lastPath = useRef(location.pathname)
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', settings.theme === 'dark')
-  }, [settings.theme])
+  useThemeClass()
 
   /*
    * Al cambio di pagina il focus si sposta sul contenuto.

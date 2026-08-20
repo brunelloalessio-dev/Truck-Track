@@ -16,6 +16,7 @@ import {
 } from '@/db/repositories'
 import { getOrsApiKey, subscribeOrsApiKey } from '@/services/apiKey'
 import { getLastBackupAt, subscribeLastBackup } from '@/services/backupJournal'
+import { pickActiveCompanyId } from '@/lib/activeCompany'
 import { prefersReducedMotion, subscribeReducedMotion } from '@/lib/reducedMotion'
 import { activeCostItems } from '@/services/costs'
 import type { ActiveCostItems, CompanySettings, FuelPrice } from '@/entities/pricing'
@@ -76,24 +77,14 @@ export function useCompanies() {
 /**
  * Il titolare attivo: quello scelto, oppure un ripiego.
  *
- * **Il ripiego preferisce un'azienda a un garage, e la riga esiste per una falla misurata.**
- * `companyRepo.list()` ordina per **nome**, quindi il vecchio `companies[0]?.id` avrebbe eletto un
- * garage chiamato «Auto di casa» a titolare attivo al primo avvio — o ogni volta che
- * `activeCompanyId` punta a un titolare cancellato. Da lì il garage non sarebbe «entrato in una
- * somma aziendale»: sarebbe **diventato** la somma, su ogni schermata, senza che nulla lo segnali.
- *
- * Il garage resta comunque raggiungibile — il ripiego non è un divieto, è un ordine di preferenza —
- * e se l'unico titolare è un garage, quello si sceglie: `?? companies[0]?.id` è il caso di chi usa
- * l'applicazione **solo** per i propri mezzi, che è un uso legittimo e non una configurazione a
- * metà.
+ * La regola del ripiego — e la falla misurata da cui nasce — sta in `pickActiveCompanyId`, che è
+ * pura e collaudata: la stessa domanda se la fa `useSetupProgress`, e due copie di un ordine di
+ * preferenza divergono al primo ripensamento.
  */
 export function useActiveCompanyId(): string | undefined {
   const settings = useSettings()
   const companies = useCompanies()
-  if (settings.activeCompanyId && companies.some((c) => c.id === settings.activeCompanyId)) {
-    return settings.activeCompanyId
-  }
-  return companies.find((c) => c.kind === 'business')?.id ?? companies[0]?.id
+  return pickActiveCompanyId(settings, companies)
 }
 
 export function useActiveCompany() {
@@ -262,6 +253,9 @@ export {
   useSubjectRecords,
   useSubjectSchedules,
 } from './maintenanceData'
+
+/** Stessa uscita, stessa regola: l'avanzamento del primo avvio si legge da `@/app/data`. */
+export { setupComplete, useSetupProgress, type SetupProgress } from './setupData'
 
 /**
  * La chiave di OpenRouteService, così com'è scritta. Chi deve usarla per una chiamata la passa

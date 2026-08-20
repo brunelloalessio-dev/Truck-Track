@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { DatabaseZap, Hourglass, Layers } from 'lucide-react'
-import { router } from '@/app/routes'
+import { appRouter } from '@/app/routes'
 import { AppToaster } from '@/app/layout/AppToaster'
 import { describeError, technicalDetail } from '@/lib/errorMessage'
 import { FirstRunScreen } from './FirstRunScreen'
@@ -80,7 +80,7 @@ export function AppRoot() {
     case 'ready':
       return (
         <>
-          <RouterProvider router={router} />
+          <RouterProvider router={appRouter()} />
           <AppToaster />
         </>
       )

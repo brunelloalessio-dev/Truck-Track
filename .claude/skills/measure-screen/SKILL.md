@@ -70,7 +70,7 @@ effetti, e il blocco 3 ha misurato lo sbordo dentro il dialogo della tappa.
   ridimensionamento — [D13](../../../docs/work-plan/00-decisioni-tecniche.md). Se hai appena
   ridimensionato, ricarica invece di aspettare che la pagina se ne accorga.
 
-## Tre cose che il frammento ha già sbagliato, e la terza non la chiude
+## Quattro cose che il frammento ha già sbagliato, e le ultime due non le chiude
 
 Stanno scritte in testa a `scripts/measure-screen.js` con il numero, e sono il motivo per cui non si
 riscrive a memoria:
@@ -87,6 +87,14 @@ riscrive a memoria:
   risultato dice «da guardare» e l'unico rilievo è un `button.relative` da 4 px, **è quello**.
   Trovata nel blocco 9, e non chiusa nel frammento: distinguere uno pseudo-elemento voluto da uno
   sbordo vero vorrebbe dire sapere **perché** un elemento sborda.
+
+- **Un controllo disabilitato risulta sempre `0/4`, e non è un bersaglio sotto misura.** `Button`
+  porta `disabled:pointer-events-none`, quindi su un pulsante spento `elementFromPoint` restituisce
+  il genitore in tutti e quattro i punti — anche con un riquadro da 84×44, il doppio del minimo. **Si
+  legge dal `box`:** se le due misure superano già il minimo richiesto, è questa trappola. Trovata
+  nel blocco 9 bis sul pulsante «Verifica» della chiave ORS, che nasce spento perché il campo è
+  vuoto, e vale identica in `/settings`. Il modo di toglierla dalla misura è compilare il campo che
+  accende il pulsante, e rimisurare.
 
 Un cancello che grida al lupo diciassette volte su diciassette smette di essere letto. Se il
 risultato ti sembra assurdo, sospetta la misura **prima** del codice — ed è la lezione di D22, dove

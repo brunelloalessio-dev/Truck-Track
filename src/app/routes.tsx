@@ -1,6 +1,8 @@
-import { lazy } from 'react'
-import { createBrowserRouter } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { createBrowserRouter, type RouterProviderProps } from 'react-router-dom'
 import { AppLayout } from './layout/AppLayout'
+import { RouteFallback } from './layout/RouteFallback'
+import { SETUP_PATH } from '@/features/onboarding/setupPath'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { FleetPage } from '@/features/vehicles/FleetPage'
 import { VehicleDetailPage } from '@/features/vehicles/VehicleDetailPage'
@@ -46,8 +48,25 @@ const DriverDetailPage = lazy(() =>
     default: module.DriverDetailPage,
   })),
 )
+const SetupPage = lazy(() =>
+  import('@/features/onboarding/SetupPage').then((module) => ({ default: module.SetupPage })),
+)
 
-export const router = createBrowserRouter([
+const ROUTES = [
+  /*
+   * **Il percorso guidato è l'unica rotta fuori da `AppLayout`**, e la posizione è il suo
+   * significato: esiste perché chi non sa ancora quale delle dieci voci di menu aprire non se le
+   * veda intorno mentre gliene parliamo. Non eredita quindi né la barra laterale, né il selettore
+   * del titolare, né `ConfirmProvider`, né il `Suspense` del layout — che qui si dichiara a parte.
+   */
+  {
+    path: SETUP_PATH,
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <SetupPage />
+      </Suspense>
+    ),
+  },
   {
     path: '/',
     element: <AppLayout />,
@@ -68,4 +87,24 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-])
+]
+
+let instance: RouterProviderProps['router'] | undefined
+
+/**
+ * Il router, costruito **alla prima volta che serve** e non al caricamento del modulo.
+ *
+ * `createBrowserRouter` fotografa `window.location` nell'istante in cui lo si costruisce, e questo
+ * modulo viene importato da `AppRoot` all'avvio dell'applicazione — cioè **prima** che qualcuno
+ * scelga «Parti da zero». Costruito lì, il router avrebbe già deciso di essere su `/` e
+ * l'indirizzo riscritto da `beginGuidedSetup` non lo osserverebbe nessuno: è successo, e si vedeva
+ * come un cruscotto vuoto con `/inizia` scritto nella barra degli indirizzi.
+ *
+ * Costruirlo qui invece lo lega al momento in cui `AppRoot` disegna la fase `'ready'`, che è
+ * l'unico momento in cui l'indirizzo è quello definitivo. L'istanza resta una sola: rifarla a ogni
+ * disegno azzererebbe la cronologia di navigazione.
+ */
+export function appRouter(): RouterProviderProps['router'] {
+  instance ??= createBrowserRouter(ROUTES)
+  return instance
+}

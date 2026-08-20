@@ -42,6 +42,15 @@
  *      l'eccezione dichiarata di [D19] vista dal lato della misura. Non è chiusa qui dentro:
  *      distinguere uno pseudo-elemento voluto da uno sbordo vero vorrebbe dire sapere **perché**
  *      un elemento sborda, e questo file misura, non interpreta. Trovata nel blocco 9.
+ *   8. **Un controllo disabilitato risulta sempre `0/4`, e non è un bersaglio sotto misura.**
+ *      `Button` porta `disabled:pointer-events-none`, quindi `elementFromPoint` su un pulsante
+ *      spento restituisce il genitore in tutti e quattro i punti — anche quando il riquadro è
+ *      84×44, cioè il doppio del minimo. **Il rilievo si legge guardando `box`**: se le due misure
+ *      superano già il minimo richiesto, è questa trappola e non un difetto. Trovata nel blocco
+ *      9 bis sul pulsante «Verifica» della chiave ORS, che nasce spento perché il campo è vuoto —
+ *      e vale identica sulla stessa scheda in `/settings`. Non è chiusa qui dentro per la ragione
+ *      del punto 7: un pulsante spento **davvero** non risponde al tocco, e dire se questo sia un
+ *      difetto vuol dire sapere se doveva essere spento.
  *
 
  * E una trappola di lettura, da D13: nel browser automatico `document.hidden` è vero, quindi non

@@ -1,6 +1,6 @@
 # Step 18 — Primo avvio guidato
 
-> Stato: **[ ] Da fare — 0/14** · Taglia: **M** · Dipende da: 03 (anagrafiche), 05 (ricerca luoghi), 15 (la scelta di specie)
+> Stato: **[x] Completato — 14/14** · chiuso il 20 agosto 2026, blocco 9 bis · Taglia: **M** · Dipende da: 03 (anagrafiche), 05 (ricerca luoghi), 15 (la scelta di specie)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 9 bis, subito dopo il blocco 9.
 
@@ -58,26 +58,26 @@ motivo per rimandare di quattro blocchi qualcosa che serve a ogni utente nuovo d
 
 ### Il percorso
 
-- [ ] Stepper riusabile: passi dichiarati, avanzamento visibile, ritorno al passo precedente
-- [ ] Ogni passo scrive in archivio **alla conferma**, non alla fine: chi esce ritrova ciò che ha già creato
-- [ ] Si innesta dopo «Parti da zero», e la schermata di primo avvio resta invariata ([D28](00-decisioni-tecniche.md))
-- [ ] Si abbandona da ogni passo, e il cruscotto dice che cosa manca ancora per poter pianificare
-- [ ] Lo stesso percorso si riapre da «Nuova azienda» e «Nuovo garage», senza il cappello di benvenuto
+- [x] Stepper riusabile: passi dichiarati, avanzamento visibile, ritorno al passo precedente
+- [x] Ogni passo scrive in archivio **alla conferma**, non alla fine: chi esce ritrova ciò che ha già creato
+- [x] Si innesta dopo «Parti da zero», e la schermata di primo avvio resta invariata ([D28](00-decisioni-tecniche.md))
+- [x] Si abbandona da ogni passo, e il cruscotto dice che cosa manca ancora per poter pianificare
+- [x] Lo stesso percorso si riapre da «Nuova azienda» e «Nuovo garage», senza il cappello di benvenuto
 
 ### I passi
 
-- [ ] **Chi sei** — azienda o garage personale, con il nome. È la scelta di specie del blocco 9
-- [ ] **Il punto di partenza** — indirizzo con ricerca e posizione sulla mappa, riusando il selettore esistente
-- [ ] **Il primo mezzo** — tipologia, targa, consumo; le tipologie proposte dipendono dalla specie del titolare
-- [ ] **I prezzi alla pompa** — uno per carburante usato. Saltabile: un titolare nasce già con i predefiniti, che però sono numeri nostri e non suoi
-- [ ] **La chiave OpenRouteService** — con il perché in una riga: senza, le distanze sono stimate in linea d'aria per 1,32 e ogni costo poggia su quella stima. Saltabile
-- [ ] Schermata finale: che cosa si può fare adesso, con il collegamento diretto al primo viaggio
+- [x] **Chi sei** — azienda o garage personale, con il nome. È la scelta di specie del blocco 9
+- [x] **Il punto di partenza** — indirizzo con ricerca e posizione sulla mappa, riusando il selettore esistente
+- [x] **Il primo mezzo** — tipologia, nome, targa, alimentazione, consumo; le tipologie proposte dipendono dalla specie del titolare. **Cinque campi e non tre**, e il motivo è lo schema: `vehicleDraftSchema` rende obbligatorio anche il nome, e l'alimentazione decide quale prezzo chiede il passo dopo — [D40](00-decisioni-tecniche.md)
+- [x] **I prezzi alla pompa** — uno per carburante usato. Saltabile: un titolare nasce già con i predefiniti, che però sono numeri nostri e non suoi
+- [x] **La chiave OpenRouteService** — con il perché in una riga: senza, le distanze sono stimate in linea d'aria per 1,32 e ogni costo poggia su quella stima. Saltabile
+- [x] Schermata finale: che cosa si può fare adesso, con il collegamento diretto al primo viaggio
 
 ### La grafica
 
-- [ ] Illustrazioni grandi monocromatiche, in famiglia con le icone dei mezzi: tratto 1,6 px, `currentColor`, nessun riempimento, nessun esadecimale
-- [ ] Nessuna eccezione a [D12](00-decisioni-tecniche.md): il colore resta riservato allo stato, anche qui
-- [ ] Si usa sul telefono: un passo per schermata, bersagli a 44 px sotto `touch:`, nessuno sbordo a 375, 768 e 1024 px
+- [x] Illustrazioni grandi monocromatiche, in famiglia con le icone dei mezzi: tratto 1,6 px, `currentColor`, nessun riempimento, nessun esadecimale
+- [x] Nessuna eccezione a [D12](00-decisioni-tecniche.md): il colore resta riservato allo stato, anche qui
+- [x] Si usa sul telefono: un passo per schermata, bersagli a 44 px sotto `touch:`, nessuno sbordo a 375, 768 e 1024 px
 
 ## Definizione di completato
 
@@ -95,6 +95,18 @@ manca.
   D28 ha tolto.
 - **Nessun passo per gli autisti.** Vale solo per il titolare azienda, quindi comparirebbe a metà
   degli utenti, e la rubrica non serve a pianificare il primo viaggio. Si aggiunge se l'uso lo chiede.
+
+## Che cosa il blocco NON ha chiuso, e va saputo
+
+Sta per esteso in [D40](00-decisioni-tecniche.md); qui i titoli.
+
+- **Il percorso non chiede logo, partita IVA e contatti.** Un titolare nato da qui ha quei campi
+  vuoti finché non li compila dal form del titolare, che resta al suo posto **per la modifica**.
+- **Ibrido e plug-in non si scelgono al passo 3**: il percorso copre i due casi puri, termico ed
+  elettrico. Sono i due casi con due fonti di energia da dichiarare, e stanno nel form completo.
+- **La «sede base» del mezzo resta vuota**, ed è deliberato: con una sola sede non distingue niente.
+- **I nove pulsanti spenti senza spiegazione restano.** Il rimedio di questo blocco è il riquadro
+  del cruscotto, non un giro su nove schermate — è il debito 7 di [RIPRENDI-QUI.md](RIPRENDI-QUI.md).
 
 ## Note
 
