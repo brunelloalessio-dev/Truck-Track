@@ -1,0 +1,271 @@
+{
+  "app": "truck-track",
+  "schemaVersion": 5,
+  "exportedAt": "2026-10-20T08:00:00.000Z",
+  "data": {
+    "companies": [
+      {
+        "id": "co_v1a",
+        "name": "Brunello Logistica",
+        "vat": "IT02345670248",
+        "address": "Viale della Scienza 12, Vicenza",
+        "phone": "+39 0444 123456",
+        "email": "logistica@brunello.example",
+        "createdAt": "2026-01-12T08:00:00.000Z",
+        "updatedAt": "2026-08-11T16:24:03.550Z",
+        "kind": "business"
+      }
+    ],
+    "depots": [
+      {
+        "id": "dep_v1a",
+        "companyId": "co_v1a",
+        "name": "Sede Vicenza",
+        "address": "Viale della Scienza 12, Vicenza",
+        "lng": 11.5416,
+        "lat": 45.5455,
+        "isDefault": true,
+        "archivedAt": null
+      }
+    ],
+    "vehicles": [
+      {
+        "id": "veh_v1a",
+        "companyId": "co_v1a",
+        "name": "Furgone 1",
+        "plate": "GK 421 TR",
+        "typeId": "van",
+        "brand": "Mercedes-Benz",
+        "model": "Sprinter 317",
+        "year": 2022,
+        "status": "active",
+        "lengthM": 6,
+        "widthM": 2.05,
+        "heightM": 2.6,
+        "grossWeightT": 3.5,
+        "axles": 2,
+        "hazmat": false,
+        "capacityKg": 1400,
+        "capacityM3": 13,
+        "fuelType": "diesel",
+        "consumptionKmPerL": 10.2,
+        "tankLiters": 90,
+        "costPerKmExtra": 0.09,
+        "fixedCostPerTrip": 20,
+        "driverCostPerHour": 22,
+        "odometerKm": 184000,
+        "createdAt": "2026-01-12T08:00:00.000Z",
+        "updatedAt": "2026-06-30T09:15:00.000Z",
+        "driverId": "drv_mw9r5oetmof9al",
+        "archivedAt": null,
+        "powertrain": "combustion"
+      },
+      {
+        "id": "veh_v1b",
+        "companyId": "co_v1a",
+        "name": "Bilico 1",
+        "plate": "FT 908 XZ",
+        "typeId": "semi",
+        "brand": "Scania",
+        "model": "R450",
+        "year": 2020,
+        "status": "active",
+        "lengthM": 16.5,
+        "widthM": 2.55,
+        "heightM": 4,
+        "grossWeightT": 44,
+        "axles": 5,
+        "hazmat": false,
+        "capacityKg": 26000,
+        "capacityM3": 90,
+        "fuelType": "diesel",
+        "consumptionKmPerL": 3.1,
+        "tankLiters": 600,
+        "costPerKmExtra": 0.22,
+        "fixedCostPerTrip": 45,
+        "driverCostPerHour": 22,
+        "odometerKm": 512400,
+        "createdAt": "2026-01-12T08:00:00.000Z",
+        "updatedAt": "2026-01-12T08:00:00.000Z",
+        "archivedAt": null,
+        "powertrain": "combustion"
+      }
+    ],
+    "places": [
+      {
+        "id": "pl_v1a",
+        "companyId": "co_v1a",
+        "label": "Verona Quadrante",
+        "address": "Via Sommacampagna 61, Verona",
+        "lng": 10.939,
+        "lat": 45.416,
+        "category": "Cliente",
+        "defaultServiceMinutes": 25,
+        "createdAt": "2026-01-12T08:00:00.000Z",
+        "archivedAt": null
+      }
+    ],
+    "trips": [
+      {
+        "id": "trip_v1a",
+        "companyId": "co_v1a",
+        "name": "Distribuzione Veneto",
+        "date": "2026-08-20T05:30:00.000Z",
+        "status": "planned",
+        "depotId": "dep_v1a",
+        "vehicleIds": ["veh_v1a"],
+        "returnToDepot": true,
+        "createdAt": "2026-08-11T16:24:03.550Z",
+        "updatedAt": "2026-08-11T16:24:03.550Z"
+      }
+    ],
+    "stops": [
+      {
+        "id": "stop_v1a",
+        "tripId": "trip_v1a",
+        "seq": 0,
+        "label": "Verona Quadrante",
+        "address": "Via Sommacampagna 61, Verona",
+        "lng": 10.939,
+        "lat": 45.416,
+        "placeId": "pl_v1a",
+        "demandKg": 620,
+        "demandM3": 4.2,
+        "serviceMinutes": 25,
+        "assignedVehicleId": "veh_v1a",
+        "companyId": "co_v1a"
+      },
+      {
+        "id": "stop_v1b",
+        "tripId": "trip_v1a",
+        "seq": 1,
+        "label": "Mantova centro",
+        "address": "Viale Piave 4, Mantova",
+        "lng": 10.7913,
+        "lat": 45.1564,
+        "demandKg": 0,
+        "demandM3": 0,
+        "serviceMinutes": 20,
+        "notes": "Scarico dal cortile interno",
+        "assignedVehicleId": "veh_v1a",
+        "companyId": "co_v1a"
+      }
+    ],
+    "routes": [
+      {
+        "id": "rt_v1a",
+        "tripId": "trip_v1a",
+        "vehicleId": "veh_v1a",
+        "stopIds": ["stop_v1a", "stop_v1b"],
+        "geometry": [
+          [11.5416, 45.5455],
+          [10.939, 45.416],
+          [10.7913, 45.1564],
+          [11.5416, 45.5455]
+        ],
+        "distanceM": 231480,
+        "durationS": 13432,
+        "provider": "estimate",
+        "computedAt": "2026-08-11T16:25:11.004Z",
+        "companyId": "co_v1a"
+      }
+    ],
+    "settings": [
+      {
+        "id": "global",
+        "currency": "EUR",
+        "theme": "dark",
+        "activeCompanyId": "co_v1a"
+      }
+    ],
+    "drivers": [
+      {
+        "id": "drv_mw9r5oetmof9al",
+        "companyId": "co_v1a",
+        "name": "Marco Rossi",
+        "archivedAt": null,
+        "createdAt": "2026-10-20T07:59:00.000Z",
+        "updatedAt": "2026-10-20T07:59:00.000Z"
+      }
+    ],
+    "maintenanceRecords": [],
+    "maintenanceSchedules": [
+      {
+        "id": "msch_mw9r5oetzxnejq",
+        "companyId": "co_v1a",
+        "subjectKind": "vehicle",
+        "subjectId": "veh_v1a",
+        "typeId": "revision",
+        "dueDate": "2027-02-28",
+        "recurrence": {
+          "months": 12
+        },
+        "createdAt": "2026-10-20T07:59:00.000Z",
+        "updatedAt": "2026-10-20T07:59:00.000Z"
+      },
+      {
+        "id": "msch_mw9r5oetflietc",
+        "companyId": "co_v1a",
+        "subjectKind": "vehicle",
+        "subjectId": "veh_v1a",
+        "typeId": "insurance",
+        "dueDate": "2027-05-31",
+        "recurrence": {
+          "months": 12
+        },
+        "createdAt": "2026-10-20T07:59:00.000Z",
+        "updatedAt": "2026-10-20T07:59:00.000Z"
+      }
+    ],
+    "fuelPrices": [
+      {
+        "id": "fp_mw9r5oeu5sfo0p",
+        "companyId": "co_v1a",
+        "fuelType": "diesel",
+        "price": 1.72,
+        "validFrom": "2026-10-20",
+        "createdAt": "2026-10-20T07:59:00.000Z"
+      },
+      {
+        "id": "fp_mw9r5oeuvhm0r1",
+        "companyId": "co_v1a",
+        "fuelType": "petrol",
+        "price": 1.81,
+        "validFrom": "2026-10-20",
+        "createdAt": "2026-10-20T07:59:00.000Z"
+      },
+      {
+        "id": "fp_mw9r5oeulu7g3u",
+        "companyId": "co_v1a",
+        "fuelType": "lpg",
+        "price": 0.79,
+        "validFrom": "2026-10-20",
+        "createdAt": "2026-10-20T07:59:00.000Z"
+      },
+      {
+        "id": "fp_mw9r5oeuhi6ili",
+        "companyId": "co_v1a",
+        "fuelType": "cng",
+        "price": 1.35,
+        "validFrom": "2026-10-20",
+        "createdAt": "2026-10-20T07:59:00.000Z"
+      },
+      {
+        "id": "fp_mw9r5oeuc1q9c1",
+        "companyId": "co_v1a",
+        "fuelType": "electric",
+        "price": 0.28,
+        "validFrom": "2026-10-20",
+        "createdAt": "2026-10-20T07:59:00.000Z"
+      }
+    ],
+    "companySettings": [
+      {
+        "companyId": "co_v1a",
+        "avoidTolls": false,
+        "tollPerKm": 0.09,
+        "defaultDriverCostPerHour": 22
+      }
+    ]
+  }
+}

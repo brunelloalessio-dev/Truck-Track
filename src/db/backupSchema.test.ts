@@ -7,6 +7,7 @@ import {
 } from './backupSchema'
 import { BACKUP_SCHEMA_VERSION } from './backupUpgrades'
 import type { BackupFile } from './backup'
+import { testCarrier, testRateCard } from '@/entities/carrier.fixtures'
 import {
   sampleCompany,
   sampleCompanySettings,
@@ -43,6 +44,8 @@ function sampleBackup(): BackupFile {
       drivers: [sampleDriver()],
       maintenanceRecords: [sampleMaintenanceRecord()],
       maintenanceSchedules: [sampleMaintenanceSchedule()],
+      carriers: [testCarrier()],
+      carrierRateCards: [testRateCard()],
     },
   }
 }

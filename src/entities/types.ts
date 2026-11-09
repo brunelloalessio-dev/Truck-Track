@@ -225,6 +225,8 @@ export interface Place {
   contact?: string
   defaultServiceMinutes: number
   notes?: string
+  /** Regione canonica, per la zona del vettore: assente = non nota, si sceglie a mano (Step 19). */
+  region?: string
   /** Vedi `Vehicle.archivedAt`: un luogo citato da una tappa passata si archivia, non si cancella. */
   archivedAt: IsoDate | null
   createdAt: IsoDate
@@ -277,6 +279,8 @@ export interface Stop {
   lng: number
   lat: number
   placeId?: ID
+  /** Vedi `Place.region`. Opzionale, quindi nessuna migrazione (criterio di D39). */
+  region?: string
   demandKg: number
   demandM3: number
   /**

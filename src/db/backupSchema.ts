@@ -15,6 +15,7 @@ import {
   maintenanceRecordSchema,
   maintenanceScheduleSchema,
 } from '@/entities/maintenanceSchemas'
+import { carrierRateCardSchema, carrierSchema } from '@/entities/carrierSchemas'
 import type { BackupFile } from './backup'
 
 /**
@@ -48,6 +49,8 @@ export const BACKUP_TABLES = [
   'drivers',
   'maintenanceRecords',
   'maintenanceSchedules',
+  'carriers',
+  'carrierRateCards',
 ] as const
 
 /**
@@ -88,6 +91,13 @@ export const backupDataSchema = z.object({
   drivers: z.array(driverSchema),
   maintenanceRecords: z.array(maintenanceRecordSchema),
   maintenanceSchedules: z.array(maintenanceScheduleSchema),
+  /*
+   * **Vettori e listini restano nel file**, come la rubrica in D25: sono dati che l'utente ha
+   * scritto, e un ripristino che li perdesse in silenzio non sarebbe una copia fedele. D28 non si
+   * applica — non c'è niente qui che debba restare fuori dal backup.
+   */
+  carriers: z.array(carrierSchema),
+  carrierRateCards: z.array(carrierRateCardSchema),
 })
 
 /** Le chiavi che `Settings` dichiara **oggi**, prese dallo schema e non ricopiate a mano. */
