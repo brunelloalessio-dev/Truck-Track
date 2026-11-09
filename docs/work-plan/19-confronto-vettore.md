@@ -1,6 +1,6 @@
 # Step 19 — Confronto fra vettore e mezzo proprio
 
-> Stato: **[ ] Da fare — 0/21** · Taglia: **L** · Dipende da: Step 03 (mezzi), Step 06 (itinerario), Step 08 (costi), Step 15 (comparatore)
+> Stato: **[~] In corso — 6/21 fatti, 1 a metà** · il modello del vettore è fatto (blocco 10 bis, prima ondata), schermata e confronto no · Taglia: **L** · Dipende da: Step 03 (mezzi), Step 06 (itinerario), Step 08 (costi), Step 15 (comparatore)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10 bis, subito dopo l'export. Non dipende da [D27](00-decisioni-tecniche.md) né dal guscio desktop: nessuna casella di questo step tocca Electron, e il blocco 11 può precederlo senza conseguenze.
 
@@ -64,16 +64,17 @@ committente risponde.
 
 ### Il modello del vettore
 
-- [ ] **Entità `Carrier` e listino per zona**: nome, validità, e per ogni zona il forfait fino alla soglia, il €/q.le della seconda fascia e quello oltre. **Un campo vuoto è ammesso** — la zona senza forfait esiste davvero — e vuol dire «tariffa mancante», non zero
-- [ ] **Soglie e voci accessorie come parametri del listino**: fine del forfait, fine della seconda fascia, adeguamento carburante in percentuale sul solo trasporto, diritto fisso per DDT, assicurazione al kg, contrassegno fisso, aliquota IVA. Nessuna costante nel codice: il foglio documenta che alcune di queste voci stanno in fattura e **non** nell'offerta
-- [ ] **Persistenza**: le tabelle nuove con la propria `version(n)` di Dexie, **il passo in `src/db/backupUpgrades.ts` con l'innalzamento di `BACKUP_SCHEMA_VERSION`**, e il test che apre un backup esportato prima — [D31](00-decisioni-tecniche.md). I due numeri di versione sono diversi apposta
-- [ ] **Repository e hook di lettura**: `carrierRepo` in `src/db/repositories.ts`, l'hook in `src/app/data.ts`, il vettore archiviabile come le altre anagrafiche ([D32](00-decisioni-tecniche.md)). L'interfaccia non importa mai Dexie (H4)
-- [ ] **`carrierCost`, funzione pura** in `src/services/`: il prezzo al quintale si applica a **tutto** il peso, non a scaglioni; voce per voce; una tariffa mancante è uno **stato**, non un numero. Test sui valori che la fattura ha confermato (390 kg in Toscana a 0,29 €/kg = 113,10 €; 550 kg in Puglia = 159,50 €)
-- [ ] **L'avviso di soglia non continua lo restituisce la funzione**, non lo decide l'interfaccia: in alcune zone 201 kg costano meno di 200 kg (Toscana 58,29 € contro 60 €, Puglia 64,32 € contro 80 €) e lo stesso accade fra 500 e 501. Il vettore va interpellato; l'applicazione deve almeno dirlo
+- [x] **Entità `Carrier` e listino per zona**: nome, validità, e per ogni zona il forfait fino alla soglia, il €/q.le della seconda fascia e quello oltre. **Un campo vuoto è ammesso** — la zona senza forfait esiste davvero — e vuol dire «tariffa mancante», non zero
+- [x] **Soglie e voci accessorie come parametri del listino**: fine del forfait, fine della seconda fascia, adeguamento carburante in percentuale sul solo trasporto, diritto fisso per DDT, assicurazione al kg, contrassegno fisso, aliquota IVA. Nessuna costante nel codice: il foglio documenta che alcune di queste voci stanno in fattura e **non** nell'offerta
+- [x] **Persistenza**: le tabelle nuove con la propria `version(n)` di Dexie, **il passo in `src/db/backupUpgrades.ts` con l'innalzamento di `BACKUP_SCHEMA_VERSION`**, e il test che apre un backup esportato prima — [D31](00-decisioni-tecniche.md). I due numeri di versione sono diversi apposta
+- [x] **Repository e hook di lettura**: `carrierRepo` in `src/db/repositories.ts`, l'hook in `src/app/data.ts`, il vettore archiviabile come le altre anagrafiche ([D32](00-decisioni-tecniche.md)). L'interfaccia non importa mai Dexie (H4)
+- [x] **`carrierCost`, funzione pura** in `src/services/`: il prezzo al quintale si applica a **tutto** il peso, non a scaglioni; voce per voce; una tariffa mancante è uno **stato**, non un numero. Test sui valori che la fattura ha confermato (390 kg in Toscana a 0,29 €/kg = 113,10 €; 550 kg in Puglia = 159,50 €)
+- [x] **L'avviso di soglia non continua lo restituisce la funzione**, non lo decide l'interfaccia: in alcune zone 201 kg costano meno di 200 kg (Toscana 58,29 € contro 60 €, Puglia 64,32 € contro 80 €) e lo stesso accade fra 500 e 501. Il vettore va interpellato; l'applicazione deve almeno dirlo
 
 ### La zona
 
-- [ ] **La regione del geocoder si salva** (campo opzionale su `Place` e su `Stop`: nessuna riga esistente risponderebbe male senza, quindi nessuna migrazione — criterio di [D39](00-decisioni-tecniche.md)), il listino la mappa a una zona, e **quando manca si sceglie a mano**. Un luogo senza regione non deve dare una tariffa inventata
+- [~] **La regione del geocoder si salva** (campo opzionale su `Place` e su `Stop`: nessuna riga esistente risponderebbe male senza, quindi nessuna migrazione — criterio di [D39](00-decisioni-tecniche.md)), il listino la mappa a una zona, e **quando manca si sceglie a mano**. Un luogo senza regione non deve dare una tariffa inventata
+  - _A metà:_ fatti il campo su `Place` e `Stop`, la regione **canonica** nel risultato del geocoder (`src/entities/carrierRegions.ts`, Pelias `macroregion`, Nominatim `address.state`), la mappa regione → zona e lo stato `no_region` di `carrierCost`. Mancano la scelta a mano e il **salvataggio**: le schermate che costruiscono tappe e luoghi dal risultato del geocoder (`StopSearchBox`, `TripPlannerPage`, `PlacesPage`, `LocationPicker`) non passano ancora `region`, quindi in archivio non arriva — seconda ondata
 
 ### Il confronto
 

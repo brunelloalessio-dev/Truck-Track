@@ -17,6 +17,7 @@ import type { Driver, MaintenanceRecord, MaintenanceSchedule } from '@/entities/
 import type { CompanySettings, FuelPrice } from '@/entities/pricing'
 import type { Depot, Place, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 import type { Company, Settings } from '@/entities/company'
+import type { Carrier, CarrierRateCard } from '@/entities/carrier'
 /** Voce di cache per le risposte dei servizi esterni a quota limitata. */
 export interface ApiCacheEntry {
   key: string
@@ -49,11 +50,13 @@ export class TruckTrackDb extends Dexie {
   drivers!: EntityTable<Driver, 'id'>
   maintenanceRecords!: EntityTable<MaintenanceRecord, 'id'>
   maintenanceSchedules!: EntityTable<MaintenanceSchedule, 'id'>
+  carriers!: EntityTable<Carrier, 'id'>
+  carrierRateCards!: EntityTable<CarrierRateCard, 'id'>
   apiCache!: EntityTable<ApiCacheEntry, 'key'>
   apiUsage!: EntityTable<ApiUsageEntry, 'day'>
 
   /**
-   * **Le versioni sono quattro, e le ultime tre sono migrazioni vere.**
+   * **Le versioni sono cinque; la 2, la 3 e la 4 sono migrazioni vere, la 5 solo tabelle nuove.**
    *
    * Qui si dichiarano gli **indici**: un campo che non compare in `stores()` non esiste per Dexie,
    * quindi una riga che ne guadagna uno non indicizzato non le dà niente da migrare. È il motivo
@@ -66,7 +69,7 @@ export class TruckTrackDb extends Dexie {
    * La `version(2)`, la `version(3)` e la `version(4)` invece servono davvero, perché **riscrivono
    * righe esistenti** — e le prime due portano anche tabelle nuove.
    *
-   * **La forma del file di backup ha un numero suo, che è già alla 4**: `BACKUP_SCHEMA_VERSION` in
+   * **La forma del file di backup ha un numero suo, che è già alla 6**: `BACKUP_SCHEMA_VERSION` in
    * `backupUpgrades.ts`. I due numeri divergono, ed è corretto che lo facciano —
    * [D31](../../docs/work-plan/00-decisioni-tecniche.md) esiste perché riallinearli **sembra** una
    * correzione e non lo è. Il primo versiona gli indici di questo browser, il secondo che cosa deve
@@ -153,6 +156,23 @@ export class TruckTrackDb extends Dexie {
      * quella di `capacityPallets`.
      */
     this.version(4).upgrade(upgradeToV4)
+
+    /*
+     * **La `version(5)` del blocco 10 bis porta due tabelle e nessun `upgrade()`**, ed è il caso
+     * opposto della `version(4)`: là c'erano righe da riscrivere e nessun indice, qui ci sono
+     * indici e nessuna riga — le tabelle nascono vuote, e nessuna riga esistente risponderebbe
+     * male senza una migrazione (criterio di D39). La regione su luoghi e tappe non è qui: è
+     * opzionale e non indicizzata.
+     *
+     * `carriers` si legge per azienda, come ogni anagrafica. `carrierRateCards` si legge per
+     * vettore, e non porta `companyId`: un listino non cambia vettore e un vettore non cambia
+     * azienda, quindi la cancellazione di un'azienda lo raggiunge passando dai suoi vettori, senza
+     * una denormalizzazione in più da tenere vera.
+     */
+    this.version(5).stores({
+      carriers: 'id, companyId',
+      carrierRateCards: 'id, carrierId',
+    })
   }
 }
 

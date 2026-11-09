@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import { exportAll, importAll } from './backup'
 import { BACKUP_TABLES } from './backupSchema'
+import { testCarrier, testRateCard } from '@/entities/carrier.fixtures'
 
 /**
  * Il ciclo `exportAll()` → `importAll()` su un database seminato con dati realistici — poche righe
- * per tabella, ma tutte e tredici quelle di `BACKUP_TABLES`. Non basta contare le righe: si
+ * per tabella, ma tutte e quindici quelle di `BACKUP_TABLES`. Non basta contare le righe: si
  * confronta il **contenuto**, perché un'importazione che scrive lo stesso numero di righe ma con un
  * campo perso in silenzio è il difetto peggiore che questa rete di sicurezza può avere.
  *
@@ -196,6 +197,9 @@ const SEED: Record<(typeof BACKUP_TABLES)[number], SeedRow[]> = {
       updatedAt: '2026-01-12T08:00:00.000Z',
     },
   ],
+  // Il listino è di prova, e annida le zone: il giro deve riportarle intatte, null compresi.
+  carriers: [{ ...testCarrier({ id: 'car_1', companyId: 'co_1' }) }],
+  carrierRateCards: [{ ...testRateCard({ id: 'crc_1', carrierId: 'car_1', ddtFee: null }) }],
 }
 
 async function clearBackupTables(): Promise<void> {

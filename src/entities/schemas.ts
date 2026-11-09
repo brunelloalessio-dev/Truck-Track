@@ -228,6 +228,7 @@ export const placeSchema = z.object({
   contact: z.string().optional(),
   defaultServiceMinutes: nonNegativeNumber,
   notes: z.string().optional(),
+  region: z.string().optional(),
   archivedAt: archivedAtSchema,
   createdAt: isoDateSchema,
 }) satisfies z.ZodType<Place>
@@ -286,6 +287,7 @@ export const stopSchema = z.object({
   lng: lngSchema,
   lat: latSchema,
   placeId: idSchema.optional(),
+  region: z.string().optional(),
   demandKg: nonNegativeNumber,
   demandM3: nonNegativeNumber,
   demandPallets: palletCountSchema.optional(),

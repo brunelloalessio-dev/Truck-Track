@@ -157,9 +157,16 @@ describe('upgradeToV3', () => {
     }
   })
 
-  it("l'archivio è arrivato alla versione 4", async () => {
-    // Dexie riporta la versione in decine: `verno` vale 40 per la `version(4)`. È il controllo che
+  it('le due tabelle del vettore ci sono, e sono vuote', async () => {
+    // La `version(5)` non ha `upgrade()`: dichiara due tabelle e non riscrive niente. Un archivio
+    // aperto dopo il blocco 10 bis ha zero vettori, e non cambia comportamento per nessuno.
+    expect(await migrated.carriers.count()).toBe(0)
+    expect(await migrated.carrierRateCards.count()).toBe(0)
+  })
+
+  it("l'archivio è arrivato alla versione 5", async () => {
+    // Dexie riporta la versione in decine: `verno` vale 50 per la `version(5)`. È il controllo che
     // distingue «la migrazione ha girato» da «lo schema era già così».
-    expect(migrated.verno).toBe(4)
+    expect(migrated.verno).toBe(5)
   })
 })

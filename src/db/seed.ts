@@ -1,4 +1,5 @@
 import { db } from './db'
+import { BACKUP_TABLES } from './backupSchema'
 import { DEFAULT_COMPANY_SETTINGS, DEFAULT_SETTINGS } from './repositories'
 import { newId, nowIso } from '@/lib/id'
 import { DETOUR_FACTOR, haversine, type LngLat } from '@/lib/geo'
@@ -302,42 +303,17 @@ export async function seedDemoData(): Promise<void> {
   )
 }
 
+/**
+ * Svuota i dati dell'utente: **le tabelle del backup, prese dall'elenco unico** `BACKUP_TABLES`.
+ *
+ * Fino al blocco 10 bis l'elenco era scritto qui a mano, e le due tabelle del vettore non c'erano:
+ * «Azzera» avrebbe lasciato in archivio listini con i prezzi di un'azienda vera, che il backup
+ * successivo avrebbe poi esportato. Cache e conteggio delle chiamate restano, come prima: non sono
+ * dati dell'utente e ripartire da zero costerebbe solo quota.
+ */
 export async function resetDatabase(): Promise<void> {
-  await db.transaction(
-    'rw',
-    [
-      db.companies,
-      db.depots,
-      db.vehicles,
-      db.places,
-      db.trips,
-      db.stops,
-      db.routes,
-      db.settings,
-      db.fuelPrices,
-      db.companySettings,
-      db.drivers,
-      db.maintenanceRecords,
-      db.maintenanceSchedules,
-      db.apiCache,
-      db.apiUsage,
-    ],
-    async () => {
-      await Promise.all([
-        db.companies.clear(),
-        db.depots.clear(),
-        db.vehicles.clear(),
-        db.places.clear(),
-        db.trips.clear(),
-        db.stops.clear(),
-        db.routes.clear(),
-        db.settings.clear(),
-        db.fuelPrices.clear(),
-        db.companySettings.clear(),
-        db.drivers.clear(),
-        db.maintenanceRecords.clear(),
-        db.maintenanceSchedules.clear(),
-      ])
-    },
-  )
+  const tables = BACKUP_TABLES.map((name) => db.table(name))
+  await db.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((table) => table.clear()))
+  })
 }

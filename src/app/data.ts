@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
+  carrierRepo,
   companyRepo,
   companySettingsRepo,
   DEFAULT_COMPANY_SETTINGS,
@@ -234,6 +235,41 @@ export function useCompanyStops(companyId?: string) {
     [companyId],
     [],
   )
+}
+
+/**
+ * I vettori dell'azienda — Step 19. Vedi `useVehicles`: gli archiviati restano fuori se non li si
+ * chiede, e chi conta chiede `includeArchived: true` — [D32](../../docs/work-plan/00-decisioni-tecniche.md).
+ *
+ * **Il filtro su `companyId` sta fuori dalla query, ed è la lezione del blocco 9 bis.**
+ * `useLiveQuery` restituisce il risultato precedente finché la query nuova non risponde: cambiando
+ * azienda, per un istante arriverebbero i vettori dell'altra. Filtrando il risultato, l'istante
+ * stantio diventa un elenco vuoto invece di un elenco sbagliato. Un garage riceve sempre `[]`:
+ * `carrierRepo.create` non gli lascia scrivere un vettore.
+ */
+export function useCarriers(companyId?: string, options?: { includeArchived?: boolean }) {
+  const includeArchived = options?.includeArchived ?? false
+  const rows = useLiveQuery(
+    async () => {
+      if (!companyId) return []
+      const list = await carrierRepo.listByCompany(companyId)
+      const visible = includeArchived ? list : list.filter((c) => c.archivedAt === null)
+      return visible.sort((a, b) => a.name.localeCompare(b.name))
+    },
+    [companyId, includeArchived],
+    [],
+  )
+  return useMemo(() => rows.filter((carrier) => carrier.companyId === companyId), [rows, companyId])
+}
+
+/** I listini di un vettore, tutti: quello in vigore lo sceglie `rateCardAt`, come `priceAt`. */
+export function useCarrierRateCards(carrierId?: string) {
+  const rows = useLiveQuery(
+    async () => (carrierId ? carrierRepo.listRateCards(carrierId) : []),
+    [carrierId],
+    [],
+  )
+  return useMemo(() => rows.filter((card) => card.carrierId === carrierId), [rows, carrierId])
 }
 
 /*

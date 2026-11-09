@@ -47,7 +47,7 @@ import { withCompanyKind } from './companyMigration'
  * mentre tutto il percorso di validazione di un backup deve poter girare senza database, che è la
  * ragione dichiarata per cui `backupSchema.ts` non lo conosce.
  */
-export const BACKUP_SCHEMA_VERSION = 5
+export const BACKUP_SCHEMA_VERSION = 6
 
 /** Un passo della catena: riceve il file nella versione di partenza, lo restituisce in quella dopo. */
 type BackupUpgrade = (file: Record<string, unknown>) => Record<string, unknown>
@@ -65,6 +65,7 @@ const UPGRADES: Readonly<Record<number, BackupUpgrade>> = {
   2: fromV2,
   3: fromV3,
   4: fromV4,
+  5: fromV5,
 }
 
 /**
@@ -230,6 +231,27 @@ function fromV4(file: Record<string, unknown>): Record<string, unknown> {
   return {
     ...file,
     data: { ...data, companies: data.companies.map(withCompanyKind) },
+  }
+}
+
+/**
+ * v5 → v6: **le due tabelle del vettore** — Step 19.
+ *
+ * Sono chiavi obbligatorie di `backupDataSchema`, quindi senza questo passo ogni file esportato
+ * prima del blocco 10 bis verrebbe respinto. Nascono **vuote**, e qui è giusto: prima di oggi un
+ * vettore non si poteva scrivere, quindi non c'è niente nel file da cui ricavarne uno.
+ *
+ * **Non c'è una funzione pura condivisa con Dexie, ed è dichiarato invece che dimenticato**: la
+ * `version(5)` non ha `upgrade()`, perché le tabelle nuove nascono vuote e nessuna riga esistente
+ * cambia. Non c'è una decisione da prendere due volte, quindi non c'è niente da condividere.
+ */
+function fromV5(file: Record<string, unknown>): Record<string, unknown> {
+  const data = file.data
+  if (!isPlainObject(data)) return file
+  const rows = (key: string): unknown[] => (Array.isArray(data[key]) ? data[key] : [])
+  return {
+    ...file,
+    data: { ...data, carriers: rows('carriers'), carrierRateCards: rows('carrierRateCards') },
   }
 }
 

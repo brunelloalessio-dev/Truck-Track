@@ -1,4 +1,5 @@
 import { cachedFetch, hashKey } from './cache'
+import { canonicalRegion } from '@/entities/carrierRegions'
 
 export interface GeoResult {
   label: string
@@ -6,6 +7,38 @@ export interface GeoResult {
   lng: number
   lat: number
   source: 'ors' | 'nominatim'
+  /**
+   * La regione **canonica** di `carrierRegions.ts`, per la zona del vettore (Step 19). Assente
+   * quando il servizio non la dice, o dice qualcosa che non è una regione: si sceglie a mano.
+   */
+  region?: string
+}
+
+/**
+ * **La forma del risultato entra nella chiave di cache.** `cachedFetch` conserva il risultato
+ * **già trasformato** in `GeoResult`, non la risposta del servizio: le voci scritte prima che
+ * esistesse `region` non l'avranno mai, e resterebbero così per i novanta giorni della cache.
+ * Cambiando la chiave si paga una richiesta in più per ogni ricerca già fatta, una volta sola; senza,
+ * un luogo cercato la settimana scorsa direbbe «regione non nota» a un geocoder che la conosce.
+ * Si cambia ogni volta che `GeoResult` guadagna un campo che il servizio sa riempire.
+ */
+const GEO_RESULT_SHAPE = 'r2'
+
+/**
+ * La regione nella risposta di OpenRouteService. Pelias, sui dati di Who's On First, per l'Italia
+ * chiama **`region` la provincia** («Firenze») e **`macroregion` la regione** («Toscana»): si legge
+ * la seconda, e la prima solo se è davvero una regione — `canonicalRegion` respinge le province.
+ */
+export function regionFromOrs(properties: OrsFeature['properties']): string | undefined {
+  return canonicalRegion(properties.macroregion) ?? canonicalRegion(properties.region)
+}
+
+/**
+ * La regione nella risposta di Nominatim: `address.state`, che per le regioni bilingui porta i
+ * due nomi insieme («Trentino-Alto Adige/Südtirol») e che `canonicalRegion` riconduce a uno.
+ */
+export function regionFromNominatim(address: NominatimItem['address']): string | undefined {
+  return canonicalRegion(address?.state)
 }
 
 /** Normalizzazione della query: "Via Roma 1,  MILANO " e "via roma 1, milano" condividono la cache. */
@@ -13,9 +46,15 @@ function normalizeQuery(query: string): string {
   return query.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[,;]+/g, ',')
 }
 
-interface OrsFeature {
+export interface OrsFeature {
   geometry: { coordinates: [number, number] }
-  properties: { name?: string; label?: string; locality?: string; region?: string }
+  properties: {
+    name?: string
+    label?: string
+    locality?: string
+    region?: string
+    macroregion?: string
+  }
 }
 
 async function searchOrs(query: string, apiKey: string): Promise<GeoResult[]> {
@@ -34,6 +73,7 @@ async function searchOrs(query: string, apiKey: string): Promise<GeoResult[]> {
     lng: f.geometry.coordinates[0],
     lat: f.geometry.coordinates[1],
     source: 'ors' as const,
+    region: regionFromOrs(f.properties),
   }))
 }
 
@@ -90,11 +130,13 @@ export async function checkOrsApiKey(apiKey: string, signal?: AbortSignal): Prom
   })
 }
 
-interface NominatimItem {
+export interface NominatimItem {
   display_name: string
   name?: string
   lon: string
   lat: string
+  /** Presente solo con `addressdetails=1`, che la ricerca chiede e l'inverso riceve di suo. */
+  address?: { state?: string }
 }
 
 async function searchNominatim(query: string): Promise<GeoResult[]> {
@@ -103,7 +145,7 @@ async function searchNominatim(query: string): Promise<GeoResult[]> {
   url.searchParams.set('q', query)
   url.searchParams.set('limit', '6')
   url.searchParams.set('countrycodes', 'it')
-  url.searchParams.set('addressdetails', '0')
+  url.searchParams.set('addressdetails', '1')
 
   const response = await fetch(url, { headers: { 'Accept-Language': 'it' } })
   if (!response.ok) throw new Error(`Geocoding non riuscito (${response.status})`)
@@ -114,6 +156,7 @@ async function searchNominatim(query: string): Promise<GeoResult[]> {
     lng: Number(item.lon),
     lat: Number(item.lat),
     source: 'nominatim' as const,
+    region: regionFromNominatim(item.address),
   }))
 }
 
@@ -128,7 +171,7 @@ export async function geocode(query: string, apiKey?: string): Promise<GeoResult
   const service = apiKey ? 'ors-geocode' : 'nominatim'
   return cachedFetch<GeoResult[]>({
     kind: 'geocode',
-    key: hashKey('geocode', `${service}|${normalized}`),
+    key: hashKey('geocode', `${service}|${GEO_RESULT_SHAPE}|${normalized}`),
     service,
     // Nominatim richiede al massimo una richiesta al secondo.
     minIntervalMs: apiKey ? 200 : 1100,
@@ -148,7 +191,7 @@ export async function reverseGeocode(
 
   const results = await cachedFetch<GeoResult[]>({
     kind: 'reverse',
-    key: hashKey('reverse', `${service}|${rLng},${rLat}`),
+    key: hashKey('reverse', `${service}|${GEO_RESULT_SHAPE}|${rLng},${rLat}`),
     service,
     minIntervalMs: apiKey ? 200 : 1100,
     fetcher: async () => {
@@ -167,6 +210,7 @@ export async function reverseGeocode(
           lng: f.geometry.coordinates[0],
           lat: f.geometry.coordinates[1],
           source: 'ors' as const,
+          region: regionFromOrs(f.properties),
         }))
       }
       const url = new URL('https://nominatim.openstreetmap.org/reverse')
@@ -183,6 +227,7 @@ export async function reverseGeocode(
           lng: rLng,
           lat: rLat,
           source: 'nominatim' as const,
+          region: regionFromNominatim(item.address),
         },
       ]
     },

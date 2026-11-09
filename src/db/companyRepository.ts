@@ -56,8 +56,14 @@ export const companyRepo = {
         db.maintenanceSchedules,
         db.fuelPrices,
         db.companySettings,
+        db.carriers,
+        db.carrierRateCards,
       ],
       async () => {
+        // I listini non portano `companyId`: si raggiungono dai vettori, che non cambiano azienda.
+        const carrierIds = await db.carriers.where('companyId').equals(id).primaryKeys()
+        await db.carrierRateCards.where('carrierId').anyOf(carrierIds).delete()
+        await db.carriers.where('companyId').equals(id).delete()
         await db.stops.where('tripId').anyOf(tripIds).delete()
         await db.routes.where('tripId').anyOf(tripIds).delete()
         await db.trips.where('companyId').equals(id).delete()

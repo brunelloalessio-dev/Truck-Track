@@ -69,6 +69,9 @@ function summarize(byTable: Record<string, number>): DependentCount {
  */
 export { companyRepo } from './companyRepository'
 
+/* Il vettore e i suoi listini (Step 19): settima uscita, stessa regola delle sei qui sopra. */
+export { carrierRepo } from './carrierRepositories'
+
 /**
  * Livello di accesso ai dati. La UI parla solo con questi oggetti, mai con Dexie.
  * Quando arriverà il server centralizzato basterà una implementazione HTTP con le
