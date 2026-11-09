@@ -12,7 +12,7 @@
  * - lo schema `app:`, che è l'origine del programma installato (`app://truck-track`);
  * - il `Electron/<versione>` nello user agent, che Electron mette di suo e che nessun file di
  *   `electron/` cambia. Serve allo **sviluppo**: con `npm run electron:dev` la finestra mostra il
- *   server di Vite su `http://localhost`, e lo schema da solo direbbe «browser».
+ *   server di Vite su `localhost`, e lo schema da solo direbbe «browser».
  *
  * **I due limiti, dichiarati.** Un altro programma costruito su Electron che ospitasse questa pagina
  * sarebbe preso per il desktop (falso positivo marginale: nessuno la distribuisce così). E se un
