@@ -1,45 +1,90 @@
 # Step 11 — Packaging Electron per Mac e Windows
 
-> Stato: **[ ] Da fare — 0/17** · Taglia: **L** · Dipende da: Step 10
+> Stato: **[~] In corso — 7/21 fatti, 2 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
 >
-> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11. **Il guscio desktop non
-> dipende dalla risposta a [D27](00-decisioni-tecniche.md); due delle sue caselle sì**, e sono
-> marcate qui sotto. Il blocco 6 ter ha considerato di rendere condizionale l'ordine fra 11 e 12 e
-> ha lasciato perdere: l'ordine non è la leva, la risposta arriverà quattro blocchi prima che uno
-> dei due si apra, e nel frattempo bastano le due marcature — [D36](00-decisioni-tecniche.md).
+> **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11, **aperto in anticipo** il 9
+> novembre 2026 su richiesta del committente: vuole un programma installabile su Windows per tenere
+> i dati al sicuro finché non si fanno il 10 e il 12. [D27](00-decisioni-tecniche.md) giudicava
+> questa forma «innocua ma compra poco»; il committente ha deciso comunque, e [D41](00-decisioni-tecniche.md)
+> dice che cosa questo cambia e che cosa no. **Il guscio desktop non dipende dalla risposta a D27;
+> due delle sue caselle sì**, e sono marcate qui sotto.
 
 ## Obiettivo
 
-Distribuire l'applicazione come programma desktop installabile su macOS e Windows.
+Distribuire l'applicazione come programma desktop installabile su macOS e Windows. **Oggi solo
+Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
 
 ## Task
 
 ### Impostazione
 
-- [ ] Introdurre `electron-vite`, riusando la configurazione Vite esistente
-- [ ] Processo principale, processo di rendering e script di preload, con isolamento del contesto attivo
-- [ ] Ponte IPC tipizzato tra rendering e processo principale
-- [ ] Modalità di sviluppo con ricaricamento a caldo
+- [x] Introdurre `electron-vite`, riusando la configurazione Vite esistente · **il renderer di
+      produzione non lo costruisce electron-vite**: forza `base: './'` e con un router a percorsi lo
+      script non si carica su `/fleet/abc`. Resta la build Vite di sempre, servita da `app://` —
+      [D41](00-decisioni-tecniche.md). In sviluppo il renderer riusa plugin e alias di `vite.config.ts`
+- [x] Processo principale, processo di rendering e script di preload, con isolamento del contesto attivo ·
+      `contextIsolation`, `sandbox` e niente `nodeIntegration`; il preload osserva il tema e non
+      espone nulla alla pagina
+- [~] Ponte IPC tipizzato tra rendering e processo principale · **esiste un solo canale**, a senso
+      unico (il tema, `THEME_CHANNEL` in `electron/identity.ts`). Un ponte generale non serve a nessuno
+      finché non arrivano i dialoghi su misura o il backup su cartella, e non si scrive prima
+- [x] Modalità di sviluppo con ricaricamento a caldo · `npm run electron:dev`: provato modificando un
+      file CSS con la finestra aperta, la modifica compare senza ricaricare. Usa una cartella dati a
+      parte, così lavorare sul codice non scrive sull'archivio vero
 
 ### Funzioni desktop
 
-- [ ] Menu applicativo nativo, con scorciatoie da tastiera coerenti per Mac e Windows
-- [ ] Dialoghi nativi di apertura e salvataggio file per export e backup
+- [x] Menu applicativo nativo, con scorciatoie da tastiera coerenti per Windows · in italiano, la
+      barra compare con Alt
+- [ ] Menu applicativo nativo, con scorciatoie da tastiera coerenti per Mac · quando esiste una
+      distribuzione Mac
+- [~] Dialoghi nativi di apertura e salvataggio file per export e backup · **il salvataggio** passa
+      dalla finestra nativa di Windows, con titolo leggibile e cartella Documenti (`electron/downloads.ts`):
+      verificato fino alla comparsa della finestra e al titolo, **non fino al file scritto**. **L'apertura**
+      (importare un backup) non è stata provata dentro Electron
 - [ ] Backup automatico su file system, in una cartella scelta dall'utente · **condizionata alla
       domanda di [D27](00-decisioni-tecniche.md)**. Se la risposta è «il desktop è un client del
       server», questa casella perde la propria motivazione — la copia remota è già altrove — e
       rientra. Non si rifà: cambia il motivo, non il codice, ed è il gemello dell'esportazione che
       già esiste. [R03](rischi-e-note.md) lo diceva già: vale per chi installa
-- [ ] Memorizzazione di posizione e dimensione della finestra
+- [x] Memorizzazione di posizione e dimensione della finestra · **ricorda solo ciò che l'utente ha
+      cambiato**: riscriverla sempre la faceva crescere di 1-2 px a ogni avvio, per l'arrotondamento di
+      Electron con lo schermo al 110% — misurato, e chiuso alla radice
 - [ ] Notifiche di sistema per le scadenze dei mezzi
-- [ ] Stampa nativa del foglio di viaggio
+- [ ] Stampa nativa del foglio di viaggio · dipende dal foglio di viaggio dello [Step 10](10-export.md)
+- [ ] I testi che parlano di «browser», nel programma desktop · **nel desktop non sono veri**: il primo
+      avvio dice «L'archivio di questo browser è vuoto» (`FirstRunScreen.tsx:68,81,141`), le
+      Impostazioni «I dati vivono in questo browser» (`DataManagementCard.tsx:101`,
+      `ArchiveCard.tsx:96`) e «Il browser ha accettato di conservare l'archivio» (`ArchiveCard.tsx:21`),
+      l'avviso di backup «Nessun backup su questo browser» (`BackupAgeNote.tsx:26`), la chiave
+      «Resta su questo browser» (`ApiKeyStep.tsx:72`, `RoutingServiceCard.tsx:64`). **Rimandata dal
+      committente il 9 novembre 2026 ai prossimi step**, per non toccare `src/` nel blocco che apre il
+      guscio. Condizione che la porta in un blocco: **si apre una di queste schermate per altro, oppure
+      si consegna l'installatore a qualcuno che non ha seguito il progetto** — il primo che arriva.
+      [D28](00-decisioni-tecniche.md) chiede che il titolo del primo avvio «dica il fatto»: correggerlo
+      non lo contraddice, lo completa. Il lessico dovrà dipendere da dove gira il programma
 
 ### Distribuzione
 
-- [ ] Configurare `electron-builder` per macOS (DMG, universale Intel e Apple Silicon) e Windows (NSIS)
-- [ ] Icone applicazione in tutte le risoluzioni richieste dai due sistemi
+- [x] Configurare `electron-builder` per Windows (NSIS) · **prima alpha, versione 0.0.1**:
+      `npm run dist:win` produce `release\Truck Track Setup 0.0.1 alpha.exe` (122 MB; il programma
+      vero, `app.asar`, ne pesa 2,6 — il resto è Electron). Procedura guidata in italiano, per
+      utente, **senza amministratore**, con marchio e barra laterale. **Provato fino in fondo con
+      un'installazione silenziosa** in una cartella di prova: installa, crea collegamenti sul desktop
+      e nel menu Start e la voce in «App installate» (editore «Truck Track», versione 0.0.1); il
+      programma installato parte con titolo, icona e versione giusti e tiene i dati; disinstallarlo
+      toglie collegamenti, voce e file e **lascia i dati dov'erano** (74 file prima, 74 dopo).
+      **Le pagine visive della procedura le ha provate il committente il 9 novembre 2026**, installando
+      l'alpha sul proprio computer: «sembra essere ok». **Non provato:** l'aggiornamento sopra una
+      versione già installata, e un'installazione su un computer che non sia questo. Non è firmato:
+      Windows mostrerà «Editore sconosciuto»
+- [ ] Configurare `electron-builder` per macOS (DMG, universale Intel e Apple Silicon)
+- [x] Icone applicazione per Windows · `resources/icon.ico` (sette misure da 16 a 256 px) e
+      `icon.png`, generate da `npm run brand:assets` con lo stesso marchio di `LogoMark.tsx`
+- [ ] Icone applicazione per macOS (`.icns`)
 - [ ] Firma del codice e notarizzazione macOS (richiede account sviluppatore Apple)
-- [ ] Firma del codice Windows (richiede certificato)
+- [ ] Firma del codice Windows (richiede certificato) · senza, Windows mostra «Editore sconosciuto» alla
+      prima installazione
 - [ ] Aggiornamento automatico tramite `electron-updater`
 - [ ] Compilazione automatica su GitHub Actions per entrambe le piattaforme
 
@@ -50,13 +95,32 @@ Distribuire l'applicazione come programma desktop installabile su macOS e Window
       server, questa casella e «Migrazione guidata dei dati locali verso il server» dello
       [Step 12](12-cloud-login.md) sono **la stessa**, e se ne fa una sola. Ed è già in gran parte
       fatta: la lettura validata di un backup e la sua importazione sono raggiungibili dal primo
-      avvio, e dentro Electron gira lo stesso Chromium
+      avvio, e dentro Electron gira lo stesso Chromium. **Vale per le tabelle, non per tutto:** la
+      chiave di OpenRouteService sta in `localStorage`, fuori dal backup per [D28](00-decisioni-tecniche.md),
+      e il programma desktop ha un'origine nuova — la chiave va reinserita
+
+## Comandi
+
+```bash
+npm run electron:dev     # sviluppo: ricarica a caldo, dati in «Truck Track (sviluppo)»
+npm run electron:start   # costruisce e apre come l'app installata, dati veri in %APPDATA%\Truck Track
+npm run electron:build   # costruisce soltanto
+npm run dist:win         # costruisce l'installatore in release\ (alpha, non firmato)
+npm run brand:assets     # rigenera icona e immagini dell'installer
+```
+
+**Dopo `npm install` il binario di Electron può mancare** (su questa macchina è successo): se
+`electron:dev` non parte, `node node_modules/electron/install.js` lo scarica.
 
 ## Definizione di completato
 
 Esistono un DMG installabile su Mac e un installatore Windows funzionante; l'applicazione
 mantiene i dati tra un avvio e l'altro e i menu nativi funzionano su entrambe le
 piattaforme.
+
+**Per la parte Windows, che è quella aperta oggi:** l'installatore esiste, si esegue senza
+amministratore, l'applicazione installata mostra marchio e nome corretti, crea dati, si chiude e li
+ritrova alla riapertura, e disinstallarla non cancella i dati.
 
 ## Note
 

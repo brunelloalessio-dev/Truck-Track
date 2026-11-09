@@ -1,13 +1,20 @@
 {
   "name": "truck-track",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.0.1",
   "type": "module",
   "description": "Truck Track — route planner e gestione flotte per aziende di trasporto",
+  "productName": "Truck Track",
+  "author": "Truck Track",
+  "main": "out/main/main.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "electron:dev": "electron-vite dev",
+    "electron:build": "npm run build && electron-vite build",
+    "electron:start": "npm run electron:build && electron .",
+    "brand:assets": "electron scripts/make-brand-assets.mjs",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
@@ -16,7 +23,8 @@
     "test": "vitest run",
     "guardrails": "node scripts/guardrails.mjs",
     "checkboxes": "node scripts/count-checkboxes.mjs",
-    "verify": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run guardrails"
+    "verify": "npm run typecheck && npm run test && npm run lint && npm run format:check && npm run guardrails",
+    "dist:win": "npm run electron:build && electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -52,6 +60,9 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.0.5",
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^30.0.1",
     "oxlint": "^1.79.0",

@@ -10,7 +10,7 @@ da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ## Indice
 
-Quaranta decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
+Quarantuno decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
 riga, salta al punto. La colonna «Blocco» dice in quale blocco di lavoro la decisione è stata presa,
 e `—` significa che è anteriore ai blocchi o che è una domanda del committente.
 
@@ -56,6 +56,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D38](#d38--il-blocco-8-la-spesa-senza-mezzo-resta-separata-e-una-cache-per-identità-non-per-contenuto)             | Il blocco 8: la spesa senza mezzo resta separata, e una cache per identità non per contenuto              | 8      |
 | [D39](#d39--il-blocco-9-un-contrassegno-che-vale-su-ogni-riga-e-un-consumo-che-si-misura)                           | Il blocco 9: un contrassegno che vale su ogni riga, e un consumo che si misura                            | 9      |
 | [D40](#d40--il-blocco-9-bis-un-percorso-che-non-tiene-niente-in-ostaggio-e-un-avanzamento-che-non-si-scrive)        | Il blocco 9 bis: un percorso che non tiene niente in ostaggio, e un avanzamento che non si scrive         | 9 bis  |
+| [D41](#d41--il-blocco-11-aperto-in-anticipo-un-programma-che-tiene-i-dati-e-i-nomi-che-non-si-cambiano)             | Il blocco 11, aperto in anticipo: un programma che tiene i dati, e i nomi che non si cambiano             | 11     |
 
 ---
 
@@ -2895,6 +2896,152 @@ nessun blocco recente ha toccato.
 
 ---
 
+## D41 — Il blocco 11, aperto in anticipo: un programma che tiene i dati, e i nomi che non si cambiano
+
+Il 9 novembre 2026 il committente ha chiesto Electron **adesso**, prima del blocco 10 e **solo per
+Windows**, con il motivo scritto: «è più facile per me mantenere salvati i dati fino a quando
+facciamo 10 e 12». Questa decisione dice che cosa quella richiesta scavalca, che cosa lascia com'è, e
+che cosa si è misurato prima di scrivere codice.
+
+### Che cosa scavalca, e che cosa no
+
+**Scavalca due giudizi.** [D27](#d27--il-futuro-del-database-resta-aperto-e-questo-è-ciò-che-si-fa-intanto)
+aveva scelto di **non** anticipare Electron e aveva chiamato la forma ridotta — guscio con IndexedDB
+invariato — «innocua ma compra poco». E l'ordine di [D14](#d14--il-piano-si-ordina-per-lavoro-non-per-numero)
+metteva il desktop dopo l'export. Qui decide il committente, e il motivo è suo: chi installa un
+programma ha i dati in una cartella sua e non in un browser che può svuotarli.
+
+**Non scavalca la domanda di D27**, che resta aperta: _chi installa e chi apre da un link devono
+vedere gli stessi dati?_ Il programma desktop ha un archivio **proprio**, non condiviso con quello del
+browser, e un backup resta l'unico modo di portare i dati dall'uno all'altro. [R03](rischi-e-note.md)
+non si chiude per chi apre dal browser, e il primo vincolo di D27 — **il browser conta** — resta vero:
+`npm run dev` e l'applicazione web non sono cambiati.
+
+### Perché basta un guscio, e non serve toccare lo strato dati
+
+Verificato in una prova isolata e poi sul programma vero, su Windows 11 con Electron 45.2.3:
+
+- **IndexedDB persiste fra un avvio e l'altro** con lo schema `app://truck-track`: un contatore scritto
+  vale 0, 1, 2 in tre avvii di fila, e i dati dimostrativi caricati ci sono ancora dopo aver chiuso e
+  riaperto il programma.
+- **`navigator.storage.persisted()` vale `true` al primo avvio**, senza chiederlo. È l'esatto
+  contrario del browser, dove Chromium risponde no in silenzio: lo sfratto che D27 descriveva
+  («lo sfratto prende tutto») qui non si presenta. Zero righe di `src/db/` cambiate.
+
+### L'origine non si cambia mai, e nemmeno il nome della cartella dei dati
+
+**`app://truck-track` è l'origine con cui Chromium indicizza IndexedDB.** `file://` ne avrebbe una per
+ogni percorso, e spostare la cartella del programma farebbe sparire l'archivio. Lo schema è dichiarato
+privilegiato — `standard` perché il router usa la cronologia del browser, `secure` perché MapLibre
+vuole un contesto sicuro, `supportFetchAPI` — e `electron/protocol.ts` serve `dist/`.
+
+**Il nome della cartella dei dati è `productName` di `package.json`**, cioè «Truck Track»
+(`%APPDATA%\Truck Track`), e **non** il `productName` della configurazione di electron-builder: la
+prova isolata ha dato `spike-tt` per questo. Cambiare l'uno o l'altro **non dà nessun errore**: il
+programma riparte vuoto, con l'archivio vecchio ancora sul disco e irraggiungibile. Per questo un test
+(`electron/identity.test.ts`) fissa entrambi, e cambiarli costa una decisione e non una svista.
+
+In sviluppo i dati stanno in «Truck Track (sviluppo)», e a dirlo è **`ELECTRON_RENDERER_URL`**, non
+`app.isPackaged`: lo stesso eseguibile può girare non impacchettato sulla build di produzione
+(`npm run electron:start`), e lì i dati sono quelli veri.
+
+### Il renderer di produzione non lo costruisce electron-vite
+
+**electron-vite forza `base: './'` nella build di produzione del renderer**, ignorando quello
+dichiarato (`node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js`, riga 571). Con un router a
+percorsi, su `/fleet/abc` lo script cercato in `/fleet/assets/…` riceve la pagina HTML, e l'errore è
+un «MIME type text/html» che non dice niente. **Misurato**, non dedotto.
+
+Quindi: il renderer di produzione è la build Vite di sempre (`npm run build` → `dist/`, base `/`),
+servita da `app://`; electron-vite costruisce **solo il processo principale e il preload**, e il
+renderer compare nella sua configurazione solo in sviluppo, dove riusa `plugins` e `resolve` di
+`vite.config.ts` invece di ridichiararli. L'avviso «renderer config is missing» in produzione è
+atteso. Il gestore dello schema **non** risponde con la pagina HTML a un percorso che ha
+un'estensione: uno script mancante deve fallire come tale.
+
+### La finestra, e ciò che la pagina non può fare
+
+`contextIsolation` e `sandbox` accesi, `nodeIntegration` spento. Misurato dentro la pagina: `process`
+non esiste e `require('fs')` non espone `readFileSync`. La navigazione fuori dall'origine è bloccata, e
+i collegamenti `https` — le attribuzioni di MapLibre — si aprono nel browser di sistema; gli strumenti
+per sviluppatori ci sono solo in sviluppo. `resolveAssetPath` rifiuta `..`, barre rovesce (su Windows
+`..\` risale come `../`), lettera di unità, byte nullo e codifiche rotte, ed è coperta da test.
+
+**Il preload non espone niente alla pagina.** Ha un lavoro solo, a senso unico: osserva la classe
+`dark` sull'elemento radice e dice al processo principale quale tema è acceso, che colora la barra del
+titolo di conseguenza (`nativeTheme.themeSource`) e lo ricorda in `theme.txt` perché la barra abbia il
+colore giusto già al primo disegno. **`src/` non sa di Electron e non cambia una riga.** Verificato in
+entrambi i temi. È costruito in CommonJS: un preload in una finestra isolata non può essere un modulo
+ES.
+
+### Che cosa si è trovato misurando
+
+- **`await app.whenReady()` al livello più alto di un entry ESM non finisce mai**: Electron emette
+  `ready` dopo aver caricato il modulo. Va scritto `.then`, e il commento sta in `main.ts`.
+- **Una finestra fuori schermo non può essere più grande dello schermo**: Electron la riduce in
+  silenzio e l'immagine esce ritagliata e stirata. `scripts/make-brand-assets.mjs` sceglie una scala che
+  ci stia e **ricontrolla la misura catturata**, e chiede il rettangolo del contenuto perché Windows 11
+  disegna un bordo di 1 px anche alle finestre senza cornice.
+- **La finestra cresceva a ogni avvio.** Passare posizione e misura al costruttore la faceva crescere di
+  6-7 px; impostarle dopo la creazione la riduceva a 1-2 px, per l'arrotondamento di Electron fra pixel
+  fisici e indipendenti dalla scala (schermo al 110%). Misurato: 1073 → 1079 in quattro cicli. La
+  correzione vera è **ricordare solo ciò che l'utente ha cambiato**, con una tolleranza di 4 px
+  (`hasChanged` in `electron/windowBounds.ts`): quattro aperture senza toccare niente lasciano il file
+  identico, e uno spostamento vero si salva.
+- **Un download dal collegamento `<a download>` apre la finestra di salvataggio di Windows**, ma la
+  intitola con l'indirizzo interno (`blob:app://truck-track/…`). `electron/downloads.ts` le dà un titolo
+  leggibile, la cartella Documenti e il filtro sul tipo di file. La scelta di dove salvare resta
+  all'utente: un backup che finisce in una cartella che nessuno ha scelto è un backup che nessuno
+  ritrova.
+- **Dall'origine `app://truck-track`** Nominatim e i tasselli cartocdn rispondono 200, e il preflight
+  CORS di OpenRouteService risponde `Access-Control-Allow-Origin: *` identico a quello che dà a
+  `http://localhost:5173`. MapLibre disegna con WebGL 2 e il pianificatore si apre.
+- **`npm install electron` non ha scaricato il binario** su questa macchina: serve
+  `node node_modules/electron/install.js`. È scritto nello Step 11.
+- **L'installazione ha spostato 17 pacchetti già presenti** — `rolldown` da 1.2.4 a 1.2.18,
+  `@oxc-project/types`, `@jridgewell/sourcemap-codec` — dentro i loro intervalli di versione, perché
+  electron-vite ne chiede di più recenti. Tipi, test e build passano; si dichiara perché `rolldown` è il
+  bundler della build web.
+
+### Le tre dipendenze
+
+`electron`, `electron-vite` ed `electron-builder`, tutte MIT e **solo `devDependencies`**: zero peso sul
+bundle web. Sono quelle che lo [Step 11](11-electron.md) già nomina e che il committente ha chiesto.
+Manutenzione attiva (Electron 45.2.3, electron-vite 6.0.0, electron-builder 26.18.0), electron-vite
+dichiara Vite 8 fra i peer. **Il costo che non si vede nel bundle:** Electron scarica un binario di
+oltre cento megabyte per chiunque installi le dipendenze.
+
+### Che cosa resta aperto, con la condizione
+
+- **L'installatore è la prima alpha, 0.0.1, non firmata**: Windows mostrerà «Editore sconosciuto».
+  Misurato: `Truck Track Setup 0.0.1 alpha.exe` pesa 122 MB, e `app.asar` solo 2,6 MB con 31 file e
+  nessun `node_modules` (`'!node_modules'` in `files` funziona: React, MapLibre e il resto sono già
+  dentro `dist/`). Si costruisce senza amministratore e senza errori di firma. **Provato con
+  un'installazione silenziosa** in una cartella di prova: crea i collegamenti e la voce in «App
+  installate», il programma installato parte con titolo, icona e versione giusti, e disinstallarlo
+  toglie tutto e **lascia intatti i dati**. Le pagine visive della procedura le ha provate il
+  committente installandola sul proprio computer («sembra essere ok»). Non provato: l'aggiornamento
+  sopra una versione già installata, un'altra macchina.
+- **La chiave di OpenRouteService va reinserita nel programma desktop.** Sta in `localStorage`, fuori dal
+  backup per [D28](#d28--la-tenuta-dei-dati-primo-avvio-esplicito-e-ciò-che-non-entra-nel-backup-esce-da-dexie),
+  e l'origine è nuova. Vale per chiunque porti i dati dal web al desktop.
+- **I testi che dicono «browser»** — il primo avvio («L'archivio di questo browser è vuoto»), le
+  Impostazioni, l'avviso di backup, la chiave — nel programma desktop non sono veri. D28 chiede che il
+  titolo dica il fatto, quindi correggerli non la contraddice; non sono stati toccati perché il
+  committente ha chiesto di lasciare il resto com'è, e **li ha rimandati ai prossimi step** il 9
+  novembre 2026. Sono una casella dello [Step 11](11-electron.md), con le righe di codice e la
+  condizione che la porta in un blocco.
+- **Il salvataggio del backup è provato fino alla comparsa della finestra e al suo titolo, non fino al
+  file scritto**, e l'importazione di un backup dentro Electron non è stata provata.
+- **macOS**: menu, icone, DMG, firma e notarizzazione restano caselle aperte e dichiarate tali.
+- **Su questa macchina `npm run verify` esce rosso per due difetti che c'erano già**: il checkout ha
+  fine riga CRLF (`core.autocrlf=true`) e `format:check` segnala 387 file; e `scripts/guardrails.mjs`
+  confronta percorsi con `/` e su Windows non riconosce `src/db/` e `src/services/`, quindi segnala
+  quattro violazioni HARD che non esistono. **Misurato su `main` pulito**, quindi non dipendono da
+  questo blocco. Tipi, test e lint passano, e i file nuovi sono formattati.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione    | Modifica                                                                                                                                                                                  |
@@ -2999,3 +3146,12 @@ nessun blocco recente ha toccato.
 | 2026-08-20 | D39, Step 15 | Decise dal committente: **i motocicli sono cancellati** (cade con loro la decisione sul profilo ORS) e il **registro dei pieni** esce dal blocco — un «pieno» non è un'unità sola         |
 | 2026-08-20 | D39, D14     | **Step 18 nuovo** su richiesta del committente: primo avvio guidato, blocco 9 bis. Il suo primo passo chiede «azienda o garage», e quella scelta nasce nel blocco 9                       |
 | 2026-08-20 | D40          | Blocco 9 bis: il percorso guidato vive su una rotta fuori da `AppLayout`, l'avanzamento si deduce dall'archivio, e il percorso modifica solo ciò che ha creato lui                        |
+| 2026-11-09 | D41, D27, D14 | **Blocco 11 aperto in anticipo, solo Windows**, su richiesta del committente: scavalca il «non si anticipa Electron» di D27 e l'ordine di D14, ma **non** la domanda di D27, che resta aperta |
+| 2026-11-09 | D41          | **Misurato**: IndexedDB persiste fra gli avvii e `navigator.storage.persisted()` è `true` al primo avvio — lo sfratto del browser non esiste nel guscio. Zero righe di `src/db/` cambiate |
+| 2026-11-09 | D41          | **Origine `app://truck-track` e cartella dati `Truck Track` non si cambiano mai**: un cambio non dà errore, il programma riparte vuoto. Un test li fissa; in sviluppo i dati stanno altrove |
+| 2026-11-09 | D41          | **electron-vite forza `base: './'`** nel renderer di produzione e con un router a percorsi lo script non si carica: il renderer resta la build Vite di sempre, electron-vite costruisce solo processo principale e preload |
+| 2026-11-09 | D41          | Il preload non espone niente: osserva la classe `dark` e riferisce il tema, che colora la barra del titolo. `src/` non cambia una riga |
+| 2026-11-09 | D41          | **Difetto misurato e chiuso alla radice**: la finestra cresceva a ogni avvio (6-7 px, poi 1-2 px) per l'arrotondamento fra pixel fisici e indipendenti dalla scala. Si ricorda solo ciò che l'utente ha cambiato |
+| 2026-11-09 | D41          | Trovato: `await app.whenReady()` al livello più alto di un entry ESM non finisce mai; il download apriva la finestra di salvataggio intitolata con l'indirizzo `blob:`, ora ha titolo e cartella Documenti |
+| 2026-11-09 | D41          | Dichiarato: l'installatore non è costruito; la chiave ORS va reinserita nel desktop; il testo «browser» del primo avvio resta, decisione del committente; su questa macchina `verify` è rosso per CRLF e per i percorsi di `guardrails.mjs`, già su `main` |
+| 2026-11-09 | D41          | **Prima alpha dell'installatore, 0.0.1**: 122 MB (`app.asar` 2,6 MB, zero `node_modules`), per utente e senza amministratore, non firmata. Installazione silenziosa, avvio e disinstallazione provati: i dati restano intatti. Pagine visive della procedura e aggiornamento non provati |

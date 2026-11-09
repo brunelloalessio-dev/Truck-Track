@@ -45,6 +45,17 @@ esattamente il modo in cui quattro numeri su sei erano già divergenti il 19 ago
 
 **Lo stato misurato sta nella tabella del [README](README.md)**, e solo lì.
 
+## Lavoro in corso, fuori sequenza
+
+**Blocco 11 — Electron, solo Windows, aperto in anticipo il 9 novembre 2026** su richiesta del
+committente ([D41](00-decisioni-tecniche.md), [Step 11](11-electron.md), 7/21 caselle). Sul ramo
+`blocco11/electron-windows`. Il programma si apre e tiene i dati (`npm run electron:start`), e **la
+prima alpha dell'installatore, versione 0.0.1, è costruita e provata** (`npm run dist:win`, non
+firmata). Da non rifare: l'origine `app://truck-track` e il nome della cartella
+dei dati **non si cambiano mai**; il renderer di produzione è la build Vite e non lo costruisce
+electron-vite. Prima di chiudere il blocco: provare il salvataggio del backup fino al file, e
+l'importazione di un backup dentro Electron.
+
 ## La prossima cosa da fare
 
 **Blocco 10 — export.** Il prompt pronto da incollare è in fondo a questo documento.
@@ -273,6 +284,11 @@ aperta del committente: il guscio desktop (11) e il cloud (12) dipendono entramb
    mano e fuori transazione. Il commento di `DepotFormDialog` diceva che andava rivista «se un giorno
    arriva un secondo scrittore»: quel giorno è arrivato. La strada è spostarla dentro `depotRepo` con
    una `db.transaction`.
+10. **I testi che dicono «browser» nel programma desktop.** Il primo avvio dice «L'archivio di questo
+    browser è vuoto», le Impostazioni «I dati vivono in questo browser», la chiave «Resta su questo
+    browser»: nel desktop non è vero. Il committente l'ha **rimandata ai prossimi step** il 9 novembre
+    2026; è una casella dello [Step 11](11-electron.md), con le righe di codice e la condizione che la
+    porta in un blocco — [D41](00-decisioni-tecniche.md).
 
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
 in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
