@@ -30,7 +30,7 @@ async function isFile(file: string): Promise<boolean> {
   try {
     return (await stat(file)).isFile()
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code
+    const code = error instanceof Error && 'code' in error ? error.code : undefined
     if (code === 'ENOENT' || code === 'ENOTDIR') return false
     throw error
   }
@@ -52,9 +52,16 @@ function withPolicy(response: Response): Response {
   })
 }
 
+/**
+ * Legge un file del disco. **L'unico punto** in cui il processo principale usa `net.fetch`, e sempre
+ * su un indirizzo `file://` costruito da un percorso: `scripts/guardrails.mjs` dichiara proprio
+ * questa forma (`DECLARED_CALLS`), e una chiamata diversa resta una violazione di H5.
+ */
+const serveFile = (file: string): Promise<Response> => net.fetch(pathToFileURL(file).toString())
+
 /** Serve la build di Vite (`root`, cioè `dist/`) agli indirizzi `app://truck-track/…`. */
 export function serveApp(root: string): void {
-  const index = pathToFileURL(join(root, 'index.html')).toString()
+  const index = join(root, 'index.html')
 
   protocol.handle(APP_SCHEME, async (request) => {
     try {
@@ -64,10 +71,11 @@ export function serveApp(root: string): void {
       const file = resolveAssetPath(root, url.pathname)
       if (file === null) return new Response('Vietato', { status: 403 })
       if (await isFile(file)) {
-        const response = await net.fetch(pathToFileURL(file).toString())
-        return extname(file) === '.html' ? withPolicy(response) : response
+        const response = await serveFile(file)
+        // Minuscole: su NTFS `INDEX.HTML` apre lo stesso file, e senza questo passerebbe senza CSP.
+        return extname(file).toLowerCase() === '.html' ? withPolicy(response) : response
       }
-      if (isRouterPath(url.pathname)) return withPolicy(await net.fetch(index))
+      if (isRouterPath(url.pathname)) return withPolicy(await serveFile(index))
       return new Response('Non trovato', { status: 404 })
     } catch (error) {
       return new Response(`Errore nel leggere il file: ${String(error)}`, { status: 500 })

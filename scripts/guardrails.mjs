@@ -29,7 +29,7 @@
 // `src/services/geocoding.ts`, `src/services/routing.ts`) e l'hook non scattava mai. Ogni
 // percorso passa da `toPosix` prima di essere confrontato.
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -93,9 +93,10 @@ export const DECLARED_CALLS = [
   {
     id: 'H5',
     file: 'electron/protocol.ts',
-    // Solo le due forme che esistono oggi: un file (`pathToFileURL(file)`) e la pagina d'ingresso
-    // (`index`, a sua volta un `pathToFileURL(…)`). Un `net.fetch` con un'altra forma non passa.
-    call: /\bnet\.fetch\(\s*(?:pathToFileURL\(|index\s*\))/g,
+    // Una forma sola: l'indirizzo nasce da `pathToFileURL(…)`, cioè da un percorso del disco. Non si
+    // fida del nome di una variabile — `net.fetch(index)` passerebbe anche se `index` diventasse un
+    // indirizzo remoto — e per questo `protocol.ts` ha un solo punto, `serveFile`, che la contiene.
+    call: /\bnet\.fetch\(\s*pathToFileURL\(/g,
     reason: '`net.fetch` su un indirizzo file:// serve il file del programma, non un servizio',
   },
 ]
@@ -130,7 +131,8 @@ const RULES = {
   tsIgnore: /@ts-ignore\s*$/m,
   // H4 — `dexie` e l'istanza `db` non escono da src/db/. `dexie-react-hooks` è un'altra cosa ed è
   // lecita in `data.ts`: la regex non la prende perché pretende `dexie` attaccato alla virgoletta.
-  dexieImport: /from\s+['"][^'"]*(dexie|\/db\/db)['"]/,
+  // Prende `from '…'`, `import '…'` e l'`import('…')` dinamico, che le rotte pigre usano già.
+  dexieImport: /(?:from\s+|import\s*\(\s*|import\s+)['"][^'"]*(dexie|\/db\/db)['"]/,
   // H5 — ogni chiamata esterna passa da src/services/cache.ts.
   fetchCall: /\bfetch\s*\(/,
   // H6 — le soglie predefinite di Tailwind sono state tolte dal tema: una `md:` rimasta in giro
@@ -326,4 +328,20 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+/**
+ * «Sono io il programma che gira?» Si confrontano i percorsi **risolti**: `process.argv[1]` è quello
+ * scritto da chi ha lanciato il comando, `import.meta.url` quello già risolto da Node. Con una
+ * giunzione, un `subst` o una lettera di unità di altra maiuscola i due differiscono, e un confronto
+ * diretto farebbe uscire 0 senza stampare niente — un falso verde.
+ */
+function isMain() {
+  try {
+    return (
+      realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))
+    )
+  } catch {
+    return false
+  }
+}
+
+if (isMain()) main()
