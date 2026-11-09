@@ -1,6 +1,6 @@
 # Step 10 — Esportazione e condivisione
 
-> Stato: **[ ] Da fare — 0/15** · Taglia: **M** · Dipende da: Step 06, Step 08
+> Stato: **[~] In corso — 0/15 fatti, 9 a metà** · Taglia: **M** · Dipende da: Step 06, Step 08
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10.
 
@@ -13,19 +13,19 @@ viaggio cartaceo, o dentro un altro sistema.
 
 ### Formati geografici
 
-- [ ] GPX con punti di interesse e traccia, compatibile con i navigatori più diffusi
-- [ ] KML/KMZ per Google Earth e Google My Maps
-- [ ] GeoJSON del percorso completo, per interoperabilità tecnica
+- [~] GPX con punti di interesse e traccia, compatibile con i navigatori più diffusi — generatore puro in `src/services/export/`, manca l'interfaccia
+- [~] KML/KMZ per Google Earth e Google My Maps — generatore puro in `src/services/export/`, manca l'interfaccia
+- [~] GeoJSON del percorso completo, per interoperabilità tecnica — generatore puro in `src/services/export/`, manca l'interfaccia
 
 ### Formati tabellari
 
-- [ ] CSV delle tappe: sequenza, indirizzo, coordinate, orario previsto, carico, note
-- [ ] CSV del rendiconto costi
-- [ ] Esportazione completa in JSON di un viaggio, reimportabile
+- [~] CSV delle tappe: sequenza, indirizzo, coordinate, orario previsto, carico, note — generatore puro in `src/services/export/`, manca l'interfaccia
+- [~] CSV del rendiconto costi — generatore puro in `src/services/export/`, manca l'interfaccia
+- [~] Esportazione completa in JSON di un viaggio, reimportabile — generatore puro in `src/services/export/`, manca l'interfaccia
 
 ### Dai report (arrivate dallo [Step 09](09-report-grafici.md), vedi [D14](00-decisioni-tecniche.md))
 
-- [ ] Esportazione dei dati di ogni grafico in CSV
+- [~] Esportazione dei dati di ogni grafico in CSV — generatore puro in `src/services/export/`, manca l'interfaccia
 - [ ] Stampa del cruscotto in PDF
 
 ### Documenti
@@ -36,8 +36,8 @@ viaggio cartaceo, o dentro un altro sistema.
 
 ### Condivisione rapida
 
-- [ ] Generazione di un collegamento Google Maps con le tappe in sequenza
-- [ ] Collegamento Waze per la tappa successiva
+- [~] Generazione di un collegamento Google Maps con le tappe in sequenza — generatore puro in `src/services/export/`, manca l'interfaccia
+- [~] Collegamento Waze per la tappa successiva — generatore puro in `src/services/export/`, manca l'interfaccia
 - [ ] Copia negli appunti dell'elenco indirizzi
 - [ ] Codice QR del percorso, da inquadrare con il telefono dell'autista
 
