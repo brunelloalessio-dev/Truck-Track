@@ -246,6 +246,13 @@ Ogni chiamata verso geocoding, routing o matrice distanze passa da `src/services
 le richieste in volo, serve dalla cache persistente, limita la frequenza. Le chiavi contengono solo i
 parametri che influenzano il risultato.
 
+## Installatore
+
+**L'installatore si costruisce solo quando il committente lo chiede** (`npm run dist:win`): non alla
+fine di ogni step, e non per verificare una modifica — per provare il programma si usa
+`npm run electron:start`. **La prossima versione è la 1.0.0**, salvo che il committente chieda
+esplicitamente un'alpha; la `version` di `package.json` è quella dell'installatore — [D41].
+
 ## Lingua
 
 Interfaccia e commenti in italiano. Nomi di variabili, funzioni, tipi e file in inglese.

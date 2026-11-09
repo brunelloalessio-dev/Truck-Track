@@ -25,7 +25,7 @@ export default defineConfig({
    * motivo per cui questo perimetro esiste.
    */
   test: {
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/*.test.mjs'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/*.test.mjs', 'electron/**/*.test.ts'],
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
   },

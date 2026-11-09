@@ -48,6 +48,26 @@ L'applicazione si apre su `http://localhost:5173`.
 | `npm run checkboxes` | Verifica che i contatori del piano di lavoro tornino con le caselle |
 | **`npm run verify`** | **Il cancello unico**: tipi, test, linter, formattatore e guardrail |
 
+## Programma desktop (Windows)
+
+Lo stesso programma si apre in una finestra sua, con i dati in una cartella del computer invece che
+in un browser: `%APPDATA%\Truck Track`. Il browser resta un modo valido di usarlo.
+
+| Comando                  | Cosa fa                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `npm run electron:dev`   | Sviluppo con ricaricamento a caldo; i dati stanno in «Truck Track (sviluppo)» |
+| `npm run electron:start` | Costruisce e apre il programma come sarà installato, con i **dati veri**      |
+| `npm run electron:build` | Costruisce soltanto                                                           |
+| `npm run dist:win`       | Costruisce l'installatore in `release\` (non firmato)                         |
+| `npm run brand:assets`   | Rigenera l'icona e le immagini dell'installer                                 |
+
+- **I dati del browser non si spostano da soli.** Dal programma web: Impostazioni → Esporta backup;
+  nel programma desktop, al primo avvio: «Importa un backup». **La chiave di OpenRouteService va
+  reinserita**: non sta nel backup.
+- Dopo `npm install` il binario di Electron può mancare: `node node_modules/electron/install.js`.
+- **La cartella dei dati e il nome del programma non si cambiano**, o il programma riparte vuoto —
+  [D41](docs/work-plan/00-decisioni-tecniche.md).
+
 ## Servizio di calcolo itinerari
 
 L'applicazione **funziona anche senza configurazione**: senza chiave API le distanze sono

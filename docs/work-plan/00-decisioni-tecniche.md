@@ -10,7 +10,7 @@ da capo. Ogni modifica a queste scelte va annotata in fondo, nel changelog.
 
 ## Indice
 
-Quaranta decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
+Quarantuno decisioni in un file solo: **questa tabella esiste per non farlo leggere tutto.** Cerca la
 riga, salta al punto. La colonna «Blocco» dice in quale blocco di lavoro la decisione è stata presa,
 e `—` significa che è anteriore ai blocchi o che è una domanda del committente.
 
@@ -56,6 +56,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D38](#d38--il-blocco-8-la-spesa-senza-mezzo-resta-separata-e-una-cache-per-identità-non-per-contenuto)             | Il blocco 8: la spesa senza mezzo resta separata, e una cache per identità non per contenuto              | 8      |
 | [D39](#d39--il-blocco-9-un-contrassegno-che-vale-su-ogni-riga-e-un-consumo-che-si-misura)                           | Il blocco 9: un contrassegno che vale su ogni riga, e un consumo che si misura                            | 9      |
 | [D40](#d40--il-blocco-9-bis-un-percorso-che-non-tiene-niente-in-ostaggio-e-un-avanzamento-che-non-si-scrive)        | Il blocco 9 bis: un percorso che non tiene niente in ostaggio, e un avanzamento che non si scrive         | 9 bis  |
+| [D41](#d41--il-blocco-11-aperto-in-anticipo-un-programma-che-tiene-i-dati-e-i-nomi-che-non-si-cambiano)             | Il blocco 11, aperto in anticipo: un programma che tiene i dati, e i nomi che non si cambiano             | 11     |
 
 ---
 
@@ -2895,107 +2896,309 @@ nessun blocco recente ha toccato.
 
 ---
 
+## D41 — Il blocco 11, aperto in anticipo: un programma che tiene i dati, e i nomi che non si cambiano
+
+Il 9 novembre 2026 il committente ha chiesto Electron **adesso**, prima del blocco 10 e **solo per
+Windows**, con il motivo scritto: «è più facile per me mantenere salvati i dati fino a quando
+facciamo 10 e 12». Questa decisione dice che cosa quella richiesta scavalca, che cosa lascia com'è, e
+che cosa si è misurato prima di scrivere codice.
+
+### Che cosa scavalca, e che cosa no
+
+**Scavalca due giudizi.** [D27](#d27--il-futuro-del-database-resta-aperto-e-questo-è-ciò-che-si-fa-intanto)
+aveva scelto di **non** anticipare Electron e aveva chiamato la forma ridotta — guscio con IndexedDB
+invariato — «innocua ma compra poco». E l'ordine di [D14](#d14--il-piano-si-ordina-per-lavoro-non-per-numero)
+metteva il desktop dopo l'export. Qui decide il committente, e il motivo è suo: chi installa un
+programma ha i dati in una cartella sua e non in un browser che può svuotarli.
+
+**Non scavalca la domanda di D27**, che resta aperta: _chi installa e chi apre da un link devono
+vedere gli stessi dati?_ Il programma desktop ha un archivio **proprio**, non condiviso con quello del
+browser, e un backup resta l'unico modo di portare i dati dall'uno all'altro. [R03](rischi-e-note.md)
+non si chiude per chi apre dal browser, e il primo vincolo di D27 — **il browser conta** — resta vero:
+`npm run dev` e l'applicazione web non sono cambiati.
+
+### Perché basta un guscio, e non serve toccare lo strato dati
+
+Verificato in una prova isolata e poi sul programma vero, su Windows 11 con Electron 45.2.3:
+
+- **IndexedDB persiste fra un avvio e l'altro** con lo schema `app://truck-track`: un contatore scritto
+  vale 0, 1, 2 in tre avvii di fila, e i dati dimostrativi caricati ci sono ancora dopo aver chiuso e
+  riaperto il programma.
+- **`navigator.storage.persisted()` vale `true` al primo avvio**, senza chiederlo. È l'esatto
+  contrario del browser, dove Chromium risponde no in silenzio: lo sfratto che D27 descriveva
+  («lo sfratto prende tutto») qui non si presenta. Zero righe di `src/db/` cambiate.
+
+### L'origine non si cambia mai, e nemmeno il nome della cartella dei dati
+
+**`app://truck-track` è l'origine con cui Chromium indicizza IndexedDB.** `file://` ne avrebbe una per
+ogni percorso, e spostare la cartella del programma farebbe sparire l'archivio. Lo schema è dichiarato
+privilegiato — `standard` perché il router usa la cronologia del browser, `secure` perché MapLibre
+vuole un contesto sicuro, `supportFetchAPI` — e `electron/protocol.ts` serve `dist/`.
+
+**Il nome della cartella dei dati è `productName` di `package.json`**, cioè «Truck Track»
+(`%APPDATA%\Truck Track`), e **non** il `productName` della configurazione di electron-builder: la
+prova isolata ha dato `spike-tt` per questo. Cambiare l'uno o l'altro **non dà nessun errore**: il
+programma riparte vuoto, con l'archivio vecchio ancora sul disco e irraggiungibile. Per questo un test
+(`electron/identity.test.ts`) fissa entrambi, e cambiarli costa una decisione e non una svista.
+
+In sviluppo i dati stanno in «Truck Track (sviluppo)», e a dirlo è **`ELECTRON_RENDERER_URL`**, non
+`app.isPackaged`: lo stesso eseguibile può girare non impacchettato sulla build di produzione
+(`npm run electron:start`), e lì i dati sono quelli veri.
+
+### Il renderer di produzione non lo costruisce electron-vite
+
+**electron-vite forza `base: './'` nella build di produzione del renderer**, ignorando quello
+dichiarato (`node_modules/electron-vite/dist/chunks/lib-DoUt4oMD.js`, riga 571). Con un router a
+percorsi, su `/fleet/abc` lo script cercato in `/fleet/assets/…` riceve la pagina HTML, e l'errore è
+un «MIME type text/html» che non dice niente. **Misurato**, non dedotto.
+
+Quindi: il renderer di produzione è la build Vite di sempre (`npm run build` → `dist/`, base `/`),
+servita da `app://`; electron-vite costruisce **solo il processo principale e il preload**, e il
+renderer compare nella sua configurazione solo in sviluppo, dove riusa `plugins` e `resolve` di
+`vite.config.ts` invece di ridichiararli. L'avviso «renderer config is missing» in produzione è
+atteso. Il gestore dello schema **non** risponde con la pagina HTML a un percorso che ha
+un'estensione: uno script mancante deve fallire come tale.
+
+### La finestra, e ciò che la pagina non può fare
+
+`contextIsolation` e `sandbox` accesi, `nodeIntegration` spento. Misurato dentro la pagina: `process`
+non esiste e `require('fs')` non espone `readFileSync`. La navigazione fuori dall'origine è bloccata, e
+i collegamenti `https` — le attribuzioni di MapLibre — si aprono nel browser di sistema; gli strumenti
+per sviluppatori ci sono solo in sviluppo. `resolveAssetPath` rifiuta `..`, barre rovesce (su Windows
+`..\` risale come `../`), lettera di unità, byte nullo e codifiche rotte, ed è coperta da test.
+
+**Il preload non espone niente alla pagina.** Ha un lavoro solo, a senso unico: osserva la classe
+`dark` sull'elemento radice e dice al processo principale quale tema è acceso, che colora la barra del
+titolo di conseguenza (`nativeTheme.themeSource`) e lo ricorda in `theme.txt` perché la barra abbia il
+colore giusto già al primo disegno. **`src/` non sa di Electron e non cambia una riga.** Verificato in
+entrambi i temi. È costruito in CommonJS: un preload in una finestra isolata non può essere un modulo
+ES.
+
+### Che cosa si è trovato misurando
+
+- **`await app.whenReady()` al livello più alto di un entry ESM non finisce mai**: Electron emette
+  `ready` dopo aver caricato il modulo. Va scritto `.then`, e il commento sta in `main.ts`.
+- **Una finestra fuori schermo non può essere più grande dello schermo**: Electron la riduce in
+  silenzio e l'immagine esce ritagliata e stirata. `scripts/make-brand-assets.mjs` sceglie una scala che
+  ci stia e **ricontrolla la misura catturata**, e chiede il rettangolo del contenuto perché Windows 11
+  disegna un bordo di 1 px anche alle finestre senza cornice.
+- **La finestra cresceva a ogni avvio.** Passare posizione e misura al costruttore la faceva crescere di
+  6-7 px; impostarle dopo la creazione la riduceva a 1-2 px, per l'arrotondamento di Electron fra pixel
+  fisici e indipendenti dalla scala (schermo al 110%). Misurato: 1073 → 1079 in quattro cicli. La
+  correzione vera è **ricordare solo ciò che l'utente ha cambiato**, con una tolleranza di 4 px
+  (`hasChanged` in `electron/windowBounds.ts`): quattro aperture senza toccare niente lasciano il file
+  identico, e uno spostamento vero si salva.
+- **Un download dal collegamento `<a download>` apre la finestra di salvataggio di Windows**, ma la
+  intitola con l'indirizzo interno (`blob:app://truck-track/…`). `electron/downloads.ts` le dà un titolo
+  leggibile, la cartella Documenti e il filtro sul tipo di file. La scelta di dove salvare resta
+  all'utente: un backup che finisce in una cartella che nessuno ha scelto è un backup che nessuno
+  ritrova.
+- **Dall'origine `app://truck-track`** Nominatim e i tasselli cartocdn rispondono 200, e il preflight
+  CORS di OpenRouteService risponde `Access-Control-Allow-Origin: *` identico a quello che dà a
+  `http://localhost:5173`. MapLibre disegna con WebGL 2 e il pianificatore si apre.
+- **`npm install electron` non ha scaricato il binario** su questa macchina: serve
+  `node node_modules/electron/install.js`. È scritto nello Step 11.
+- **L'installazione ha spostato 17 pacchetti già presenti** — `rolldown` da 1.2.4 a 1.2.18,
+  `@oxc-project/types`, `@jridgewell/sourcemap-codec` — dentro i loro intervalli di versione, perché
+  electron-vite ne chiede di più recenti. Tipi, test e build passano; si dichiara perché `rolldown` è il
+  bundler della build web.
+
+### La revisione del `critic`: nessun rischio per i dati, otto difetti veri, corretti
+
+Il `critic` ha letto tutti i file di `electron/` e non ha trovato **niente che perda o corrompa dati
+dell'utente** né un buco di sicurezza sfruttabile senza già controllare uno script nella pagina. Ha
+trovato difetti nel percorso di errore e nei casi limite, che si sono corretti nello stesso blocco:
+
+- **`.then(start, onRejected)` non vede le eccezioni lanciate da `start`.** Se `start` lanciava, il
+  processo restava vivo senza una finestra e con il blocco di istanza singola preso: ogni apertura
+  successiva «non partiva» più. Ora `.then(start).catch(failStart)`, che chiude con `app.exit(1)`.
+  Stesso difetto nello script delle immagini, dove `window-all-closed` vuoto lo lasciava appeso.
+- **Il tema nativo faceva chiaro, scuro, chiaro a ogni avvio** per chi aveva scelto il chiaro: il
+  preload riferiva lo stato iniziale, `class="dark"` fisso di `index.html`, prima che l'applicazione
+  lo cambiasse. Ora il preload riferisce solo i **cambi**, una volta sola e a cose assestate (2 s)
+  lo stato vero, che corregge il caso raro in cui il tema ricordato e quello dell'archivio
+  divergono; il processo principale ignora un tema uguale a quello acceso, e non scrive più su disco
+  a ogni messaggio.
+- **«Chiuso alla radice» era vero solo per la finestra non toccata.** Se l'utente ne spostava una,
+  si salvavano anche larghezza e altezza rilette, già gonfiate. Ora `settleBounds` tiene, **per ogni
+  lato** che non si è mosso oltre la tolleranza, il valore già nel file. Misurato su finestre vere:
+  quattro sessioni con uno spostamento di 33 px lasciano larghezza e altezza a 1073×692.
+- **Una finestra salvata massimizzata su un monitor scollegato si apriva non massimizzata**, perché
+  «massimizzata» dipendeva da `bounds`. `planOpening` lo decide in un posto solo e lo prova; la misura
+  predefinita si stringe all'area di lavoro, perché 860 di altezza esce da un 1366×768.
+- **La finestra «Informazioni» diceva «nella cartella del programma»**, ma i dati stanno in
+  `%APPDATA%\Truck Track`: chi la leggeva poteva credere che disinstallare toccasse i dati.
+- **`resolveAssetPath` lasciava passare** i due punti oltre il primo segmento (flussi NTFS come
+  `app.js::$DATA`, che restituiscono lo stesso file), i nomi riservati ai dispositivi (`/CON`, `/nul.js`)
+  e i punti o spazi finali. Nessuno usciva dalla radice, ma ora sono rifiutati e provati.
+- **Il gestore dello schema** trasformava ogni errore di `stat` in «non è un file», cioè nella pagina HTML:
+  ora solo `ENOENT` e `ENOTDIR` lo sono, e ogni altro errore diventa un 500 che lo dice.
+- **Mancavano `will-redirect` e `render-process-gone`** (una finestra vuota senza spiegazione se la
+  pagina muore con la mappa); in sviluppo l'identificativo di Windows è `.dev`, così non si raggruppa
+  con il programma installato; `ELECTRON_RENDERER_URL` si ignora nel programma impacchettato; e i test di
+  `electron/` girano in `node` e non in jsdom, con quelli che mancavano a `rememberWindow` e a
+  `windowStateFile`.
+
+**Che cosa non si è corretto, e il motivo.** Un gestore dei permessi che nega tutto potrebbe rompere
+`navigator.storage.persist()`, da cui dipende ciò che l'archivio dichiara: **prima si misura**, e
+sta in una casella dello Step 11 insieme a una CSP e a `will-frame-navigate` — difese in profondità,
+non sfruttabili oggi. Il menu contestuale è una funzione, non un difetto, ed è un'altra casella. E i
+guardrail **non coprono `electron/`**: lo script misura solo `src/` e l'hook solo `/src/`; estenderli
+va fatto insieme alla correzione dei percorsi con `/` su Windows, e `net.fetch(` farà scattare un falso
+positivo di H5.
+
+### Le tre dipendenze
+
+`electron`, `electron-vite` ed `electron-builder`, tutte MIT e **solo `devDependencies`**: zero peso sul
+bundle web. Sono quelle che lo [Step 11](11-electron.md) già nomina e che il committente ha chiesto.
+Manutenzione attiva (Electron 45.2.3, electron-vite 6.0.0, electron-builder 26.18.0), electron-vite
+dichiara Vite 8 fra i peer. **Il costo che non si vede nel bundle:** Electron scarica un binario di
+oltre cento megabyte per chiunque installi le dipendenze.
+
+### Che cosa resta aperto, con la condizione
+
+- **L'installatore è la prima alpha, 0.0.1, non firmata**: Windows mostrerà «Editore sconosciuto».
+  Misurato: `Truck Track Setup 0.0.1 alpha.exe` pesa 122 MB, e `app.asar` solo 2,6 MB con 31 file e
+  nessun `node_modules` (`'!node_modules'` in `files` funziona: React, MapLibre e il resto sono già
+  dentro `dist/`). Si costruisce senza amministratore e senza errori di firma. **Provato con
+  un'installazione silenziosa** in una cartella di prova: crea i collegamenti e la voce in «App
+  installate», il programma installato parte con titolo, icona e versione giusti, e disinstallarlo
+  toglie tutto e **lascia intatti i dati**. Le pagine visive della procedura le ha provate il
+  committente installandola sul proprio computer («sembra essere ok»). Non provato: l'aggiornamento
+  sopra una versione già installata, un'altra macchina.
+- **La chiave di OpenRouteService va reinserita nel programma desktop.** Sta in `localStorage`, fuori dal
+  backup per [D28](#d28--la-tenuta-dei-dati-primo-avvio-esplicito-e-ciò-che-non-entra-nel-backup-esce-da-dexie),
+  e l'origine è nuova. Vale per chiunque porti i dati dal web al desktop.
+- **I testi che dicono «browser»** — il primo avvio («L'archivio di questo browser è vuoto»), le
+  Impostazioni, l'avviso di backup, la chiave — nel programma desktop non sono veri. D28 chiede che il
+  titolo dica il fatto, quindi correggerli non la contraddice; non sono stati toccati perché il
+  committente ha chiesto di lasciare il resto com'è, e **li ha rimandati ai prossimi step** il 9
+  novembre 2026. Sono una casella dello [Step 11](11-electron.md), con le righe di codice e la
+  condizione che la porta in un blocco.
+- **Il salvataggio del backup è provato fino alla comparsa della finestra e al suo titolo, non fino al
+  file scritto**, e l'importazione di un backup dentro Electron non è stata provata.
+- **macOS**: menu, icone, DMG, firma e notarizzazione restano caselle aperte e dichiarate tali.
+- **Su questa macchina `npm run verify` esce rosso per due difetti che c'erano già**: il checkout ha
+  fine riga CRLF (`core.autocrlf=true`) e `format:check` segnala 387 file; e `scripts/guardrails.mjs`
+  confronta percorsi con `/` e su Windows non riconosce `src/db/` e `src/services/`, quindi segnala
+  quattro violazioni HARD che non esistono. **Misurato su `main` pulito**, quindi non dipendono da
+  questo blocco. Tipi, test e lint passano, e i file nuovi sono formattati.
+
+---
+
 ## Changelog delle decisioni
 
-| Data       | Decisione    | Modifica                                                                                                                                                                                  |
-| ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-08-18 | D01-D09      | Versione iniziale, confermata con il committente                                                                                                                                          |
-| 2026-08-18 | D06          | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                                       |
-| 2026-08-18 | D10          | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                                        |
-| 2026-08-18 | D06, Step 14 | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                                              |
-| 2026-08-18 | D11          | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                                  |
-| 2026-08-18 | D12          | Identità visiva monocromatica, colore riservato allo stato                                                                                                                                |
-| 2026-08-18 | D13          | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                                      |
-| 2026-08-18 | D14          | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                               |
-| 2026-08-18 | D14          | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                                             |
-| 2026-08-18 | D15          | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                                              |
-| 2026-08-18 | D16          | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                                      |
-| 2026-08-18 | D17          | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                                            |
-| 2026-08-18 | D08, D17     | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                                      |
-| 2026-08-18 | D13          | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                                        |
-| 2026-08-18 | D18          | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                                       |
-| 2026-08-18 | D19          | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                                           |
-| 2026-08-18 | D20          | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                                    |
-| 2026-08-18 | D21          | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                                 |
-| 2026-08-18 | D22          | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                               |
-| 2026-08-18 | D23          | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato                |
-| 2026-08-18 | D14, Step 15 | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                                    |
-| 2026-08-19 | D24          | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                                            |
-| 2026-08-19 | D24, Step 07 | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                                      |
-| 2026-08-19 | D25          | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»                     |
-| 2026-08-19 | D25, D23     | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                                |
-| 2026-08-19 | D26          | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                                  |
-| 2026-08-19 | D24          | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                                    |
-| 2026-08-19 | D25          | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                                           |
-| 2026-08-19 | D28          | Blocco 2 bis: primo avvio come scelta esplicita, chiave ORS e data del backup fuori da Dexie, modulo unico degli errori, fasi di avvio                                                    |
-| 2026-08-19 | D29          | Contrasto dei token di stato misurato nel contesto e corretto nel tema chiaro; movimento ridotto rispettato; salto al contenuto                                                           |
-| 2026-08-19 | D13          | **Aggiunta una quinta conseguenza**: il documento non ha il focus, quindi `:focus` non corrisponde a nulla e nessuna regola CSS agganciata al focus è verificabile                        |
-| 2026-08-19 | D13          | **Aggiunta una sesta conseguenza**: il menu a tendina di un `<select>` nativo non si apre, quindi una scelta si verifica sull'evento `change` e non simulando l'apertura                  |
-| 2026-08-19 | D27          | **Confermata sul campo**: `persist()` rifiutata in silenzio da Chromium alla prima richiesta — «no» è davvero il caso normale                                                             |
-| 2026-08-19 | D30          | Decisa dal committente: le righe di elenco stanno a `h-9` e non sono controlli; i controlli del pianificatore si allineano alla scala; l'iniziale in grassetto è un'eccezione dichiarata  |
-| 2026-08-19 | D31          | Blocco 3: la versione del **file** di backup va a 2 e Dexie resta a `version(1)`; la catena di innalzamento nasce con un passo identità dichiarato e un campione v1 congelato             |
-| 2026-08-19 | D31          | `timeWindow` in minuti dalla mezzanotte, con il limite dichiarato della mezzanotte; l'assenza di `priority` **è** la priorità normale, e si cancella con `undefined` esplicito            |
-| 2026-08-19 | D24, Step 06 | **Attuata**: `demandPallets` e `capacityPallets` esistono e si compilano; il commento sul controllo cumulativo è in `optimizer.ts`                                                        |
-| 2026-08-19 | D32          | Blocco 4: la cadenza si conta dalla scadenza vecchia; per le persone la data si chiede; `legs` entra e il motivo del ripiego no                                                           |
-| 2026-08-19 | D32, D26     | **Difetto misurato e corretto**: con il filtro sugli archiviati al valore predefinito, archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo                                    |
-| 2026-08-19 | D32, Step 06 | **Corretta una premessa**: `legs` e il motivo del ripiego non richiedevano una migrazione dedicata; il motivo per farli ora è un altro                                                    |
-| 2026-08-19 | D32, S1      | L'odometro resta in chilometri: è la lettura di uno strumento, non una distanza calcolata. Eccezione dichiarata                                                                           |
-| 2026-08-19 | D33          | Blocco 5: il prezzo del carburante ha una data di validità; il ripiego è «il più vecchio conosciuto», ed è la strada normale il giorno della migrazione                                   |
-| 2026-08-19 | D33, Step 02 | **Attuata la separazione di `Settings`**, rimandata qui dal blocco 4: prezzi e tariffe operative diventano righe per azienda                                                              |
-| 2026-08-19 | D33          | `Powertrain` nasce separato da `FuelType`: «ibrido» è una motorizzazione e non ha un prezzo. `CostBreakdown.fuelLiters` significa solo litri, e `energyKwh` gli si affianca               |
-| 2026-08-19 | D33, D31     | File di backup alla **4** e Dexie alla **3**: i due numeri restano diversi di uno, come D31 pretende                                                                                      |
-| 2026-08-19 | D33          | Decisa dal committente: `costPerKmExtra` **si affianca** al costo reale ricavato dal registro invece di essere sostituito; entrano tutte le voci intestate al mezzo                       |
-| 2026-08-19 | D33, Step 08 | `optimizer.costPerKm` smette di avere una formula propria e chiama `computeCost`: l'ottimizzatore assegnava a costi diversi da quelli rendicontati                                        |
-| 2026-08-19 | D33          | **Difetto misurato e corretto**: tornando a «Termica», i campi elettrici restavano in archivio; e `Number(null)` trasformava un campo vuoto in uno zero                                   |
-| 2026-08-19 | D34          | Blocco 6: la funzione obiettivo è il **costo intero** e non il €/km — misurato, 1.691 € contro 989 € con il solo €/km                                                                     |
-| 2026-08-19 | D34, D05     | Aggiunta la passata di **relocate fra i giri**: la costruzione greedy è miope, e una tappa spostata a mano valeva il 20% del totale                                                       |
-| 2026-08-19 | D34          | Un'assegnazione **non ha un `isStale`**: si riverifica contro le tappe di adesso, e così si vede anche un carico cresciuto dopo                                                           |
-| 2026-08-19 | D34, D24     | **Attuato il terzo canale**: una tappa con bancali su un mezzo che non li dichiara si assegna e si segnala, dalla funzione fino alla schermata                                            |
-| 2026-08-19 | D34, D12     | I mezzi sulla mappa si distinguono per **lettera e peso del tratto**, non per colore: la casella dello Step 07 chiedeva una tinta per mezzo                                               |
-| 2026-08-19 | D34          | **Difetto misurato e corretto**: i carichi dei dati dimostrativi non stavano nel mezzo che li portava — 3.660 kg su un furgone da 1.400                                                   |
-| 2026-08-19 | D35          | Blocco 6 bis: sotto `desktop` il pianificatore mostra **un pannello per volta**; la soglia è una somma — 380 + 380 + 228 = 1.008                                                          |
-| 2026-08-19 | D35          | Il riepilogo del viaggio è una riga che si apre: a 720 px di altezza occupava **411 px** e all'elenco delle tappe ne restavano **86**                                                     |
-| 2026-08-19 | D35, D19     | **Difetto misurato e corretto, causa unica di tre sbordi**: `touch:min-w-11` sostituisce il `min-width: auto`, e il pulsante si stringe sotto la propria etichetta — 119, 26 e 6 px       |
-| 2026-08-19 | D35, D22     | **Corrette due voci del censimento**: «Linea Adriatica» è un `truncate` che taglia, e la notifica non esce dallo schermo — casella rientrata con la misura scritta                        |
-| 2026-08-19 | D35          | **Difetto trovato guardando**: il grafico dei costi mostrava «4k €» al posto di 14.000 €, per un margine sinistro negativo con asse a larghezza fissa                                     |
-| 2026-08-19 | D35, D19     | Seconda eccezione dichiarata ai 44 px: i **segnaposti** restano a 26, perché a 44 si coprirebbero fra loro; i controlli di zoom crescono davvero                                          |
-| 2026-08-19 | D35          | **Difetto nato nel blocco**: una `className` che varia su un contenitore di MapLibre cancella `maplibregl-map`, e il canvas esce dal proprio riquadro                                     |
-| 2026-08-19 | D35          | Giro su tutte le schermate a 375 px: **la targa smette di sparire** sotto `tablet:`, e con lei i km di una voce di registro, il nome dell'autista e lo stato «archiviato»                 |
-| 2026-08-19 | D35          | Le **tessere numeriche** passano al conteggio automatico con un pavimento: a colonne fisse il numero usciva dalla propria scheda — «66.306 km» in 140 px a 1024                           |
-| 2026-08-19 | D35          | **Limite dichiarato**: la mappa nasce dentro un `display: none` e in Chromium è misurato che funziona; su WebKit va provato su un dispositivo vero                                        |
-| 2026-08-19 | D36          | Blocco 6 ter: il piano riletto per intero — **nove ribaltamenti proposti, quattro passati**, cinque respinti dalla controverifica                                                         |
-| 2026-08-19 | D36          | **Difetto misurato e corretto**: la conferma di eliminazione di un'azienda nominava tre cose su dodici tabelle svuotate                                                                   |
-| 2026-08-19 | D36          | Ogni cosa vive in un posto solo: **quattro numeri su sei divergevano** fra README e RIPRENDI-QUI. Le misure stanno solo nella tabella del README                                          |
-| 2026-08-19 | D36          | La storia dei blocchi esce da `RIPRENDI-QUI.md`, che era a 666 righe, e va in **`storia.md`**                                                                                             |
-| 2026-08-19 | D36          | **Due stati e non tre**: una casella aperta o è in un blocco, o dichiara la condizione che ce la porterebbe. Il precedente è l'export CSV, che non fu di nessuno dei due                  |
-| 2026-08-19 | D36, D14     | Le regole hanno **una implementazione sola**, `scripts/guardrails.mjs`: l'hook trattava H5 come avviso mentre CLAUDE.md lo dichiara HARD                                                  |
-| 2026-08-19 | D36          | **H3 entra nell'hook**: è un conteggio di righe, non una regola ambigua, e l'hook gira dopo la scrittura. H2 resta fuori — 12 falsi positivi su 140 file, misurati                        |
-| 2026-08-19 | D36          | **Un cancello sempre rosso non è un cancello**: le eccezioni si dichiarano nello script con il proprio ADR, e una violazione nuova lo fa comunque fallire                                 |
-| 2026-08-19 | D36          | **Difetti misurati nel frammento di misura stesso**: 17 falsi positivi da `elementFromPoint` fuori schermo, e 5 dal sondare gli angoli di un controllo arrotondato                        |
-| 2026-08-19 | D36, D14     | **Tre spostamenti valutati e scartati con la prova**: il blocco 7 non si spezza (45 riferimenti diventerebbero ambigui), il 9 non passa prima dell'8, lo Step 13 tiene le proprie caselle |
-| 2026-08-19 | D14          | **Due spostamenti reggono**: `npm run verify` passa al 6 ter perché ha tre dipendenti nati oggi; le due caselle dell'itinerario dello Step 06 vanno al blocco 7                           |
-| 2026-08-19 | D36          | `critic` e `supervisor` aggiornati: citavano H1–H5 e S1–S3 quando i guardrail sono **H1–H6 e S1–S6**                                                                                      |
-| 2026-08-19 | D36          | **Il costo di una sessione, misurato**: l'85% è il fan-out multiagente, non la lettura dei documenti. Un fan-out si dimensiona sui file da aprire; la controverifica resta                |
-| 2026-08-19 | D36          | `CLAUDE.md` da 409 a 339 righe: la regola e il numero restano, il racconto va nell'ADR — **1.700 token in meno a ogni richiesta**. E questo file guadagna un indice                       |
-| 2026-08-19 | D37          | Blocco 7 chiuso: 48 caselle su cinque step, nell'ordine dichiarato — sedi, aggregazione per mezzo unica, ambiente di test, schermate                                                      |
-| 2026-08-19 | D37          | `LocationPicker` unico, riusato da sedi e luoghi: ricerca indirizzo, clic sulla mappa, trascinamento del marcatore via estensione additiva di `MapView`                                   |
-| 2026-08-19 | D37          | `Company.logo`: data URL ridimensionata a 256×256, limite di 150 kB dopo la compressione — non entra intatto nel file di backup                                                           |
-| 2026-08-19 | D37          | `VehicleRoute.fallbackReason` distingue quattro cause del ripiego, con i codici ORS 2009/2010 verificati sulla documentazione ufficiale — non tutte portano alla stessa pastiglia         |
-| 2026-08-19 | D37          | **Difetto misurato e corretto**: il filtro «disponibilità» confrontava un istante ISO con un giorno e non trovava mai un mezzo impegnato, in silenzio                                     |
-| 2026-08-19 | D37          | **Stesso difetto in due file**: `new Date().toISOString()` al posto di `todayIso()`, che sbaglia «oggi» nelle ore serali italiane — trovato dal `critic` due volte nella stessa fase      |
-| 2026-08-19 | D37, D19     | I collegamenti di attribuzione della mappa crescono a 44 px in `@variant touch`, non una quarta eccezione dichiarata: crescere non rompeva nulla, a differenza del segnaposto             |
-| 2026-08-19 | D37          | **Sesta trappola nel frammento di misura**: un `<tspan>` di un grafico Recharts non ha uno sbordo vero, e `scripts/measure-screen.js` ora esclude `instanceof SVGElement`                 |
-| 2026-08-19 | D37, D36     | Il fan-out si divide anche senza controverifica di sequenza quando due fasi non condividono un file: Fase 2 e Fase 3 sono partite insieme, senza aspettare                                |
-| 2026-08-19 | D37, D15     | **Chiusa l'ultima eccezione H4**: `src/app/data.ts` passa ora dai repository in tutti i punti, due metodi `listByCompany` aggiunti dove mancavano                                         |
-| 2026-08-19 | D38          | Blocco 8, deciso prima del codice: la spesa di manutenzione senza mezzo resta separata e non si ripartisce; il filtro mezzi include il viaggio invece di spaccarne il costo               |
-| 2026-08-19 | D38          | La cache dei report memorizza per identità del riferimento di `useLiveQuery`, non per hash di contenuto: `Stop` non porta `updatedAt`, e un hash costerebbe quanto il calcolo diretto     |
-| 2026-08-20 | D39          | Blocco 9: `Company.kind` **obbligatorio** con `version(4)` e passo di backup `4→5`; l'alternativa dell'accessore unico è scartata con il motivo                                           |
-| 2026-08-20 | D39, D23     | **Misurato**: nessuna schermata somma su più aziende. La sola falla era il ripiego alfabetico di `useActiveCompanyId`, che poteva eleggere il garage a titolare attivo                    |
-| 2026-08-20 | D39          | Decisa dal committente: le scadenze del garage **entrano** nel riquadro delle incombenze. Eccezione dichiarata: una scadenza non è una somma di denaro                                    |
-| 2026-08-20 | D39, D33     | `CostInput.activeItems` spegne fisso e autista. Il predefinito è facoltativo e **non** contraddice l'obbligatorietà di `date`: là era sbagliato per quasi tutti, qui è giusto per tutti   |
-| 2026-08-20 | D39          | **Difetto misurato**: uno zero su `driverCostPerHour` non azzera niente — `\|\|` ripiega sulla tariffa d'azienda. È il motivo per cui serve il parametro e non basta il campo             |
-| 2026-08-20 | D39          | **Difetto trovato leggendo**: il confronto consumo dichiarato/effettivo era **tautologico** su ogni mezzo termico. Il consumo misurato lo rende vero, anche sui mezzi aziendali           |
-| 2026-08-20 | D39          | Limite dichiarato: il consumo misurato **non è storicizzato**, quindi correggerlo rivalorizza all'indietro. Il form scrive accanto al campo quanti viaggi cambieranno                     |
-| 2026-08-20 | D39, Step 15 | Decise dal committente: **i motocicli sono cancellati** (cade con loro la decisione sul profilo ORS) e il **registro dei pieni** esce dal blocco — un «pieno» non è un'unità sola         |
-| 2026-08-20 | D39, D14     | **Step 18 nuovo** su richiesta del committente: primo avvio guidato, blocco 9 bis. Il suo primo passo chiede «azienda o garage», e quella scelta nasce nel blocco 9                       |
-| 2026-08-20 | D40          | Blocco 9 bis: il percorso guidato vive su una rotta fuori da `AppLayout`, l'avanzamento si deduce dall'archivio, e il percorso modifica solo ciò che ha creato lui                        |
+| Data       | Decisione     | Modifica                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | D01-D09       | Versione iniziale, confermata con il committente                                                                                                                                                                                                                                                                                                                                       |
+| 2026-08-18 | D06           | i18next sostituito da vocabolario centralizzato, dipendenza rimossa                                                                                                                                                                                                                                                                                                                    |
+| 2026-08-18 | D10           | MapLibre bloccato alla 5.24 dopo problemi con la 6                                                                                                                                                                                                                                                                                                                                     |
+| 2026-08-18 | D06, Step 14  | **Rivisti da D11**: la libreria di componenti è Radix diretto, non shadcn/ui                                                                                                                                                                                                                                                                                                           |
+| 2026-08-18 | D11           | Radix Primitives dentro i wrapper esistenti, con i sei motivi verificati                                                                                                                                                                                                                                                                                                               |
+| 2026-08-18 | D12           | Identità visiva monocromatica, colore riservato allo stato                                                                                                                                                                                                                                                                                                                             |
+| 2026-08-18 | D13           | A scheda nascosta non avanzano fotogrammi, animazioni né transizioni                                                                                                                                                                                                                                                                                                                   |
+| 2026-08-18 | D14           | Il piano si ordina per blocchi di lavoro; ogni spostamento ha il suo motivo                                                                                                                                                                                                                                                                                                            |
+| 2026-08-18 | D14           | **Rivista un'ipotesi**: 15 e 13 non sono la stessa modifica al modello dati, ma 15 precede 13                                                                                                                                                                                                                                                                                          |
+| 2026-08-18 | D15           | Backup dentro `src/db/`; censita la terza violazione H4 in `src/app/data.ts`                                                                                                                                                                                                                                                                                                           |
+| 2026-08-18 | D16           | `Company.color` rimosso: scritto e mai letto da quando l'interfaccia è monocromatica                                                                                                                                                                                                                                                                                                   |
+| 2026-08-18 | D17           | Prettier misurato sullo stile esistente; larghezza 100 con la curva a supporto                                                                                                                                                                                                                                                                                                         |
+| 2026-08-18 | D08, D17      | **Rivisto**: il linter è oxlint, non ESLint — typescript-eslint rifiuta TypeScript 7                                                                                                                                                                                                                                                                                                   |
+| 2026-08-18 | D13           | **Aggiunta una quarta conseguenza**: a scheda nascosta non arriva nessuna notifica di ridimensionamento, `ResizeObserver` compreso                                                                                                                                                                                                                                                     |
+| 2026-08-18 | D18           | Due soglie, `tablet` e `desktop`; i nomi predefiniti di Tailwind rimossi dal tema, con il guardrail H6 a difenderli                                                                                                                                                                                                                                                                    |
+| 2026-08-18 | D19           | `touch:` si decide dal puntatore oppure dalla larghezza; i bersagli crescono a 44 px invece di allargare l'area                                                                                                                                                                                                                                                                        |
+| 2026-08-18 | D20           | L'elenco viaggi ha una struttura sola che va a capo, e le larghezze di colonna vivono in un posto solo                                                                                                                                                                                                                                                                                 |
+| 2026-08-18 | D21           | **Nuovo Step 17** su richiesta del committente: 17A diventa il blocco 4, prima del modello dei costi; i blocchi successivi scalano di uno                                                                                                                                                                                                                                              |
+| 2026-08-18 | D22           | Lo sbordo orizzontale si misura sui contenitori che scorrono, non sul documento: `main` ne nascondeva 71 px                                                                                                                                                                                                                                                                            |
+| 2026-08-18 | D23           | Decise dal committente: le due scadenze spariscono da `Vehicle` con migrazione; il garage personale è un titolare come l'azienda, e il proprietario polimorfo è cancellato                                                                                                                                                                                                             |
+| 2026-08-18 | D14, Step 15  | **Rivisto**: senza il proprietario polimorfo cade il motivo che ordinava 15 prima di 13. L'ordine resta, il vincolo no                                                                                                                                                                                                                                                                 |
+| 2026-08-19 | D24           | Decise dal committente: i bancali sono una terza dimensione opzionale, il ritiro non si modella, il rimorchio è un mezzo unico                                                                                                                                                                                                                                                         |
+| 2026-08-19 | D24, Step 07  | **Chiusa una domanda aperta**: il controllo di capacità cumulativo di `assignStopsToVehicles` non è un'approssimazione, è corretto — e va commentato                                                                                                                                                                                                                                   |
+| 2026-08-19 | D25           | Decise dal committente: le scadenze hanno un intestatario di tre specie, e nasce una rubrica minima degli autisti. Il criterio è «ciò che condiziona la circolazione»                                                                                                                                                                                                                  |
+| 2026-08-19 | D25, D23      | **Distinzione registrata**: il polimorfismo si rifiuta quando le specie hanno la stessa forma (D23), si adotta quando non ce l'hanno (D25)                                                                                                                                                                                                                                             |
+| 2026-08-19 | D26           | Decisa dal committente: mezzi, sedi e luoghi si archiviano con `archivedAt`, non si cancellano quando lo storico li cita                                                                                                                                                                                                                                                               |
+| 2026-08-19 | D24           | Deciso dal committente: una tappa con bancali su un mezzo che non li dichiara **si assegna e si segnala**, e `AssignmentResult` prende un terzo canale                                                                                                                                                                                                                                 |
+| 2026-08-19 | D25           | Deciso dal committente: i dati personali restano nel backup e l'esportazione lo dichiara; la cifratura con password è stata valutata e scartata                                                                                                                                                                                                                                        |
+| 2026-08-19 | D28           | Blocco 2 bis: primo avvio come scelta esplicita, chiave ORS e data del backup fuori da Dexie, modulo unico degli errori, fasi di avvio                                                                                                                                                                                                                                                 |
+| 2026-08-19 | D29           | Contrasto dei token di stato misurato nel contesto e corretto nel tema chiaro; movimento ridotto rispettato; salto al contenuto                                                                                                                                                                                                                                                        |
+| 2026-08-19 | D13           | **Aggiunta una quinta conseguenza**: il documento non ha il focus, quindi `:focus` non corrisponde a nulla e nessuna regola CSS agganciata al focus è verificabile                                                                                                                                                                                                                     |
+| 2026-08-19 | D13           | **Aggiunta una sesta conseguenza**: il menu a tendina di un `<select>` nativo non si apre, quindi una scelta si verifica sull'evento `change` e non simulando l'apertura                                                                                                                                                                                                               |
+| 2026-08-19 | D27           | **Confermata sul campo**: `persist()` rifiutata in silenzio da Chromium alla prima richiesta — «no» è davvero il caso normale                                                                                                                                                                                                                                                          |
+| 2026-08-19 | D30           | Decisa dal committente: le righe di elenco stanno a `h-9` e non sono controlli; i controlli del pianificatore si allineano alla scala; l'iniziale in grassetto è un'eccezione dichiarata                                                                                                                                                                                               |
+| 2026-08-19 | D31           | Blocco 3: la versione del **file** di backup va a 2 e Dexie resta a `version(1)`; la catena di innalzamento nasce con un passo identità dichiarato e un campione v1 congelato                                                                                                                                                                                                          |
+| 2026-08-19 | D31           | `timeWindow` in minuti dalla mezzanotte, con il limite dichiarato della mezzanotte; l'assenza di `priority` **è** la priorità normale, e si cancella con `undefined` esplicito                                                                                                                                                                                                         |
+| 2026-08-19 | D24, Step 06  | **Attuata**: `demandPallets` e `capacityPallets` esistono e si compilano; il commento sul controllo cumulativo è in `optimizer.ts`                                                                                                                                                                                                                                                     |
+| 2026-08-19 | D32           | Blocco 4: la cadenza si conta dalla scadenza vecchia; per le persone la data si chiede; `legs` entra e il motivo del ripiego no                                                                                                                                                                                                                                                        |
+| 2026-08-19 | D32, D26      | **Difetto misurato e corretto**: con il filtro sugli archiviati al valore predefinito, archiviare un mezzo toglieva 4.585 € da otto mesi di consuntivo                                                                                                                                                                                                                                 |
+| 2026-08-19 | D32, Step 06  | **Corretta una premessa**: `legs` e il motivo del ripiego non richiedevano una migrazione dedicata; il motivo per farli ora è un altro                                                                                                                                                                                                                                                 |
+| 2026-08-19 | D32, S1       | L'odometro resta in chilometri: è la lettura di uno strumento, non una distanza calcolata. Eccezione dichiarata                                                                                                                                                                                                                                                                        |
+| 2026-08-19 | D33           | Blocco 5: il prezzo del carburante ha una data di validità; il ripiego è «il più vecchio conosciuto», ed è la strada normale il giorno della migrazione                                                                                                                                                                                                                                |
+| 2026-08-19 | D33, Step 02  | **Attuata la separazione di `Settings`**, rimandata qui dal blocco 4: prezzi e tariffe operative diventano righe per azienda                                                                                                                                                                                                                                                           |
+| 2026-08-19 | D33           | `Powertrain` nasce separato da `FuelType`: «ibrido» è una motorizzazione e non ha un prezzo. `CostBreakdown.fuelLiters` significa solo litri, e `energyKwh` gli si affianca                                                                                                                                                                                                            |
+| 2026-08-19 | D33, D31      | File di backup alla **4** e Dexie alla **3**: i due numeri restano diversi di uno, come D31 pretende                                                                                                                                                                                                                                                                                   |
+| 2026-08-19 | D33           | Decisa dal committente: `costPerKmExtra` **si affianca** al costo reale ricavato dal registro invece di essere sostituito; entrano tutte le voci intestate al mezzo                                                                                                                                                                                                                    |
+| 2026-08-19 | D33, Step 08  | `optimizer.costPerKm` smette di avere una formula propria e chiama `computeCost`: l'ottimizzatore assegnava a costi diversi da quelli rendicontati                                                                                                                                                                                                                                     |
+| 2026-08-19 | D33           | **Difetto misurato e corretto**: tornando a «Termica», i campi elettrici restavano in archivio; e `Number(null)` trasformava un campo vuoto in uno zero                                                                                                                                                                                                                                |
+| 2026-08-19 | D34           | Blocco 6: la funzione obiettivo è il **costo intero** e non il €/km — misurato, 1.691 € contro 989 € con il solo €/km                                                                                                                                                                                                                                                                  |
+| 2026-08-19 | D34, D05      | Aggiunta la passata di **relocate fra i giri**: la costruzione greedy è miope, e una tappa spostata a mano valeva il 20% del totale                                                                                                                                                                                                                                                    |
+| 2026-08-19 | D34           | Un'assegnazione **non ha un `isStale`**: si riverifica contro le tappe di adesso, e così si vede anche un carico cresciuto dopo                                                                                                                                                                                                                                                        |
+| 2026-08-19 | D34, D24      | **Attuato il terzo canale**: una tappa con bancali su un mezzo che non li dichiara si assegna e si segnala, dalla funzione fino alla schermata                                                                                                                                                                                                                                         |
+| 2026-08-19 | D34, D12      | I mezzi sulla mappa si distinguono per **lettera e peso del tratto**, non per colore: la casella dello Step 07 chiedeva una tinta per mezzo                                                                                                                                                                                                                                            |
+| 2026-08-19 | D34           | **Difetto misurato e corretto**: i carichi dei dati dimostrativi non stavano nel mezzo che li portava — 3.660 kg su un furgone da 1.400                                                                                                                                                                                                                                                |
+| 2026-08-19 | D35           | Blocco 6 bis: sotto `desktop` il pianificatore mostra **un pannello per volta**; la soglia è una somma — 380 + 380 + 228 = 1.008                                                                                                                                                                                                                                                       |
+| 2026-08-19 | D35           | Il riepilogo del viaggio è una riga che si apre: a 720 px di altezza occupava **411 px** e all'elenco delle tappe ne restavano **86**                                                                                                                                                                                                                                                  |
+| 2026-08-19 | D35, D19      | **Difetto misurato e corretto, causa unica di tre sbordi**: `touch:min-w-11` sostituisce il `min-width: auto`, e il pulsante si stringe sotto la propria etichetta — 119, 26 e 6 px                                                                                                                                                                                                    |
+| 2026-08-19 | D35, D22      | **Corrette due voci del censimento**: «Linea Adriatica» è un `truncate` che taglia, e la notifica non esce dallo schermo — casella rientrata con la misura scritta                                                                                                                                                                                                                     |
+| 2026-08-19 | D35           | **Difetto trovato guardando**: il grafico dei costi mostrava «4k €» al posto di 14.000 €, per un margine sinistro negativo con asse a larghezza fissa                                                                                                                                                                                                                                  |
+| 2026-08-19 | D35, D19      | Seconda eccezione dichiarata ai 44 px: i **segnaposti** restano a 26, perché a 44 si coprirebbero fra loro; i controlli di zoom crescono davvero                                                                                                                                                                                                                                       |
+| 2026-08-19 | D35           | **Difetto nato nel blocco**: una `className` che varia su un contenitore di MapLibre cancella `maplibregl-map`, e il canvas esce dal proprio riquadro                                                                                                                                                                                                                                  |
+| 2026-08-19 | D35           | Giro su tutte le schermate a 375 px: **la targa smette di sparire** sotto `tablet:`, e con lei i km di una voce di registro, il nome dell'autista e lo stato «archiviato»                                                                                                                                                                                                              |
+| 2026-08-19 | D35           | Le **tessere numeriche** passano al conteggio automatico con un pavimento: a colonne fisse il numero usciva dalla propria scheda — «66.306 km» in 140 px a 1024                                                                                                                                                                                                                        |
+| 2026-08-19 | D35           | **Limite dichiarato**: la mappa nasce dentro un `display: none` e in Chromium è misurato che funziona; su WebKit va provato su un dispositivo vero                                                                                                                                                                                                                                     |
+| 2026-08-19 | D36           | Blocco 6 ter: il piano riletto per intero — **nove ribaltamenti proposti, quattro passati**, cinque respinti dalla controverifica                                                                                                                                                                                                                                                      |
+| 2026-08-19 | D36           | **Difetto misurato e corretto**: la conferma di eliminazione di un'azienda nominava tre cose su dodici tabelle svuotate                                                                                                                                                                                                                                                                |
+| 2026-08-19 | D36           | Ogni cosa vive in un posto solo: **quattro numeri su sei divergevano** fra README e RIPRENDI-QUI. Le misure stanno solo nella tabella del README                                                                                                                                                                                                                                       |
+| 2026-08-19 | D36           | La storia dei blocchi esce da `RIPRENDI-QUI.md`, che era a 666 righe, e va in **`storia.md`**                                                                                                                                                                                                                                                                                          |
+| 2026-08-19 | D36           | **Due stati e non tre**: una casella aperta o è in un blocco, o dichiara la condizione che ce la porterebbe. Il precedente è l'export CSV, che non fu di nessuno dei due                                                                                                                                                                                                               |
+| 2026-08-19 | D36, D14      | Le regole hanno **una implementazione sola**, `scripts/guardrails.mjs`: l'hook trattava H5 come avviso mentre CLAUDE.md lo dichiara HARD                                                                                                                                                                                                                                               |
+| 2026-08-19 | D36           | **H3 entra nell'hook**: è un conteggio di righe, non una regola ambigua, e l'hook gira dopo la scrittura. H2 resta fuori — 12 falsi positivi su 140 file, misurati                                                                                                                                                                                                                     |
+| 2026-08-19 | D36           | **Un cancello sempre rosso non è un cancello**: le eccezioni si dichiarano nello script con il proprio ADR, e una violazione nuova lo fa comunque fallire                                                                                                                                                                                                                              |
+| 2026-08-19 | D36           | **Difetti misurati nel frammento di misura stesso**: 17 falsi positivi da `elementFromPoint` fuori schermo, e 5 dal sondare gli angoli di un controllo arrotondato                                                                                                                                                                                                                     |
+| 2026-08-19 | D36, D14      | **Tre spostamenti valutati e scartati con la prova**: il blocco 7 non si spezza (45 riferimenti diventerebbero ambigui), il 9 non passa prima dell'8, lo Step 13 tiene le proprie caselle                                                                                                                                                                                              |
+| 2026-08-19 | D14           | **Due spostamenti reggono**: `npm run verify` passa al 6 ter perché ha tre dipendenti nati oggi; le due caselle dell'itinerario dello Step 06 vanno al blocco 7                                                                                                                                                                                                                        |
+| 2026-08-19 | D36           | `critic` e `supervisor` aggiornati: citavano H1–H5 e S1–S3 quando i guardrail sono **H1–H6 e S1–S6**                                                                                                                                                                                                                                                                                   |
+| 2026-08-19 | D36           | **Il costo di una sessione, misurato**: l'85% è il fan-out multiagente, non la lettura dei documenti. Un fan-out si dimensiona sui file da aprire; la controverifica resta                                                                                                                                                                                                             |
+| 2026-08-19 | D36           | `CLAUDE.md` da 409 a 339 righe: la regola e il numero restano, il racconto va nell'ADR — **1.700 token in meno a ogni richiesta**. E questo file guadagna un indice                                                                                                                                                                                                                    |
+| 2026-08-19 | D37           | Blocco 7 chiuso: 48 caselle su cinque step, nell'ordine dichiarato — sedi, aggregazione per mezzo unica, ambiente di test, schermate                                                                                                                                                                                                                                                   |
+| 2026-08-19 | D37           | `LocationPicker` unico, riusato da sedi e luoghi: ricerca indirizzo, clic sulla mappa, trascinamento del marcatore via estensione additiva di `MapView`                                                                                                                                                                                                                                |
+| 2026-08-19 | D37           | `Company.logo`: data URL ridimensionata a 256×256, limite di 150 kB dopo la compressione — non entra intatto nel file di backup                                                                                                                                                                                                                                                        |
+| 2026-08-19 | D37           | `VehicleRoute.fallbackReason` distingue quattro cause del ripiego, con i codici ORS 2009/2010 verificati sulla documentazione ufficiale — non tutte portano alla stessa pastiglia                                                                                                                                                                                                      |
+| 2026-08-19 | D37           | **Difetto misurato e corretto**: il filtro «disponibilità» confrontava un istante ISO con un giorno e non trovava mai un mezzo impegnato, in silenzio                                                                                                                                                                                                                                  |
+| 2026-08-19 | D37           | **Stesso difetto in due file**: `new Date().toISOString()` al posto di `todayIso()`, che sbaglia «oggi» nelle ore serali italiane — trovato dal `critic` due volte nella stessa fase                                                                                                                                                                                                   |
+| 2026-08-19 | D37, D19      | I collegamenti di attribuzione della mappa crescono a 44 px in `@variant touch`, non una quarta eccezione dichiarata: crescere non rompeva nulla, a differenza del segnaposto                                                                                                                                                                                                          |
+| 2026-08-19 | D37           | **Sesta trappola nel frammento di misura**: un `<tspan>` di un grafico Recharts non ha uno sbordo vero, e `scripts/measure-screen.js` ora esclude `instanceof SVGElement`                                                                                                                                                                                                              |
+| 2026-08-19 | D37, D36      | Il fan-out si divide anche senza controverifica di sequenza quando due fasi non condividono un file: Fase 2 e Fase 3 sono partite insieme, senza aspettare                                                                                                                                                                                                                             |
+| 2026-08-19 | D37, D15      | **Chiusa l'ultima eccezione H4**: `src/app/data.ts` passa ora dai repository in tutti i punti, due metodi `listByCompany` aggiunti dove mancavano                                                                                                                                                                                                                                      |
+| 2026-08-19 | D38           | Blocco 8, deciso prima del codice: la spesa di manutenzione senza mezzo resta separata e non si ripartisce; il filtro mezzi include il viaggio invece di spaccarne il costo                                                                                                                                                                                                            |
+| 2026-08-19 | D38           | La cache dei report memorizza per identità del riferimento di `useLiveQuery`, non per hash di contenuto: `Stop` non porta `updatedAt`, e un hash costerebbe quanto il calcolo diretto                                                                                                                                                                                                  |
+| 2026-08-20 | D39           | Blocco 9: `Company.kind` **obbligatorio** con `version(4)` e passo di backup `4→5`; l'alternativa dell'accessore unico è scartata con il motivo                                                                                                                                                                                                                                        |
+| 2026-08-20 | D39, D23      | **Misurato**: nessuna schermata somma su più aziende. La sola falla era il ripiego alfabetico di `useActiveCompanyId`, che poteva eleggere il garage a titolare attivo                                                                                                                                                                                                                 |
+| 2026-08-20 | D39           | Decisa dal committente: le scadenze del garage **entrano** nel riquadro delle incombenze. Eccezione dichiarata: una scadenza non è una somma di denaro                                                                                                                                                                                                                                 |
+| 2026-08-20 | D39, D33      | `CostInput.activeItems` spegne fisso e autista. Il predefinito è facoltativo e **non** contraddice l'obbligatorietà di `date`: là era sbagliato per quasi tutti, qui è giusto per tutti                                                                                                                                                                                                |
+| 2026-08-20 | D39           | **Difetto misurato**: uno zero su `driverCostPerHour` non azzera niente — `\|\|` ripiega sulla tariffa d'azienda. È il motivo per cui serve il parametro e non basta il campo                                                                                                                                                                                                          |
+| 2026-08-20 | D39           | **Difetto trovato leggendo**: il confronto consumo dichiarato/effettivo era **tautologico** su ogni mezzo termico. Il consumo misurato lo rende vero, anche sui mezzi aziendali                                                                                                                                                                                                        |
+| 2026-08-20 | D39           | Limite dichiarato: il consumo misurato **non è storicizzato**, quindi correggerlo rivalorizza all'indietro. Il form scrive accanto al campo quanti viaggi cambieranno                                                                                                                                                                                                                  |
+| 2026-08-20 | D39, Step 15  | Decise dal committente: **i motocicli sono cancellati** (cade con loro la decisione sul profilo ORS) e il **registro dei pieni** esce dal blocco — un «pieno» non è un'unità sola                                                                                                                                                                                                      |
+| 2026-08-20 | D39, D14      | **Step 18 nuovo** su richiesta del committente: primo avvio guidato, blocco 9 bis. Il suo primo passo chiede «azienda o garage», e quella scelta nasce nel blocco 9                                                                                                                                                                                                                    |
+| 2026-08-20 | D40           | Blocco 9 bis: il percorso guidato vive su una rotta fuori da `AppLayout`, l'avanzamento si deduce dall'archivio, e il percorso modifica solo ciò che ha creato lui                                                                                                                                                                                                                     |
+| 2026-11-09 | D41, D27, D14 | **Blocco 11 aperto in anticipo, solo Windows**, su richiesta del committente: scavalca il «non si anticipa Electron» di D27 e l'ordine di D14, ma **non** la domanda di D27, che resta aperta                                                                                                                                                                                          |
+| 2026-11-09 | D41           | **Misurato**: IndexedDB persiste fra gli avvii e `navigator.storage.persisted()` è `true` al primo avvio — lo sfratto del browser non esiste nel guscio. Zero righe di `src/db/` cambiate                                                                                                                                                                                              |
+| 2026-11-09 | D41           | **Origine `app://truck-track` e cartella dati `Truck Track` non si cambiano mai**: un cambio non dà errore, il programma riparte vuoto. Un test li fissa; in sviluppo i dati stanno altrove                                                                                                                                                                                            |
+| 2026-11-09 | D41           | **electron-vite forza `base: './'`** nel renderer di produzione e con un router a percorsi lo script non si carica: il renderer resta la build Vite di sempre, electron-vite costruisce solo processo principale e preload                                                                                                                                                             |
+| 2026-11-09 | D41           | Il preload non espone niente: osserva la classe `dark` e riferisce il tema, che colora la barra del titolo. `src/` non cambia una riga                                                                                                                                                                                                                                                 |
+| 2026-11-09 | D41           | **Difetto misurato e chiuso alla radice**: la finestra cresceva a ogni avvio (6-7 px, poi 1-2 px) per l'arrotondamento fra pixel fisici e indipendenti dalla scala. Si ricorda solo ciò che l'utente ha cambiato                                                                                                                                                                       |
+| 2026-11-09 | D41           | Trovato: `await app.whenReady()` al livello più alto di un entry ESM non finisce mai; il download apriva la finestra di salvataggio intitolata con l'indirizzo `blob:`, ora ha titolo e cartella Documenti                                                                                                                                                                             |
+| 2026-11-09 | D41           | Dichiarato: l'installatore non è costruito; la chiave ORS va reinserita nel desktop; il testo «browser» del primo avvio resta, decisione del committente; su questa macchina `verify` è rosso per CRLF e per i percorsi di `guardrails.mjs`, già su `main`                                                                                                                             |
+| 2026-11-09 | D41           | **Prima alpha dell'installatore, 0.0.1**: 122 MB (`app.asar` 2,6 MB, zero `node_modules`), per utente e senza amministratore, non firmata. Installazione silenziosa, avvio e disinstallazione provati: i dati restano intatti. Pagine visive della procedura e aggiornamento non provati                                                                                               |
+| 2026-11-09 | D41           | **La revisione del `critic` non ha trovato rischi per i dati**, ma otto difetti: avvio fallito a metà che lasciava il blocco di istanza singola preso, tema nativo che lampeggiava, deriva per lato della finestra, massimizzata su monitor scollegato, testo «Informazioni» sbagliato, nomi speciali di Windows, errori di `stat` mascherati, redirect e pagina morta. Tutti corretti |
+| 2026-11-09 | D41           | Non corretti, con condizione nello Step 11: permessi del browser e CSP (da misurare prima, per `persist()`), menu contestuale, guardrail su `electron/`                                                                                                                                                                                                                                |
+| 2026-11-09 | D41           | **Regola del committente**: l'installatore si costruisce solo quando lo chiede, non alla fine di ogni step; la prossima versione è la 1.0.0, salvo alpha esplicita. In `CLAUDE.md`                                                                                                                                                                                                     |

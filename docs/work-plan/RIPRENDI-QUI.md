@@ -8,8 +8,9 @@ arrivato a seicento righe. La storia sta in [storia.md](storia.md); le misure di
 del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi delle scelte in
 [00-decisioni-tecniche.md](00-decisioni-tecniche.md).
 
-**Ultimo aggiornamento:** 20 agosto 2026 · **Blocco 9 bis chiuso** (primo avvio guidato) · **un ADR
-nuovo, [D40](00-decisioni-tecniche.md)** · **Step 18 chiuso, 14/14**
+**Ultimo aggiornamento:** 9 novembre 2026 · **Blocco 11 aperto in anticipo, parte Windows fatta** (il
+programma desktop e la prima alpha dell'installatore) · **un ADR nuovo, [D41](00-decisioni-tecniche.md)**
+· **Step 11 a 7/24, 2 a metà** · prima, il 20 agosto: blocco 9 bis chiuso, Step 18 chiuso
 
 ---
 
@@ -45,6 +46,27 @@ esattamente il modo in cui quattro numeri su sei erano già divergenti il 19 ago
 
 **Lo stato misurato sta nella tabella del [README](README.md)**, e solo lì.
 
+## Il programma desktop, già fatto in anticipo
+
+**Il blocco 11 è stato aperto prima del 10, solo per Windows**, su richiesta del committente
+([D41](00-decisioni-tecniche.md), [Step 11](11-electron.md), 7/24 caselle). **Il programma desktop
+funziona e tiene i dati** in `%APPDATA%\Truck Track` (`npm run electron:start`; `npm run electron:dev`
+per sviluppare), ed esiste la **prima alpha dell'installatore, 0.0.1**, provata dal committente. **Il
+blocco non è chiuso**: restano macOS, firma, aggiornamento automatico e tre rifiniture del guscio, tutte
+caselle dello Step 11 con la loro condizione.
+
+- **L'installatore si costruisce solo quando il committente lo chiede** (`npm run dist:win`), non alla
+  fine di ogni step; **la prossima versione è la 1.0.0**, salvo alpha esplicita. Regola in `CLAUDE.md`.
+- **Non si cambiano mai** l'origine `app://truck-track` e il nome della cartella dei dati «Truck
+  Track»: un cambio non dà errore, il programma riparte vuoto.
+- **Da provare ancora**, perché non è stato provato dentro Electron: il salvataggio del backup fino al
+  file scritto e l'importazione di un backup. Se il file esce vuoto, il primo sospetto è
+  `src/db/backup.ts:34`, che revoca l'URL del blob subito dopo `click()`.
+- **Su Windows `npm run verify` esce rosso, e lo era già su `main`**: il checkout ha fine riga CRLF
+  (`core.autocrlf=true`, `format:check` segnala 387 file) e `scripts/guardrails.mjs` confronta percorsi
+  con `/` (4 violazioni HARD che non esistono). Tipi, test e lint passano; i guardrail misurano solo
+  `src/`, quindi `electron/` si controlla a mano. Si corregge insieme: vedi i debiti.
+
 ## La prossima cosa da fare
 
 **Blocco 10 — export.** Il prompt pronto da incollare è in fondo a questo documento.
@@ -75,6 +97,17 @@ aperta del committente: il guscio desktop (11) e il cloud (12) dipendono entramb
   davvero da un'interfaccia non ancora scritta, non tutto ciò che è elencato vicino nel piano.
 
 ### Le regole nate dai blocchi precedenti, che restano vive
+
+- **`await app.whenReady()` non si scrive mai al livello più alto di un entry ESM**: Electron emette
+  `ready` dopo aver caricato il modulo, e l'attesa non finisce. Si scrive `.then(start).catch(…)` — non
+  il secondo argomento di `.then`, che non vede le eccezioni di `start` — [D41](00-decisioni-tecniche.md).
+- **electron-vite non costruisce il renderer di produzione**: forza `base: './'` e con il router a
+  percorsi lo script non si carica. Il renderer è la build Vite (`dist/`), servita da `app://`.
+- **Posizione e misura della finestra si ricordano solo se l'utente le ha cambiate, e per lato**:
+  riscriverle sempre le faceva crescere a ogni avvio (arrotondamento di Electron con lo schermo al 110%).
+- **Le finestre di sistema non si automatizzano con i tasti.** Nel blocco 11 uno script ha mandato una
+  sequenza di tasti a una finestra non verificata. Si guardano con `PrintWindow` sulla propria finestra,
+  o si lasciano provare a chi le usa.
 
 - **Un campo che deve valere su ogni riga vuole una migrazione, anche se non è indicizzato.** Il
   criterio non è «il campo è in `stores()`?» ma «esiste una riga in archivio che senza questa
@@ -273,6 +306,20 @@ aperta del committente: il guscio desktop (11) e il cloud (12) dipendono entramb
    mano e fuori transazione. Il commento di `DepotFormDialog` diceva che andava rivista «se un giorno
    arriva un secondo scrittore»: quel giorno è arrivato. La strada è spostarla dentro `depotRepo` con
    una `db.transaction`.
+10. **I testi che dicono «browser» nel programma desktop.** Il primo avvio dice «L'archivio di questo
+    browser è vuoto», le Impostazioni «I dati vivono in questo browser», la chiave «Resta su questo
+    browser»: nel desktop non è vero. Il committente l'ha **rimandata ai prossimi step** il 9 novembre
+    2026; è una casella dello [Step 11](11-electron.md), con le righe di codice e la condizione che la
+    porta in un blocco — [D41](00-decisioni-tecniche.md).
+11. **Su Windows `npm run verify` è rosso per due difetti dell'ambiente, già presenti su `main`.** Il
+    checkout ha fine riga CRLF (`core.autocrlf=true`): `format:check` segnala 387 file, compresi quelli
+    mai toccati. E `scripts/guardrails.mjs` (e l'hook `.claude/hooks/guardrails.mjs`) confrontano
+    percorsi con `/`: su Windows non riconoscono `src/db/` e `src/services/` e segnalano quattro
+    violazioni HARD che non esistono. Misurato su una copia pulita di `main`. La strada: un
+    `.gitattributes` con `eol=lf` e una rilettura del checkout, e percorsi normalizzati negli script —
+    insieme alla casella «i guardrail coprono `electron/`» dello [Step 11](11-electron.md). Finché non si
+    fa, i controlli veri sono `npx tsc -b`, `npx vitest run`, `npx oxlint`, `npx prettier --check` sui
+    file toccati e `npm run checkboxes`.
 
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
 in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
@@ -319,11 +366,93 @@ notata qualcuno?».
 
 ## Prompt per la prossima sessione
 
-Da incollare così com'è in una sessione nuova.
+Da incollare così com'è in una sessione nuova, in modalità multiagente (ultracode). **Lavora su più
+piste in parallelo**: la prima parte è il prompt di coordinamento, la seconda il brief completo della
+pista A, che è quella che c'era già.
 
 ---
 
-Progetto Truck Track. Oggi si fa il **blocco 10 — export**, e solo quello.
+Progetto Truck Track. Questa sessione è **di coordinamento**: lavori su **più piste in parallelo**,
+ognuna in un worktree proprio, e tu dividi, controlli, integri. Il committente vuole vedere più step
+avanzare insieme.
+
+## Prima di cominciare
+
+1. Leggi `CLAUDE.md`, `docs/work-plan/README.md` (stato globale) e `docs/work-plan/RIPRENDI-QUI.md`
+   fino a «Prompt per la prossima sessione». La regola sul fan-out vale: **si raggruppa per file,
+   dieci agenti sono già molti**, e ogni verdetto che ribalta qualcosa passa da qualcuno che parte
+   dall'ipotesi opposta.
+2. **Fai al committente una domanda sola, subito**, con le decisioni qui sotto che bloccano una pista.
+   Le piste che non dipendono da una risposta partono **senza aspettare**.
+3. **L'installatore non si costruisce se il committente non lo chiede** (la prossima versione è la
+   1.0.0): nessuna pista lancia `npm run dist:win`. Per provare il programma c'è
+   `npm run electron:start`.
+4. Su Windows `npm run verify` è rosso per due difetti che c'erano già su `main` (debito 11). I
+   controlli veri sono `npx tsc -b`, `npx vitest run`, `npx oxlint`, `npx prettier --check` sui file
+   toccati e `npm run checkboxes`. **Non piparli in `tail`, `head` o `grep`.**
+
+## Le piste, e che cosa possiede ognuna
+
+Ogni pista parte da `main` su un branch suo e lavora in un worktree suo. **Un file ha un solo
+proprietario**: se una pista ha bisogno di un file di un'altra, si ferma e lo dice al coordinatore.
+
+| Pista                                | Lavoro                                                                                                                                                                                                                                                                                                                                                                                        | Possiede                                                                                                                                                                                                                                                                  | Parte                                                 | Branch                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| **A — export, parte pura**           | [Step 10](10-export.md): generatori GPX, KML, GeoJSON; CSV di tappe, rendiconto e serie dei grafici (**un modulo solo**, tre chiamanti); JSON di un viaggio reimportabile; collegamenti Google Maps e Waze, copia degli indirizzi. **Senza interfaccia e senza PDF**: sono la seconda ondata                                                                                                  | `src/services/export/**` e un helper di download nuovo in `src/lib/` — **non** `src/db/backup.ts`                                                                                                                                                                         | subito                                                | `blocco10/export-puro`        |
+| **B — vettore, modello**             | [Step 19](19-confronto-vettore.md), solo il modello: `Carrier` e listino per zona, parametri accessori, `version(n)` di Dexie e passo di backup (`BACKUP_SCHEMA_VERSION` 5 → 6, Dexie 4 → 5, [D31](00-decisioni-tecniche.md)), repository e hook, `carrierCost` pura con l'avviso di soglia e i test sui valori della fattura, regione del geocoder come campo opzionale. **Senza schermata** | `src/entities/carrier*`, **tutto `src/db/`**, `src/services/carrierCost*`, l'hook in `src/app/data.ts`                                                                                                                                                                    | **dopo la risposta alle cinque decisioni dello step** | `blocco10bis/vettore-modello` |
+| **C — desktop e strumenti**          | Le rifiniture dello [Step 11](11-electron.md): menu contestuale, indurimento della finestra (**misura prima** che negare i permessi non rompa `navigator.storage.persist()`), e il debito 11: `.gitattributes` con `eol=lf`, percorsi normalizzati in `scripts/guardrails.mjs` e nel suo hook, guardrail estesi a `electron/` (con il falso positivo di H5 su `net.fetch` dichiarato)         | `electron/**`, `scripts/**`, `.claude/hooks/**`, `.gitattributes`, `electron.vite.config.ts`                                                                                                                                                                              | subito                                                | `desktop/rifiniture`          |
+| **D — interfaccia e debiti piccoli** | I testi che dicono «browser» nel desktop (casella dello Step 11: righe citate nel file) con un lessico che dipende da dove gira il programma, e il debito 8 (nove pulsanti spenti senza spiegazione, **la stessa frase in un posto solo**)                                                                                                                                                    | `src/app/startup/FirstRunScreen.tsx`, `src/features/settings/{ArchiveCard,DataManagementCard,BackupAgeNote,RoutingServiceCard}.tsx`, `src/features/onboarding/ApiKeyStep.tsx`, `TripsPage`, `DepotsPage`, `FleetPage`, `DriversPage`, `MaintenancePage`, `TripFormDialog` | subito                                                | `ui/testi-desktop-e-pulsanti` |
+
+**Seconda ondata, dopo il merge della prima** — dipende da file e interfacce che la prima scrive:
+
+- **A2 — export, interfaccia e PDF:** il menu «Esporta» nel pianificatore e nei report, il foglio di
+  viaggio, il PDF con la mappa, il riepilogo costi, la stampa del cruscotto. Dopo la conferma della
+  libreria PDF e del codice QR, e dopo D (tocca le stesse pagine).
+- **B2 — vettore, schermata** (riusa CSV e PDF di A), e il debito 9 — l'invariante «una sola sede
+  predefinita» dentro `depotRepo` con una `db.transaction` — che tocca `src/db/` e quindi aspetta B.
+
+## Le regole del lavoro in parallelo
+
+- **I documenti condivisi li scrive solo il coordinatore**, a fine ondata: `README.md` del piano,
+  `00-decisioni-tecniche.md`, `storia.md`, `RIPRENDI-QUI.md`. Ogni pista aggiorna **soltanto il proprio
+  file di step** (caselle e intestazione) e consegna una **nota per l'ADR**: la scelta e il motivo, i
+  difetti trovati misurando con il numero, i limiti. Numeri riservati: **D42 (A), D43 (B), D44 (C),
+  D45 (D)**.
+- **Solo la pista A può aggiungere dipendenze** (`package.json`), e **dopo la conferma esplicita del
+  committente**: peso sul bundle, licenza, manutenzione. Prima la stampa del browser, poi una libreria.
+- Ogni pista: il `supervisor` sul piano se tocca più di 3 file, cambia lo schema o porta un layer nuovo;
+  il `critic` a fine lavoro, **sempre** per B (tocca `src/db/` e un calcolo di costi). Lancialo sul
+  codice già scritto e **leggi il rapporto prima di dichiarare finito**.
+- Una schermata toccata si misura con la skill `measure-screen` alle cinque larghezze.
+- **Non si automatizzano le finestre di sistema con i tasti** (salvataggio, installatore): il salvataggio
+  del backup fino al file e l'importazione di un backup dentro Electron li prova il committente.
+- **Integrazione, in quest'ordine:** C, D, A, B — prima gli strumenti che sistemano i controlli su
+  Windows, poi la pista che tocca più pagine, poi quelle che si appoggiano su `src/db/`. Merge
+  `--no-ff` in `main`, tipi, test, lint e `checkboxes` rilanciati **su `main`**, i documenti scritti con
+  la skill `close-block`, e **push di `main`**, come sempre.
+
+## Le decisioni da chiedere subito
+
+1. **Le cinque dell'[Step 19](19-confronto-vettore.md)** — zona uguale a regione, un vettore o più, listino
+   datato o sovrascritto, dove si apre, solo titolari aziendali. Ognuna ha una raccomandazione e il
+   motivo: se il committente risponde «le raccomandazioni», sono prese, e si scrive un ADR. **B non parte
+   senza.**
+2. **PDF e codice QR:** si parte dalla stampa del browser? Se serve una libreria, quale, con peso,
+   licenza e manutenzione. **A2 non parte senza.**
+
+## Che cosa NON rifare
+
+I blocchi chiusi (1–9 bis) e **il programma desktop per Windows**: l'origine `app://truck-track` e il
+nome della cartella dei dati non si cambiano mai, il renderer di produzione è la build Vite, e l'unica
+cosa aperta dello [Step 11](11-electron.md) è nelle sue caselle. Ogni pista, prima di scrivere, legge
+il proprio step per intero e la sezione «Che cosa NON comprende» che lo riguarda.
+
+---
+
+**Il brief completo della pista A** — il blocco 10 — è quello che c'era già, e segue. Le altre piste
+hanno il loro nel file dello step.
+
+### Pista A — il blocco 10, export
 
 ## Leggi prima
 
@@ -340,10 +469,11 @@ versioni).
 
 ## Perché questo blocco viene adesso
 
-È il primo blocco che **non dipende da una decisione ancora aperta del committente**: il guscio
-desktop (11) e il cloud (12) dipendono entrambi dalla risposta a [D27](00-decisioni-tecniche.md), che
-non c'è. E arriva dopo il 9 bis perché ora esiste davvero un percorso completo da esportare — un
-titolare, una sede, un mezzo e un viaggio si creano senza indovinare nulla.
+È il primo blocco **in sequenza** che non dipende da una decisione ancora aperta del committente: il
+cloud (12) dipende dalla risposta a [D27](00-decisioni-tecniche.md), che non c'è. (Il guscio desktop per
+Windows l'ha già fatto il committente in anticipo, e non dipendeva da D27: vedi «Il programma
+desktop» in cima.) E arriva dopo il 9 bis perché ora esiste davvero un percorso completo da
+esportare — un titolare, una sede, un mezzo e un viaggio si creano senza indovinare nulla.
 
 **Verifica prima di scrivere codice, non assumere.** I dati da esportare esistono già tutti e non
 vanno ricalcolati: `useTripSummaries` e `summarizeTrip` per i costi, `VehicleRoute.legs` per la
@@ -370,14 +500,24 @@ Confonderli vuol dire alzare `BACKUP_SCHEMA_VERSION` per un formato che non c'en
 
 **Niente invio per email né condivisione remota**: sono Step 12 e 13, e dipendono da D27.
 
+**Un file esportato esce da un collegamento `<a download>`, e nel programma desktop lo prende
+`electron/downloads.ts`**: apre la finestra di salvataggio di Windows con titolo e cartella Documenti.
+Ne segue che **un PDF aperto con `window.open(blob:…)` il desktop lo nega in silenzio**
+(`setWindowOpenHandler` in `electron/window.ts`, documentato in `navigationPolicy.ts`): per i documenti
+si scarica, non si apre. La casella «Stampa nativa» dello [Step 11](11-electron.md) aspetta il foglio di
+viaggio di questo blocco.
+
 I nove pulsanti spenti senza spiegazione (debito 8) e l'invariante della sede predefinita (debito 9)
 restano dove sono, a meno che tu non riapra proprio quelle schermate per altro.
 
 ## Le cose già verificate che ti risparmiano un giro
 
-1. **`npm run verify` esce verde.** I numeri stanno nella tabella del README, che è l'unico posto in
-   cui si aggiornano. Se diventa rosso, l'hai rotto tu. **Non piparlo in `tail`, `head` o `grep`**:
-   è successo, e l'esito osservato diventa quello della pipe.
+1. **`npm run verify` esce verde su Linux e macOS, e rosso su Windows per due difetti
+   dell'ambiente già presenti su `main`** (debito 11): se lavori su Windows, i controlli veri sono
+   `npx tsc -b`, `npx vitest run`, `npx oxlint`, `npx prettier --check <i file toccati>` e
+   `npm run checkboxes`. I numeri stanno nella tabella del README, che è l'unico posto in cui si
+   aggiornano. **Non piparlo in `tail`, `head` o `grep`**: è successo, e l'esito osservato diventa
+   quello della pipe.
 2. **`npm run checkboxes` esce verde.** Rilancialo dopo aver spuntato.
 3. **`npm run guardrails` ha zero eccezioni dichiarate**, e il file più lungo è
    `useAssignmentDraft.ts` a **349 righe su 350**: se lo tocchi, va spezzato prima. Conta le righe
@@ -409,3 +549,9 @@ I blocchi **1, 2, 2 bis, 3, 4, 5, 6, 6 bis, 6 ter, 7, 8, 9 e 9 bis** sono chiusi
 anagrafiche, il modello dei costi, la ripartizione, i report, l'area personale e il primo avvio
 guidato non si riaprono. Se ti sembra che manchi qualcosa in uno di quelli, la risposta è quasi
 sempre in [storia.md](storia.md) o nell'ADR — vai a leggere prima di riscrivere.
+
+**Il programma desktop per Windows (blocco 11, parte fatta) non si riscrive**: l'origine
+`app://truck-track` e il nome della cartella dei dati non si cambiano, il renderer di produzione è la
+build Vite e non lo costruisce electron-vite, e **l'installatore non si costruisce se il committente
+non lo chiede** (la prossima versione è la 1.0.0). Se ti sembra che manchi qualcosa, guarda lo
+[Step 11](11-electron.md): ogni cosa aperta è una casella con la sua condizione.

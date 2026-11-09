@@ -41,3 +41,7 @@ Thumbs.db
 # Claude Code — le impostazioni condivise sono versionate, quelle personali no
 .claude/settings.local.json
 .claude/worktrees/
+
+# Programma desktop: la build di electron-vite e gli installer
+out/
+release/

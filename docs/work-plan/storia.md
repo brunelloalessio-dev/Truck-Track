@@ -15,6 +15,49 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocco 11, parte Windows — Electron, aperto in anticipo · 9 novembre 2026
+
+Step 11 (7/24, 2 a metà): il blocco **non è chiuso**, e questa sezione racconta solo la parte fatta.
+Il committente ha chiesto Electron prima del blocco 10 e solo per Windows, per tenere i dati in una
+cartella del computer e non in un browser finché non si fanno il 10 e il 12. Le scelte stanno in
+[D41](00-decisioni-tecniche.md); qui il senso, e i difetti.
+
+- **Un guscio basta, e lo strato dati non si tocca.** IndexedDB persiste fra gli avvii con lo schema
+  `app://truck-track`, e `navigator.storage.persisted()` vale `true` al primo avvio: lo sfratto del
+  browser, che D27 descriveva, qui non esiste. Zero righe di `src/db/` e di `src/`.
+- **Due nomi non si cambiano mai**: l'origine `app://truck-track` e la cartella dei dati «Truck Track»,
+  che Electron legge da `productName` di `package.json` e **non** dalla configurazione dell'installer.
+  Un cambio non dà errore: il programma riparte vuoto. Un test li fissa.
+- **Difetti trovati misurando e non leggendo:**
+  - electron-vite forza `base: './'` nel renderer di produzione, e con un router a percorsi lo script
+    non si carica su `/fleet/abc`: il renderer resta la build Vite, electron-vite costruisce solo il
+    processo principale.
+  - `await app.whenReady()` al livello più alto di un entry ESM non finisce mai.
+  - Una finestra fuori schermo più grande dello schermo viene ridotta in silenzio: le prime immagini
+    dell'installer uscivano ritagliate e stirate.
+  - **La finestra cresceva a ogni avvio**: 6-7 px passando le misure al costruttore, 1-2 px
+    impostandole dopo, per l'arrotondamento di Electron con lo schermo al 110%. La revisione ha poi
+    trovato che «solo se cambiata» non bastava: se l'utente ne spostava una, si salvavano anche i
+    lati rimasti fermi. Ora si tiene, per lato, il valore già nel file.
+  - Il download dal collegamento `<a download>` apriva la finestra di salvataggio intitolata con
+    `blob:app://…`.
+- **La revisione del `critic` non ha trovato rischi per i dati**, ma otto difetti nel percorso di errore
+  e nei casi limite, tutti corretti: tra i più sottili, un avvio fallito a metà che lasciava il processo
+  vivo e il blocco di istanza singola preso — il programma «non partiva» più — e il tema nativo che
+  lampeggiava a ogni avvio per chi usa il chiaro.
+- **Un incidente di metodo, da non ripetere.** Per provare il salvataggio del backup un mio script ha
+  mandato una sequenza di tasti a una finestra che non aveva verificato essere quella giusta, e una
+  cattura dello schermo ha ripreso per sbaglio un'altra applicazione. Si è fermata ogni automazione
+  dell'interfaccia di sistema: la cattura sbagliata è stata cancellata, e le finestre di Windows si
+  guardano con `PrintWindow` sulla propria finestra e, se non basta, si lasciano provare a chi le usa.
+- **Su Windows `npm run verify` esce rosso per due difetti che c'erano già su `main`**: le fine riga CRLF
+  del checkout e i percorsi con `/` di `guardrails.mjs`. Misurato su una copia pulita.
+- **Prima alpha dell'installatore, 0.0.1**: 122 MB, `app.asar` 2,6 MB. Installazione silenziosa, avvio e
+  disinstallazione provati (i dati restano intatti); le pagine visive le ha provate il committente.
+  Regola nata qui: l'installatore si costruisce solo quando lo chiede, e la prossima versione è la 1.0.0.
+
+---
+
 ## Blocco 9 bis — Primo avvio guidato · 20 agosto 2026
 
 Step 18 (14/14), lo step nato il giorno prima. Chi apriva l'applicazione e sceglieva «Parti da zero»
