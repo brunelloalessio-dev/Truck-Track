@@ -78,8 +78,9 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
   lì. [D28](00-decisioni-tecniche.md) chiede che il titolo «dica il fatto»: lo dice ancora, in
   entrambi i luoghi. **Resta:** i messaggi d'errore che nominano ancora «il browser» — cinque in
   `src/lib/errorMessage.ts` (righe 27, 32, 34, 35, 37: quota esaurita, archivio non disponibile,
-  navigazione privata…) e uno in `src/lib/imageResize.ts:52` — perché non erano fra i file di questa
-  casella. Condizione che li porta in un blocco: **si riapre `errorMessage.ts` per altro, oppure si
+  navigazione privata…), uno in `src/lib/imageResize.ts:52` e due in `src/app/startup/AppRoot.tsx`
+  (righe 33 e 42: parlano di «un'altra scheda», che nel desktop non esiste) — perché non erano fra i
+  file di questa casella. Condizione che li porta in un blocco: **si riapre `errorMessage.ts` per altro, oppure si
   consegna l'installatore a qualcuno che non ha seguito il progetto**. **Non provato nel programma
   desktop vero**: il lessico desktop è visto nel browser con lo user agent sostituito, e i testi
   sono da leggere dal committente dentro `npm run electron:start`
