@@ -1,6 +1,6 @@
 # Step 11 — Packaging Electron per Mac e Windows
 
-> Stato: **[~] In corso — 7/24 fatti, 2 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
+> Stato: **[~] In corso — 7/24 fatti, 3 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11, **aperto in anticipo** il 9
 > novembre 2026 su richiesta del committente: vuole un programma installabile su Windows per tenere
@@ -68,17 +68,21 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
       meno di 150 righe). Va fatto **insieme** alla correzione dei percorsi con `/` di
       `guardrails.mjs` su Windows, che è un difetto preesistente; `net.fetch(` in `protocol.ts` farà
       scattare un falso positivo di H5 e va escluso e dichiarato
-- [ ] I testi che parlano di «browser», nel programma desktop · **nel desktop non sono veri**: il primo
-      avvio dice «L'archivio di questo browser è vuoto» (`FirstRunScreen.tsx:68,81,141`), le
-      Impostazioni «I dati vivono in questo browser» (`DataManagementCard.tsx:101`,
-      `ArchiveCard.tsx:96`) e «Il browser ha accettato di conservare l'archivio» (`ArchiveCard.tsx:21`),
-      l'avviso di backup «Nessun backup su questo browser» (`BackupAgeNote.tsx:26`), la chiave
-      «Resta su questo browser» (`ApiKeyStep.tsx:72`, `RoutingServiceCard.tsx:64`). **Rimandata dal
-      committente il 9 novembre 2026 ai prossimi step**, per non toccare `src/` nel blocco che apre il
-      guscio. Condizione che la porta in un blocco: **si apre una di queste schermate per altro, oppure
-      si consegna l'installatore a qualcuno che non ha seguito il progetto** — il primo che arriva.
-      [D28](00-decisioni-tecniche.md) chiede che il titolo del primo avvio «dica il fatto»: correggerlo
-      non lo contraddice, lo completa. Il lessico dovrà dipendere da dove gira il programma
+- [~] I testi che parlano di «browser», nel programma desktop · **fatti i sei posti elencati**: il primo
+  avvio, le schede «Archivio locale» e «Dati e backup», l'avviso «nessun backup», la chiave di
+  OpenRouteService in Impostazioni e nel percorso guidato. Un lessico che dipende da dove gira il
+  programma, **in un posto solo** (`src/lib/storageWords.ts`), deciso da `src/lib/runtime.ts`: schema
+  `app:` oppure `Electron/` nello user agent, perché il preload non espone niente a `src/`
+  ([D41](00-decisioni-tecniche.md)). Nel desktop i dati stanno «in questo computer, in una cartella
+  dell'applicazione», e il primo avvio dice a chi usava la versione web che i suoi dati sono rimasti
+  lì. [D28](00-decisioni-tecniche.md) chiede che il titolo «dica il fatto»: lo dice ancora, in
+  entrambi i luoghi. **Resta:** i messaggi d'errore che nominano ancora «il browser» — cinque in
+  `src/lib/errorMessage.ts` (righe 27, 32, 34, 35, 37: quota esaurita, archivio non disponibile,
+  navigazione privata…) e uno in `src/lib/imageResize.ts:52` — perché non erano fra i file di questa
+  casella. Condizione che li porta in un blocco: **si riapre `errorMessage.ts` per altro, oppure si
+  consegna l'installatore a qualcuno che non ha seguito il progetto**. **Non provato nel programma
+  desktop vero**: il lessico desktop è visto nel browser con lo user agent sostituito, e i testi
+  sono da leggere dal committente dentro `npm run electron:start`
 
 ### Distribuzione
 
