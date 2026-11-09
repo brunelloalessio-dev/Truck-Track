@@ -55,7 +55,7 @@ describe('buildGpx', () => {
       'Tappa',
       'Tappa',
       'Tappa non assegnata',
-      'Tappa senza mezzo valido',
+      'Tappa non assegnata',
     ])
   })
 
@@ -176,6 +176,26 @@ describe('buildGpx — testi ostili', () => {
     const { all } = parse(buildGpx(input))
     expect(all('wpt')).toHaveLength(2)
     expect(all('rte')).toHaveLength(0)
+    expect(all('trk')).toHaveLength(0)
+  })
+})
+
+describe('buildGpx — rientro e geometrie troppo corte', () => {
+  it("il punto di rientro del percorso porta l'arrivo previsto alla sede", () => {
+    const { all } = parse(buildGpx(fixtureInput()))
+    const points = [...all('rte')[0].getElementsByTagNameNS(NS, 'rtept')]
+    // 560 (ultima ripartenza) + 60 minuti di rientro = 620 = 10:20.
+    expect(childText(points[3], 'desc')).toBe('Rientro previsto 10:20')
+    expect(childText(points[0], 'desc')).toBeUndefined()
+  })
+
+  it('una geometria con un punto solo non è una traccia e non si scrive', () => {
+    const input = fixtureInput()
+    const part = {
+      ...input.parts[0],
+      route: { ...input.parts[0].route!, geometry: [[11.5, 45.5]] as [number, number][] },
+    }
+    const { all } = parse(buildGpx({ ...input, parts: [part], unassignedStops: [] }))
     expect(all('trk')).toHaveLength(0)
   })
 })

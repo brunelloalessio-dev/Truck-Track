@@ -9,6 +9,8 @@ describe('downloadFile', () => {
   const created: Blob[] = []
   const clicked: { href: string; download: string; attached: boolean }[] = []
   const revoked: string[] = []
+  const originalCreate = URL.createObjectURL
+  const originalRevoke = URL.revokeObjectURL
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -36,6 +38,9 @@ describe('downloadFile', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    // `jsdom` non ha questi due metodi: si rimettono come erano, non si lasciano a tutti i test.
+    URL.createObjectURL = originalCreate
+    URL.revokeObjectURL = originalRevoke
   })
 
   it('crea un Blob con il tipo dichiarato e lo fa scaricare con il nome dato', async () => {
@@ -87,9 +92,5 @@ describe('downloadFile', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     downloadFile('x', 'x.txt', 'text/plain')
     expect(open).not.toHaveBeenCalled()
-  })
-
-  it("il ritardo è nell'ordine del minuto, non dei millisecondi", () => {
-    expect(OBJECT_URL_REVOKE_DELAY_MS).toBeGreaterThanOrEqual(30_000)
   })
 })

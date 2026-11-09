@@ -38,10 +38,17 @@ export function viewStops(trip: Trip, part: TripExportPart): StopView[] {
       name: `${index + 1}. ${stop.label}`,
       arrival: timing === undefined ? null : clockWithDay(timing.arrivalMinutes),
       departure: timing === undefined ? null : clockWithDay(timing.departureMinutes),
-      arrivalMinutes: timing?.arrivalMinutes ?? null,
-      departureMinutes: timing?.departureMinutes ?? null,
+      // Minuti interi, come le etichette: `490.16666666666667` in un file non dice niente di più.
+      arrivalMinutes: timing === undefined ? null : Math.round(timing.arrivalMinutes),
+      departureMinutes: timing === undefined ? null : Math.round(timing.departureMinutes),
     }
   })
+}
+
+/** L'arrivo previsto alla sede di rientro, o `null` se non si rientra o gli orari non si possono dire. */
+export function returnArrival(trip: Trip, part: TripExportPart): string | null {
+  const minutes = partSchedule(trip, part)?.returnMinutes
+  return minutes === undefined || minutes === null ? null : clockWithDay(minutes)
 }
 
 /** La descrizione di una tappa per un navigatore: una riga per cosa, in testo semplice. */

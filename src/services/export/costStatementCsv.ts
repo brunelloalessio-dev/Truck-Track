@@ -1,5 +1,6 @@
 import { csvNum, toCsv, type CsvCell } from './csv'
 import { currentRoute } from './schedule'
+import { isoDay } from '@/lib/day'
 import { sumCosts } from '@/services/costs'
 import type { CostBreakdown } from '@/entities/pricing'
 import type { TripExportInput, TripExportPart } from './types'
@@ -76,7 +77,11 @@ export function buildCostStatementCsv(input: TripExportInput): string {
   const columns = numericColumns(input)
   const perPerson = input.company.kind === 'personal' && (trip.people ?? 0) > 1
 
+  // Viaggio e data, come nel CSV delle tappe: **il costo dipende dalla data** (il prezzo del
+  // carburante ha una data — D33), e un rendiconto senza non dice a quale giorno si riferisce.
   const header = [
+    'Viaggio',
+    'Data',
     'Mezzo',
     'Targa',
     ...columns.map((column) => column.header),
@@ -84,9 +89,12 @@ export function buildCostStatementCsv(input: TripExportInput): string {
     'Avvertenze',
   ]
 
+  const day = isoDay(trip.date)
   const rows: CsvCell[][] = parts.map((part) => {
     const noRoute = part.route === undefined
     return [
+      trip.name,
+      day,
       part.vehicle.name,
       part.vehicle.plate,
       ...columns.map((column) => (noRoute ? null : column.cell(part.cost))),
@@ -97,13 +105,18 @@ export function buildCostStatementCsv(input: TripExportInput): string {
 
   // Il totale è la somma dei mezzi con un costo vero: quelli senza percorso valgono zero in
   // `sumCosts`, ma la riga dice che non sono compresi — altrimenti il totale parrebbe completo.
+  // **Se nessun mezzo ha un percorso la riga di totale è vuota, non di zeri**: la regola è la stessa
+  // delle righe dei mezzi, e una somma di zeri si leggerebbe «il viaggio non è costato niente».
   const total = sumCosts(parts.map((part) => part.cost))
+  const costed = parts.some((part) => part.route !== undefined)
   const uncovered = parts.some((part) => part.stops.length > 0 && part.route === undefined)
   rows.push([
+    trip.name,
+    day,
     'Totale',
     null,
-    ...columns.map((column) => column.cell(total)),
-    ...(perPerson ? [csvNum(total.total / (trip.people ?? 1), 2)] : []),
+    ...columns.map((column) => (costed ? column.cell(total) : null)),
+    ...(perPerson ? [costed ? csvNum(total.total / (trip.people ?? 1), 2) : null] : []),
     uncovered ? 'Il totale non comprende i mezzi senza percorso calcolato.' : null,
   ])
 

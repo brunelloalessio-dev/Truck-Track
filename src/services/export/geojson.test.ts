@@ -90,7 +90,8 @@ describe('buildGeoJson', () => {
       demandM3: 4.2,
       demandPallets: 3,
       serviceMinutes: 25,
-      timeWindow: '08:00 – 12:00',
+      timeWindowFromMinutes: 480,
+      timeWindowToMinutes: 720,
       arrivalMinutes: 510,
       departureMinutes: 535,
       notes: '=SOMMA(A1:A9)',
@@ -128,5 +129,30 @@ describe('buildGeoJson', () => {
       route: { ...input.parts[0].route!, geometry: [[11.5, 45.5]] as [number, number][] },
     }
     expect(parse({ ...input, parts: [part], unassignedStops: [] }).ofKind('route')).toHaveLength(0)
+  })
+})
+
+describe('buildGeoJson — minuti interi e rientro', () => {
+  it("l'arrivo al rientro è sulla linea del percorso, in minuti dalla mezzanotte", () => {
+    const { ofKind } = parse()
+    // Furgone 1: 560 + 60 = 620. Camion 2: sosta 20 e 15 fra tre tratte da 30 minuti → 605.
+    expect(ofKind('route').map((line) => line.properties.returnMinutes)).toEqual([620, 605])
+  })
+
+  it('gli orari sono minuti interi, anche quando le tratte non lo sono', () => {
+    const input = fixtureInput()
+    const route = input.parts[0].route!
+    const part = {
+      ...input.parts[0],
+      route: {
+        ...route,
+        legs: route.legs!.map((leg) => ({ ...leg, durationS: leg.durationS + 40 })),
+      },
+    }
+    const stops = parse({ ...input, parts: [part], unassignedStops: [] }).ofKind('stop')
+    // 480 + 1840 s (30,667 min) = 510,667 → 511; con la sosta 535,667 → 536.
+    expect(stops[0].properties.arrivalMinutes).toBe(511)
+    expect(stops[0].properties.departureMinutes).toBe(536)
+    expect(Number.isInteger(stops[1].properties.arrivalMinutes)).toBe(true)
   })
 })

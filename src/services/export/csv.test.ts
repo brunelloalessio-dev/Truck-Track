@@ -128,3 +128,17 @@ describe('csvQuantity', () => {
     expect(csvQuantity(7.5, 1)).toEqual(csvNum(7.5, 1))
   })
 })
+
+describe('toCsv — le formule: altri prefissi', () => {
+  it('neutralizza una formula dopo un a capo e dopo uno spazio non separabile', () => {
+    expect(roundTrip('\n=1+1')).toBe("'\n=1+1")
+    expect(roundTrip('\u00A0=1+1')).toBe("'\u00A0=1+1")
+  })
+
+  it('il BOM è davvero il carattere U+FEFF, e non una stringa vuota che i test non vedrebbero', () => {
+    // Un editor che toglie un carattere invisibile da una costante lascerebbe `CSV_BOM = ''` e i
+    // test sopra verdi: il confronto con la stessa costante non lo scoprirebbe.
+    expect(CSV_BOM.length).toBe(1)
+    expect(CSV_BOM.charCodeAt(0)).toBe(0xfeff)
+  })
+})

@@ -1,6 +1,7 @@
-import type { CompanyKind } from '@/entities/company'
+import type { Company } from '@/entities/company'
+import type { Driver } from '@/entities/maintenance'
 import type { ActiveCostItems, CostBreakdown } from '@/entities/pricing'
-import type { Depot, ID, IsoDate, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
+import type { Depot, IsoDate, Stop, Trip, Vehicle, VehicleRoute } from '@/entities/types'
 
 /**
  * I tipi dell'esportazione. **Ciò che i generatori ricevono, già calcolato.**
@@ -8,23 +9,28 @@ import type { Depot, ID, IsoDate, Stop, Trip, Vehicle, VehicleRoute } from '@/en
  * I generatori di `src/services/export/` sono funzioni pure: niente React, niente Dexie, niente
  * hook, e **niente calcolo dei costi**. Chi esporta — oggi nessuno, domani il menu «Esporta» del
  * pianificatore — ha già in mano ciò che la schermata mostra (`useTripPlanner`: le tappe di ogni
- * mezzo, il suo percorso, il suo costo), e lo passa qui così com'è. È l'unico modo in cui un numero
+ * mezzo, il suo percorso, il suo costo), e lo passa qui così com'è. È l'unico modo in cui **un costo**
  * esportato non può divergere da quello a video: il generatore non ha una formula propria che
  * possa differire.
+ *
+ * **Per gli orari previsti vale il contrario, ed è dichiarato**: il riepilogo per tratta a video
+ * (`RouteLegsSummary`) cumula le sole durate di guida, mentre qui si sommano anche le soste — vedi
+ * `partSchedule`. Per la stessa tappa il foglio dice un'ora che la schermata non dice, finché la
+ * schermata non viene allineata.
  */
 
-/** L'autista come l'esportazione lo conosce: `Driver` porta patente e contatti, qui non servono. */
-export interface ExportDriver {
-  id: ID
-  name: string
-}
+/**
+ * L'autista come l'esportazione lo conosce: **solo id e nome**. `Driver` porta anche patente e
+ * contatti, che a un viaggio non servono: la riduzione si fa **in costruzione** del file, non
+ * fidandosi di ciò che il chiamante passa — vedi `buildTripExportFile`.
+ */
+export type ExportDriver = Pick<Driver, 'id' | 'name'>
 
-/** Il titolare, ridotto a ciò che un file esportato deve dire: chi è e di che specie. */
-export interface ExportCompany {
-  id: ID
-  name: string
-  kind: CompanyKind
-}
+/**
+ * Il titolare, ridotto a ciò che un file esportato deve dire: chi è e di che specie. Partita IVA,
+ * indirizzo, telefono, posta e logo restano fuori.
+ */
+export type ExportCompany = Pick<Company, 'id' | 'name' | 'kind'>
 
 /** Il giro di **un** mezzo dentro il viaggio. Corrisponde a `TripVehicle` di `useTripPlanner`. */
 export interface TripExportPart {

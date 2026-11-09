@@ -1,9 +1,14 @@
 import { exportWarnings } from './exportWarnings'
 import { coordinateText, utcInstant } from './machineFormat'
 import { currentRoute } from './schedule'
-import { documentDescription, stopDescription, vehicleLabel, viewStops } from './stopLabels'
+import {
+  documentDescription,
+  returnArrival,
+  stopDescription,
+  vehicleLabel,
+  viewStops,
+} from './stopLabels'
 import { XML_DECLARATION, indentLines, xmlText } from './xml'
-import type { Stop } from '@/entities/types'
 import type { TripExportInput, TripExportPart } from './types'
 
 /**
@@ -60,11 +65,6 @@ function point(
   ]
 }
 
-/** Una tappa fuori da ogni giro: mai assegnata, oppure rimasta su un mezzo uscito dal viaggio. */
-function looseStopType(stop: Stop): string {
-  return stop.assignedVehicleId ? 'Tappa senza mezzo valido' : 'Tappa non assegnata'
-}
-
 /** I `wpt`: la sede, le tappe di ogni mezzo, e in fondo quelle che non hanno un giro. */
 function waypoints(input: TripExportInput): string[] {
   const lines: string[] = []
@@ -94,7 +94,7 @@ function waypoints(input: TripExportInput): string[] {
       ...point('wpt', stop.lng, stop.lat, {
         name: stop.label,
         desc: stop.address,
-        type: looseStopType(stop),
+        type: 'Tappa non assegnata',
       }),
     )
   }
@@ -110,15 +110,23 @@ function routeElement(input: TripExportInput, part: TripExportPart): string[] {
   for (const view of viewStops(trip, part)) {
     body.push(...point('rtept', view.stop.lng, view.stop.lat, { name: view.name }))
   }
-  if (depot && trip.returnToDepot)
-    body.push(...point('rtept', depot.lng, depot.lat, { name: depot.name }))
+  if (depot && trip.returnToDepot) {
+    const arrival = returnArrival(trip, part)
+    body.push(
+      ...point('rtept', depot.lng, depot.lat, {
+        name: depot.name,
+        desc: arrival === null ? undefined : `Rientro previsto ${arrival}`,
+      }),
+    )
+  }
   return ['<rte>', ...indentLines(body, 1), '</rte>']
 }
 
 /** La traccia, **solo se il percorso descrive ancora le tappe** — vedi `currentRoute`. */
 function trackElement(part: TripExportPart): string[] {
   const route = currentRoute(part)
-  if (route === undefined || route.geometry.length === 0) return []
+  // Come KML e GeoJSON: una linea ha almeno due punti.
+  if (route === undefined || route.geometry.length < 2) return []
   const estimated = route.provider === 'estimate'
   const name = estimated
     ? `${vehicleLabel(part.vehicle)} — stima in linea d'aria`

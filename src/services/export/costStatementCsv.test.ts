@@ -19,6 +19,8 @@ describe('buildCostStatementCsv — su un titolare aziendale', () => {
 
   it("ha le colonne di ogni voce, con le unità, e l'avvertenza in coda", () => {
     expect(readCsv(csv)[0]).toEqual([
+      'Viaggio',
+      'Data',
       'Mezzo',
       'Targa',
       'Distanza (km)',
@@ -191,6 +193,12 @@ describe('buildCostStatementCsv — gli stessi numeri della schermata', () => {
     const totalOf = (input: ReturnType<typeof priced>['input']) =>
       rows(input).find((row) => row.Mezzo === 'Totale')!['Totale (€)']
 
+    // I valori attesi sono calcolati a mano, non con la stessa catena di formattazione del codice:
+    // 140 km / 10,2 km/l = 13,7255 l, che a 1,90 €/l sono 26,08 € e a 1,50 €/l 20,59 €; più usura
+    // 12,60 + fisso 20 + autista (1,75 h di guida + 35 min di sosta = 2,3333 h a 22 €/h) 51,33 +
+    // pedaggi 12,60. Agosto: 122,61 €. Marzo: 117,12 €.
+    expect(totalOf(august.input)).toBe('122,61')
+    expect(totalOf(march.input)).toBe('117,12')
     // A video il totale è la somma dei mezzi; qui è la stessa funzione, formattata per Excel.
     expect(totalOf(august.input)).toBe(
       num(sumCosts([august.part.cost]).total, 2).replaceAll('.', ''),
@@ -217,5 +225,27 @@ describe('buildCostStatementCsv — gli stessi numeri della schermata', () => {
       const { fuelCost, kmCost, tollCost, driverCost, fixedCost, total } = part.cost
       expect(total).toBeCloseTo(fuelCost + kmCost + tollCost + driverCost + fixedCost, 10)
     }
+  })
+})
+
+describe('buildCostStatementCsv — viaggio, data e totale vuoto', () => {
+  it('ogni riga dice a quale viaggio e a quale giorno si riferisce: il costo dipende dalla data', () => {
+    const rows = readCsvRecords(buildCostStatementCsv(fixtureInput()))
+    expect(rows.map((row) => [row.Viaggio, row.Data])).toEqual([
+      ['Distribuzione Veneto / Nord-Est', '2026-08-20'],
+      ['Distribuzione Veneto / Nord-Est', '2026-08-20'],
+      ['Distribuzione Veneto / Nord-Est', '2026-08-20'],
+    ])
+  })
+
+  it('se nessun mezzo ha un percorso anche il totale è vuoto: una somma di zeri direbbe «gratis»', () => {
+    const input = fixtureInput()
+    const none = { ...input, parts: input.parts.map((part) => ({ ...part, route: undefined })) }
+    const rows = readCsvRecords(buildCostStatementCsv(none))
+    const total = rows[rows.length - 1]
+    expect(total.Mezzo).toBe('Totale')
+    expect(total['Totale (€)']).toBe('')
+    expect(total['Distanza (km)']).toBe('')
+    expect(total.Avvertenze).toBe('Il totale non comprende i mezzi senza percorso calcolato.')
   })
 })

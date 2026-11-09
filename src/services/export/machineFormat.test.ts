@@ -39,3 +39,10 @@ describe('utcInstant', () => {
     expect(() => utcInstant('domani')).toThrow(/Istante non valido/)
   })
 })
+
+describe('coordinate non finite', () => {
+  it('sollevano invece di scrivere «NaN» in un file che un navigatore rifiuterebbe per intero', () => {
+    expect(() => coordinateText(Number.NaN)).toThrow(/Coordinata non valida/)
+    expect(() => roundCoordinate(Number.POSITIVE_INFINITY)).toThrow(/Coordinata non valida/)
+  })
+})

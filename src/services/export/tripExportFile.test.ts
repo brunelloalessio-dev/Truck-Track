@@ -75,14 +75,14 @@ describe('il contenuto del file', () => {
     expect(file.warnings[0]).toContain("stima in linea d'aria")
   })
 
-  it('i percorsi non più validi si esportano come sono, e gli avvisi lo dicono', () => {
+  it('i percorsi non più validi non si esportano, e gli avvisi lo dicono', () => {
     const input = fixtureInput()
     const stale = {
       ...input,
       parts: [{ ...input.parts[0], stops: [...input.parts[0].stops].reverse() }],
     }
     const staleFile = buildTripExportFile({ ...stale, unassignedStops: [] })
-    expect(staleFile.routes).toHaveLength(1)
+    expect(staleFile.routes).toHaveLength(0)
     expect(staleFile.warnings[0]).toContain('non è aggiornato')
   })
 
@@ -148,7 +148,7 @@ describe('i rifiuti', () => {
 
   it('un contrassegno diverso da «trip» senza i tratti di un backup', () => {
     expect(messageOf(() => parseObject({ app: 'truck-track', kind: 'report' }))).toBe(
-      'Il file non è l’esportazione di un viaggio.',
+      "Il file non è l'esportazione di un viaggio.",
     )
   })
 
@@ -236,11 +236,11 @@ describe('la coerenza interna', () => {
   it('un percorso che cita un mezzo o una tappa che nel file non ci sono', () => {
     const noVehicle = validObject()
     ;(noVehicle.routes as Record<string, unknown>[])[0].vehicleId = 'veh_assente'
-    expect(messageOf(() => parseObject(noVehicle))).toMatch(/mezzo che nel file non c’è/)
+    expect(messageOf(() => parseObject(noVehicle))).toMatch(/mezzo che nel file non c'è/)
 
     const noStop = validObject()
     ;(noStop.routes as Record<string, unknown>[])[0].stopIds = ['st_1', 'st_assente']
-    expect(messageOf(() => parseObject(noStop))).toMatch(/tappa che nel file non c’è/)
+    expect(messageOf(() => parseObject(noStop))).toMatch(/tappa che nel file non c'è/)
   })
 
   it('una sede che non è quella del viaggio', () => {
@@ -248,6 +248,113 @@ describe('la coerenza interna', () => {
     file.depot = { ...(file.depot as object), id: 'dep_altra' }
     expect(messageOf(() => parseObject(file))).toBe(
       'Il file non è coerente: La sede del file non è quella del viaggio.',
+    )
+  })
+})
+
+describe('i casi che un export proprio deve reggere', () => {
+  it('una tappa cancellata dopo il calcolo: il percorso vecchio la cita, il file si rilegge lo stesso', () => {
+    // `stopRepo.remove` cancella la tappa e non tocca i percorsi: resta un percorso con `stopIds`
+    // che cita una tappa inesistente. Il file non lo scrive, e quindi il suo lettore non lo rifiuta.
+    const input = fixtureInput()
+    const part = { ...input.parts[0], stops: [input.parts[0].stops[0]] }
+    const parts = [part, input.parts[1]]
+    const read = parseTripExport(serializeTripExport({ ...input, parts }))
+    expect(read.routes.map((route) => route.id)).toEqual(['rt_2'])
+    expect(read.stops.map((stop) => stop.id)).not.toContain('st_2')
+    expect(read.warnings.some((warning) => warning.includes('non è aggiornato'))).toBe(true)
+  })
+
+  it("il titolare è ridotto a id, nome e specie anche se chi chiama passa un'azienda intera", () => {
+    const full = {
+      id: 'co_t1',
+      name: 'Trasporti Ferrari & Figli S.r.l.',
+      kind: 'business' as const,
+      vat: 'IT00000000000',
+      address: 'Via Roma 1, Vicenza',
+      phone: '+39 0444 000000',
+      email: 'info@example.test',
+      logo: 'data:image/png;base64,AAAA',
+    }
+    const file = buildTripExportFile(fixtureInput({ company: full }))
+    expect(Object.keys(file.company)).toEqual(['id', 'name', 'kind'])
+    expect(serializeTripExport(fixtureInput({ company: full }))).not.toContain('IT00000000000')
+    expect(serializeTripExport(fixtureInput({ company: full }))).not.toContain('data:image')
+  })
+
+  it('lo stesso autista su due mezzi è un autista solo, e una tappa citata due volte è una tappa sola', () => {
+    const input = fixtureInput()
+    const parts = [
+      input.parts[0],
+      {
+        ...input.parts[1],
+        driver: { id: 'drv_t1', name: 'Marco Bianchi', phone: '+39 333 1234567' },
+      },
+    ]
+    const file = buildTripExportFile({
+      ...input,
+      parts,
+      unassignedStops: [...input.unassignedStops, input.parts[0].stops[0]],
+    })
+    expect(file.drivers).toEqual([{ id: 'drv_t1', name: 'Marco Bianchi' }])
+    expect(file.stops).toHaveLength(6)
+    expect(() => parseTripExport(JSON.stringify(file))).not.toThrow()
+  })
+
+  it('un autista con un telefono in più non lo porta nel file', () => {
+    const input = fixtureInput()
+    const withPhone = {
+      ...input.parts[0],
+      driver: { id: 'drv_t1', name: 'Marco Bianchi', phone: '+39 333 1234567' },
+    }
+    expect(serializeTripExport({ ...input, parts: [withPhone] })).not.toContain('+39 333')
+  })
+
+  it('il ripiego sulla sede non si spaccia per la sede del viaggio, e gli avvisi lo dicono', () => {
+    const input = fixtureInput()
+    const file = buildTripExportFile({ ...input, depot: { ...input.depot!, id: 'dep_altra' } })
+    expect(file.depot).toBeNull()
+    expect(file.warnings[0]).toContain('La sede del viaggio non è disponibile')
+  })
+
+  it("l'avviso sui dati personali dichiara targhe, telaio, note e titolare", () => {
+    expect(PERSONAL_DATA_NOTICE).toContain('targhe')
+    expect(PERSONAL_DATA_NOTICE).toContain('telaio')
+    expect(PERSONAL_DATA_NOTICE).toContain('titolare')
+  })
+
+  it('i riferimenti in uscita — rubrica, autista, sede base — restano e non fanno rifiutare il file', () => {
+    const read = parseTripExport(serializeTripExport(fixtureInput()))
+    expect(read.stops[0].placeId).toBe('pl_t1')
+    expect(read.vehicles[1].driverId).toBe('drv_assente')
+    expect(read.vehicles[1].depotId).toBe('dep_base')
+    expect(read.drivers.some((driver) => driver.id === 'drv_assente')).toBe(false)
+  })
+})
+
+describe('la coerenza interna — identificativi ripetuti', () => {
+  it('due mezzi, due autisti o due percorsi con lo stesso identificativo', () => {
+    const vehicles = validObject()
+    const list = vehicles.vehicles as Record<string, unknown>[]
+    list[1] = { ...list[1], id: 'veh_t1' }
+    expect(messageOf(() => parseObject(vehicles))).toBe(
+      'Il file non è coerente: Due mezzi hanno lo stesso identificativo («veh_t1»).',
+    )
+
+    const drivers = validObject()
+    drivers.drivers = [
+      { id: 'drv_x', name: 'A' },
+      { id: 'drv_x', name: 'B' },
+    ]
+    expect(messageOf(() => parseObject(drivers))).toBe(
+      'Il file non è coerente: Due autisti hanno lo stesso identificativo («drv_x»).',
+    )
+
+    const routes = validObject()
+    const routeList = routes.routes as Record<string, unknown>[]
+    routeList[1] = { ...routeList[1], id: 'rt_1' }
+    expect(messageOf(() => parseObject(routes))).toBe(
+      'Il file non è coerente: Due percorsi hanno lo stesso identificativo («rt_1»).',
     )
   })
 })

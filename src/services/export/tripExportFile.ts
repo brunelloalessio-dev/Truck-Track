@@ -1,5 +1,6 @@
 import { exportWarnings } from './exportWarnings'
 import { utcInstant } from './machineFormat'
+import { currentRoute } from './schedule'
 import { tripExportIntegrityProblem } from './tripExportIntegrity'
 import {
   PERSONAL_DATA_NOTICE,
@@ -52,16 +53,25 @@ export function buildTripExportFile(input: TripExportInput): TripExportFile {
     containsPersonalData: true,
     personalDataNotice: PERSONAL_DATA_NOTICE,
     warnings: exportWarnings(input),
-    company: input.company,
+    // Costruito **campo per campo**, come i drivers: `ExportCompany` è un `Pick`, e TypeScript
+    // accetta anche una `Company` intera — partita IVA, telefono, posta e logo (un data URL, anche
+    // grande) finirebbero nel file senza che l'avviso sui dati personali li dichiari.
+    company: { id: input.company.id, name: input.company.name, kind: input.company.kind },
     // La sede che il pianificatore mostrava può non essere quella del viaggio (ripiego sulla
     // prima): in quel caso nel file non diventa «la sede del viaggio», o il lettore la
-    // rifiuterebbe — e la traccia, partita da lì, resta comunque descritta dagli avvisi.
+    // rifiuterebbe — e `exportWarnings` lo dice negli avvisi, che viaggiano nel file.
     depot: input.depot && input.depot.id === input.trip.depotId ? input.depot : null,
     trip: input.trip,
     stops: [...stops.values()].sort(bySeq),
     vehicles: input.parts.map((part) => part.vehicle),
     drivers: [...drivers.values()],
-    routes: input.parts.flatMap((part) => (part.route ? [part.route] : [])),
+    // Solo i percorsi che descrivono ancora le tappe, come ogni altro formato. Un percorso vecchio
+    // può citare una tappa cancellata dopo il calcolo — la cancellazione non tocca i percorsi — e
+    // un file con quel riferimento non lo rileggerebbe nemmeno il suo lettore.
+    routes: input.parts.flatMap((part) => {
+      const route = currentRoute(part)
+      return route === undefined ? [] : [route]
+    }),
   }
 }
 
@@ -113,8 +123,8 @@ export function parseTripExport(text: string): TripExportFile {
   if (parsed.kind !== 'trip') {
     throw new TripExportError(
       'schemaVersion' in parsed
-        ? 'Questo è un file di backup completo, non l’esportazione di un viaggio: si importa dalle Impostazioni.'
-        : 'Il file non è l’esportazione di un viaggio.',
+        ? "Questo è un file di backup completo, non l'esportazione di un viaggio: si importa dalle Impostazioni."
+        : "Il file non è l'esportazione di un viaggio.",
     )
   }
 

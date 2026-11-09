@@ -6,7 +6,7 @@ describe('exportWarnings', () => {
   it("sul viaggio di prova segnala la stima in linea d'aria e le due tappe senza un giro, nient'altro", () => {
     expect(exportWarnings(fixtureInput())).toEqual([
       "Il percorso di «Camion 2» è una stima in linea d'aria, non una strada vera: la traccia è fatta di segmenti dritti fra le tappe.",
-      '2 tappe non sono assegnate a nessun mezzo: compaiono nell’elenco ma non in un giro.',
+      "2 tappe non sono assegnate a nessun mezzo: compaiono nell'elenco ma non in un giro.",
     ])
   })
 
@@ -76,7 +76,20 @@ describe('exportWarnings', () => {
     const input = fixtureInput()
     const one = { ...input, parts: [input.parts[0]], unassignedStops: [input.unassignedStops[0]] }
     expect(exportWarnings(one)).toEqual([
-      '1 tappa non è assegnata a nessun mezzo: compare nell’elenco ma non in un giro.',
+      "1 tappa non è assegnata a nessun mezzo: compare nell'elenco ma non in un giro.",
+    ])
+  })
+})
+
+describe('exportWarnings — la sede di ripiego', () => {
+  it('avvisa quando il pianificatore mostrava una sede diversa da quella del viaggio', () => {
+    // `useTripPlanner` ripiega sulla prima sede se quella del viaggio non si trova: senza un avviso
+    // un file chiamerebbe «Sede» la sede sbagliata, come se fosse quella giusta.
+    const input = fixtureInput()
+    const fallback = { ...input, depot: { ...input.depot!, id: 'dep_altra', name: 'Sede Padova' } }
+    const clean = { ...fallback, parts: [fallback.parts[0]], unassignedStops: [] }
+    expect(exportWarnings(clean)).toEqual([
+      'La sede del viaggio non è disponibile: i percorsi partono da «Sede Padova», che non è la sede indicata dal viaggio.',
     ])
   })
 })

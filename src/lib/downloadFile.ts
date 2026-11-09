@@ -3,11 +3,16 @@
  *
  * **Non si libera subito dopo `click()`**, ed è il difetto che questo helper esiste per non avere:
  * `click()` su un `<a download>` **avvia** il salvataggio, non lo completa, e un browser che trova
- * l'indirizzo già revocato scrive un file vuoto o fallisce. Nel programma desktop c'è di più: il
- * download passa da `electron/downloads.ts` e dalla finestra di salvataggio di Windows, che resta
- * aperta quanto vuole l'utente. Sessanta secondi sono più di quanto un browser impieghi a leggere
- * un file di qualche megabyte, e poco rispetto alla memoria che un `Blob` tiene occupata finché
- * l'indirizzo è vivo (FileSaver.js usa quaranta).
+ * l'indirizzo già revocato può scrivere un file vuoto o fallire (il sospetto già noto su
+ * `downloadBackup`, `src/db/backup.ts`, che ha ancora il difetto e adotterà questo helper).
+ *
+ * **Sessanta secondi sono un compromesso, non una prova.** Sono più di quanto un browser impieghi
+ * a leggere un file di qualche megabyte, e poco rispetto alla memoria che un `Blob` tiene occupata
+ * finché l'indirizzo è vivo (FileSaver.js usa quaranta). Nel programma desktop il download passa da
+ * `electron/downloads.ts` e dalla finestra di salvataggio di Windows, che resta aperta quanto vuole
+ * l'utente: è probabile che il contenuto sia già stato letto quando il download parte, e quindi che
+ * la revoca dopo la scelta del percorso sia innocua — ma **non è stato provato dentro Electron**, e
+ * un salvataggio oltre il ritardo è il caso da provare a mano con `npm run electron:start`.
  */
 export const OBJECT_URL_REVOKE_DELAY_MS = 60_000
 

@@ -70,8 +70,8 @@ describe('buildKml', () => {
     expect(tuples[2]).toBe('10.9916,45.4384,0')
 
     const color = all('color')[0].textContent
-    // KML scrive aabbggrr: opaco, grigio scuro. Nessun colore decorativo.
-    expect(color).toBe('ff262626')
+    // KML scrive aabbggrr: opaco, `#101012` della mappa con i canali invertiti. Nessun colore decorativo.
+    expect(color).toBe('ff121010')
   })
 
   it('la linea di un percorso in stima lo dichiara', () => {

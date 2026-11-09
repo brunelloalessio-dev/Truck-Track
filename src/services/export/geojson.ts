@@ -1,6 +1,6 @@
 import { exportWarnings } from './exportWarnings'
 import { roundCoordinate, utcInstant } from './machineFormat'
-import { currentRoute, windowLabel } from './schedule'
+import { currentRoute, partSchedule } from './schedule'
 import { viewStops } from './stopLabels'
 import type { Stop } from '@/entities/types'
 import type { TripExportInput, TripExportPart } from './types'
@@ -50,7 +50,10 @@ function stopProperties(stop: Stop): Feature['properties'] {
     demandM3: stop.demandM3,
     demandPallets: stop.demandPallets ?? null,
     serviceMinutes: stop.serviceMinutes,
-    timeWindow: windowLabel(stop),
+    // La finestra in minuti dalla mezzanotte, come nel modello: un'etichetta «08:00 – 12:00» è per
+    // chi guarda, e in un file per chi elabora è una stringa da rileggere.
+    timeWindowFromMinutes: stop.timeWindow?.fromMinutes ?? null,
+    timeWindowToMinutes: stop.timeWindow?.toMinutes ?? null,
     notes: stop.notes ?? null,
   }
 }
@@ -71,6 +74,7 @@ function partFeatures(input: TripExportInput, part: TripExportPart): Feature[] {
   )
 
   const route = currentRoute(part)
+  const returnMinutes = partSchedule(input.trip, part)?.returnMinutes ?? null
   if (route !== undefined && route.geometry.length >= 2) {
     features.push({
       type: 'Feature',
@@ -85,6 +89,8 @@ function partFeatures(input: TripExportInput, part: TripExportPart): Feature[] {
         distanceM: route.distanceM,
         durationS: route.durationS,
         provider: route.provider,
+        // L'arrivo alla sede, in minuti dalla mezzanotte: `null` senza rientro o senza orari.
+        returnMinutes: returnMinutes === null ? null : Math.round(returnMinutes),
       },
     })
   }

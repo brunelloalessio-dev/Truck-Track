@@ -135,3 +135,29 @@ describe('windowLabel', () => {
     expect(windowLabel(fixtureStop({ id: 's', seq: 0, timeWindow: undefined }))).toBeNull()
   })
 })
+
+describe('partSchedule — bordi', () => {
+  it('una partenza a mezzanotte (0) è una partenza, non un valore mancante', () => {
+    const { trip, parts } = fixtureInput()
+    const schedule = partSchedule({ ...trip, startTimeMinutes: 0 }, parts[0])
+    expect(schedule?.timings[0]).toEqual({ arrivalMinutes: 30, departureMinutes: 55 })
+  })
+
+  it('i minuti di sosta frazionari scorrono sugli orari successivi', () => {
+    const { trip, parts } = fixtureInput()
+    const part = {
+      ...parts[0],
+      stops: parts[0].stops.map((stop, index) =>
+        index === 0 ? { ...stop, serviceMinutes: 7.5 } : stop,
+      ),
+    }
+    // 480 + 30 = 510; sosta 7,5 → 517,5; + 15 = 532,5 di arrivo alla seconda tappa.
+    expect(partSchedule(trip, part)?.timings[1].arrivalMinutes).toBe(532.5)
+  })
+
+  it('un giro senza tappe e senza tratte ha una pianificazione vuota, non un errore', () => {
+    const { trip, parts } = fixtureInput()
+    const idle = { ...parts[0], stops: [], route: { ...parts[0].route!, stopIds: [], legs: [] } }
+    expect(partSchedule(trip, idle)).toEqual({ timings: [], returnMinutes: null })
+  })
+})

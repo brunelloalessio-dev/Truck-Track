@@ -36,13 +36,13 @@ export const TRIP_EXPORT_FORMAT_VERSION = 1
 
 /**
  * **Il file contiene dati personali, e lo dice** — [D25](../../../docs/work-plan/00-decisioni-tecniche.md).
- * Il nome dell'autista, e gli indirizzi e le note delle tappe, che possono essere la casa o il
- * numero di una persona. Il file non è cifrato, per la stessa ragione per cui non lo è il backup:
+ * Il nome dell'autista, le targhe e i numeri di telaio, gli indirizzi e le note delle tappe, che
+ * possono essere la casa o il numero di una persona. Il file non è cifrato, per la stessa ragione per cui non lo è il backup:
  * una password dimenticata renderebbe il file inutilizzabile, e la scelta è un avviso accanto al
  * pulsante che esporta — che è lavoro dell'interfaccia.
  */
 export const PERSONAL_DATA_NOTICE =
-  "Questo file contiene dati personali: il nome dell'autista, e gli indirizzi e le note delle tappe, che possono riferirsi a persone. Non è cifrato: condividilo solo con chi deve riceverlo."
+  "Questo file contiene dati personali: il nome dell'autista, le targhe e i numeri di telaio dei mezzi, gli indirizzi e le note delle tappe e dei mezzi, che possono riferirsi a persone, e il nome del titolare, che in un garage personale è il tuo. Non è cifrato: condividilo solo con chi deve riceverlo."
 
 /** Il file, com'è scritto e com'è letto. */
 export interface TripExportFile {
@@ -64,7 +64,11 @@ export interface TripExportFile {
   vehicles: Vehicle[]
   /** Di ogni autista **solo id e nome**: patente, telefono e posta non servono a un viaggio. */
   drivers: ExportDriver[]
-  /** I percorsi **così come sono salvati**, anche se non descrivono più le tappe: vedi `warnings`. */
+  /**
+   * I percorsi **ancora validi** — quelli che descrivono le tappe di adesso nello stesso ordine.
+   * Un percorso vecchio non si scrive e `warnings` lo dice: una geometria che non corrisponde alle
+   * tappe non serve a una reimportazione, che assegna identificativi nuovi e ricalcola.
+   */
   routes: VehicleRoute[]
 }
 

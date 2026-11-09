@@ -68,10 +68,10 @@ export function tripExportIntegrityProblem(file: TripExportFile): string | null 
   const stopIds = new Set(file.stops.map((stop) => stop.id))
   for (const route of file.routes) {
     if (!vehicleIds.has(route.vehicleId)) {
-      return 'Un percorso del file appartiene a un mezzo che nel file non c’è.'
+      return "Un percorso del file appartiene a un mezzo che nel file non c'è."
     }
     if (route.stopIds.some((id) => !stopIds.has(id))) {
-      return 'Un percorso del file cita una tappa che nel file non c’è.'
+      return "Un percorso del file cita una tappa che nel file non c'è."
     }
   }
   return null

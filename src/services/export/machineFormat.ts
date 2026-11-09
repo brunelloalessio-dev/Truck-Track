@@ -14,8 +14,16 @@
  */
 const COORDINATE_DECIMALS = 6
 
-/** Un grado come numero, arrotondato — per il JSON, dove il numero resta un numero. */
+/**
+ * Un grado come numero, arrotondato — per il JSON, dove il numero resta un numero.
+ *
+ * **Un valore non finito solleva**, come `utcInstant` per un istante: `lat="NaN"` invaliderebbe
+ * l'intero file agli occhi di un navigatore, e il modello e lo schema lo escludono già — qui è la
+ * rete per chi costruisce un input a mano.
+ */
 export function roundCoordinate(degrees: number): number {
+  if (!Number.isFinite(degrees))
+    throw new Error(`Coordinata non valida per l'esportazione: ${degrees}.`)
   const rounded = Number(degrees.toFixed(COORDINATE_DECIMALS))
   // `-0` si serializza come `0`, ma resta una stringa diversa da evitare nei confronti dei test.
   return rounded === 0 ? 0 : rounded

@@ -202,3 +202,12 @@ describe('addressListText', () => {
     expect(addressListText(idle)).toBe('Distribuzione Veneto / Nord-Est — 2026-08-20')
   })
 })
+
+describe('partPath — un mezzo senza tappe', () => {
+  it('non ha un giro: nemmeno [sede, sede] con il rientro, che sarebbe un collegamento sede → sede', () => {
+    const input = fixtureInput()
+    const idle = { ...input.parts[0], stops: [], route: undefined }
+    expect(partPath(input, idle)).toEqual([])
+    expect(googleMapsLinks(partPath(input, idle))).toEqual([])
+  })
+})

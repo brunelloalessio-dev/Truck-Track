@@ -19,16 +19,19 @@ import type { TripExportInput, TripExportPart } from './types'
  * `escapeXml` è già sufficiente per ogni contenuto. L'ordine dei figli di `Placemark` segue lo
  * schema (`name`, `description`, `styleUrl`, geometria).
  *
- * **Lo stile della linea è scuro e solo quello**, ed è il caso dichiarato in *Regole grafiche*: su
- * una vista satellite una linea sottile e chiara sparisce. Il valore è quello della traccia sulla
- * mappa del programma (`src/components/mapPalette.ts`), ricopiato qui e non importato perché un
- * servizio non importa componenti. Il KML scrive i colori come `aabbggrr`, non `rrggbb`. I mezzi si
+ * **Lo stile della linea è scuro e solo quello**, ed è la traccia sulla mappa che *Regole grafiche*
+ * dichiara come eccezione: su una vista satellite una linea chiara e sottile sparisce. Il valore è
+ * quello del tema chiaro di `src/components/mapPalette.ts` (`#101012`), ricopiato qui e non
+ * importato perché un servizio non importa componenti — la copia è la stessa eccezione, non una
+ * nuova. **Manca il bordo chiaro** che la mappa del programma disegna intorno alla linea: il KML ha
+ * un solo tratto per `LineString`, e come si legge su immagini scure è da provare in Google Earth.
+ * Il KML scrive i colori come `aabbggrr`, non `rrggbb`: `#101012` diventa `ff121010`. I mezzi si
  * distinguono per cartella e per nome, non per tinta.
  */
 
 const ROUTE_STYLE_ID = 'truck-track-route'
-/** `aabbggrr`: opaco, grigio quasi nero. */
-const ROUTE_LINE_COLOR = 'ff262626'
+/** `aabbggrr`: opaco, nero appena caldo — `#101012` della mappa, con i canali invertiti. */
+const ROUTE_LINE_COLOR = 'ff121010'
 const ROUTE_LINE_WIDTH = 4
 
 const KML_OPEN = '<kml xmlns="http://www.opengis.net/kml/2.2">'

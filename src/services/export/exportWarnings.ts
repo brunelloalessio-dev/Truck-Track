@@ -61,6 +61,14 @@ function routeWarnings(input: TripExportInput, part: TripExportPart): string[] {
 export function exportWarnings(input: TripExportInput): string[] {
   const warnings: string[] = []
 
+  // Il pianificatore ripiega sulla prima sede se quella del viaggio non si trova (`useTripPlanner`):
+  // il percorso parte da lì e un file che la chiamasse «Sede» come se fosse quella giusta mostrerebbe
+  // la sede sbagliata come fosse la sede vera — il rischio che D32 descrive per i mezzi archiviati.
+  if (input.depot !== undefined && input.depot.id !== input.trip.depotId) {
+    warnings.push(
+      `La sede del viaggio non è disponibile: i percorsi partono da «${input.depot.name}», che non è la sede indicata dal viaggio.`,
+    )
+  }
   if (input.depot === undefined) {
     warnings.push(
       'Manca la sede di partenza: i percorsi non hanno un punto di partenza dichiarato.',
@@ -81,8 +89,8 @@ export function exportWarnings(input: TripExportInput): string[] {
   if (loose > 0) {
     warnings.push(
       loose === 1
-        ? '1 tappa non è assegnata a nessun mezzo: compare nell’elenco ma non in un giro.'
-        : `${loose} tappe non sono assegnate a nessun mezzo: compaiono nell’elenco ma non in un giro.`,
+        ? "1 tappa non è assegnata a nessun mezzo: compare nell'elenco ma non in un giro."
+        : `${loose} tappe non sono assegnate a nessun mezzo: compaiono nell'elenco ma non in un giro.`,
     )
   }
   return warnings

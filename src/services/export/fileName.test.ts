@@ -77,3 +77,13 @@ describe('EXPORT_FORMATS', () => {
     ])
   })
 })
+
+describe('exportFileName — nomi non latini', () => {
+  it('un nome fatto di soli caratteri non latini non lascia un file senza nome', () => {
+    expect(slugify('日本語')).toBe('')
+    expect(exportFileName({ base: '日本語', format: 'gpx' })).toBe('viaggio.gpx')
+    expect(exportFileName({ base: '日本語', day: '2026-08-20', format: 'gpx' })).toBe(
+      '2026-08-20.gpx',
+    )
+  })
+})

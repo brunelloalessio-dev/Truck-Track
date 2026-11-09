@@ -81,6 +81,8 @@ export function fixtureStops(): { all: Stop[]; loose: Stop[] } {
     demandPallets: 3,
     timeWindow: { fromMinutes: 480, toMinutes: 720 },
     notes: '=SOMMA(A1:A9)',
+    // Cita la rubrica, che nel file di un viaggio non c'è: un riferimento in uscita, non un errore.
+    placeId: 'pl_t1',
     assignedVehicleId: 'veh_t1',
   })
   const caffe = fixtureStop({
@@ -218,7 +220,11 @@ export function fixtureEstimateRoute(): VehicleRoute {
 
 export function fixtureParts(): TripExportPart[] {
   const { all } = fixtureStops()
-  const byId = (id: string) => all.find((stop) => stop.id === id) as Stop
+  const byId = (id: string): Stop => {
+    const stop = all.find((item) => item.id === id)
+    if (stop === undefined) throw new Error(`fixture: la tappa ${id} non esiste`)
+    return stop
+  }
   return [
     {
       vehicle: {
@@ -250,7 +256,9 @@ export function fixtureParts(): TripExportPart[] {
         companyId: COMPANY_ID,
         name: 'Camion 2',
         plate: 'FX 118 AB',
-        driverId: undefined,
+        // Un autista e una sede base che nel file non ci sono: riferimenti in uscita, come `placeId`.
+        driverId: 'drv_assente',
+        depotId: 'dep_base',
       },
       stops: [byId('st_3'), byId('st_4')],
       route: fixtureEstimateRoute(),
