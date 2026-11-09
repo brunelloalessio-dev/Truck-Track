@@ -1,8 +1,9 @@
-import { app, BrowserWindow, dialog, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu, session } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_ID, DEV_DATA_FOLDER, PRODUCT_NAME } from './identity'
 import { guideDownloads } from './downloads'
+import { hardenSession } from './hardening'
 import { buildMenu } from './menu'
 import { registerAppScheme, serveApp } from './protocol'
 import { applyStoredTheme, followTheme } from './themeSync'
@@ -39,6 +40,8 @@ function start(): void {
   }
 
   if (devUrl === undefined) serveApp(root)
+  // Prima della finestra: i permessi che la pagina chiede dal primo istante vanno già al gestore.
+  hardenSession(session.defaultSession, devUrl)
   guideDownloads()
   Menu.setApplicationMenu(buildMenu(devUrl !== undefined))
   const theme = applyStoredTheme()

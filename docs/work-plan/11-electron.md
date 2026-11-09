@@ -1,6 +1,6 @@
 # Step 11 — Packaging Electron per Mac e Windows
 
-> Stato: **[~] In corso — 7/24 fatti, 3 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
+> Stato: **[~] In corso — 8/24 fatti, 5 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11, **aperto in anticipo** il 9
 > novembre 2026 su richiesta del committente: vuole un programma installabile su Windows per tenere
@@ -55,15 +55,15 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
       finestra salvata massimizzata su un monitor scollegato si apre comunque massimizzata
 - [ ] Notifiche di sistema per le scadenze dei mezzi
 - [ ] Stampa nativa del foglio di viaggio · dipende dal foglio di viaggio dello [Step 10](10-export.md)
-- [ ] Menu contestuale (tasto destro: taglia, copia, incolla) · Electron non ne mette uno, quindi
+- [~] Menu contestuale (tasto destro: taglia, copia, incolla) · Electron non ne mette uno, quindi
       niente «Incolla» col mouse, che è il modo normale di inserire la chiave di OpenRouteService;
-      Ctrl+V funziona. È una funzione, non un difetto: **si fa con le prossime rifiniture del guscio**
-- [ ] Indurimento della finestra: negare i permessi del browser che l'applicazione non usa, una CSP,
+      Ctrl+V funziona. È una funzione, non un difetto: **fatto nel codice, non provato in esecuzione**
+- [~] Indurimento della finestra: negare i permessi del browser che l'applicazione non usa, una CSP,
       `will-frame-navigate` · difese in profondità, nessuna sfruttabile oggi senza già controllare uno
       script nella pagina. **Il rischio da misurare prima:** un gestore dei permessi che nega tutto
       potrebbe rompere `navigator.storage.persist()`, da cui dipende ciò che l'archivio dichiara.
-      Condizione: **prima di consegnare l'installatore a chi non ha seguito il progetto**
-- [ ] I guardrail coprono `electron/` · `scripts/guardrails.mjs` misura solo `src/` e l'hook solo
+      Condizione: **prima di consegnare l'installatore a chi non ha seguito il progetto** · **non provato in esecuzione**: permessi e CSP sono scritti e coperti da test, la prova nel programma resta
+- [x] I guardrail coprono `electron/` · `scripts/guardrails.mjs` misura solo `src/` e l'hook solo
       `/src/`: venti file nuovi stanno fuori da H1, H3 e H5, controllati a mano (il più lungo ha
       meno di 150 righe). Va fatto **insieme** alla correzione dei percorsi con `/` di
       `guardrails.mjs` su Windows, che è un difetto preesistente; `net.fetch(` in `protocol.ts` farà

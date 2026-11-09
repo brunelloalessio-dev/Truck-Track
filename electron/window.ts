@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, screen, shell } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { installContextMenu } from './contextMenu'
 import { APP_ORIGIN, PRODUCT_NAME, WINDOW_BACKGROUNDS, type Theme } from './identity'
 import { externalTarget, isInternalUrl } from './navigationPolicy'
 import { MIN_SIZE, planOpening } from './windowBounds'
@@ -119,6 +120,16 @@ export function createMainWindow({ devUrl, iconPath, theme }: MainWindowOptions)
   }
   win.webContents.on('will-navigate', keepInside)
   win.webContents.on('will-redirect', keepInside)
+  // Un sotto-frame che naviga fuori dal programma. `will-navigate` vale solo per il frame principale
+  // (misurato: per un sotto-frame arriva solo `will-frame-navigate`), e per il principale arrivano
+  // **tutti e due** — per questo qui si guarda solo il sotto-frame: un doppio gestore aprirebbe il
+  // browser due volte. Oggi il programma non ha sotto-frame e la CSP li chiude (`frame-src 'none'`):
+  // questa è la rete sotto la rete, non il difetto che chiude.
+  win.webContents.on('will-frame-navigate', (details) => {
+    if (details.isMainFrame || isInternalUrl(details.url, devUrl)) return
+    details.preventDefault()
+  })
+  installContextMenu(win)
 
   rememberWindow(win, stateFile, saved)
 

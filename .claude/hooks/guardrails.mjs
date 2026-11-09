@@ -12,21 +12,28 @@
 //   - sul **file a disco**, per H3, che è un conteggio di righe e non una regola ambigua. L'hook
 //     gira dopo la scrittura, quindi il file che legge è quello definitivo: il conteggio è esatto.
 //
+// **Su Windows il hook non ha mai funzionato**, per due difetti che si coprivano a vicenda — misurato
+// con un test che lo lancia davvero (`scripts/guardrailsHook.test.mjs`):
+//   1. il percorso arriva con le barre rovesce (`C:\…\src\features\X.tsx`) e la guardia cercava
+//      `/src/`, quindi non scattava mai. `isGuardedFile` e `checkText` normalizzano da sé, e la
+//      guardia copre `src/` e `electron/`. Il file a disco si apre invece col percorso **com'è**;
+//   2. `import()` di un percorso di sistema fallisce su Windows (`ERR_UNSUPPORTED_ESM_URL_SCHEME`),
+//      e il fail-open qui sotto lo trasformava in un'uscita 0 senza una parola.
+//
 // Fail-open dichiarato: qualsiasi errore interno esce 0. Un hook che rompe il lavoro perché ha
 // sbagliato a leggere il proprio input è peggio di un hook assente.
-import { fileURLToPath } from 'node:url'
-
 let raw = ''
 process.stdin.on('data', (chunk) => (raw += chunk))
 process.stdin.on('end', async () => {
   try {
     const { tool_input: input = {} } = JSON.parse(raw)
     const file = input.file_path || ''
-    if (!/\/src\/.*\.tsx?$/.test(file)) process.exit(0)
 
-    const rules = await import(
-      fileURLToPath(new URL('../../scripts/guardrails.mjs', import.meta.url))
-    )
+    // `import()` vuole un URL, non un percorso di sistema: su Windows `C:\…` è letto come uno
+    // schema `c:` e fallisce con ERR_UNSUPPORTED_ESM_URL_SCHEME — il secondo difetto del hook su
+    // Windows, e il fail-open lo nascondeva allo stesso modo del primo.
+    const rules = await import(new URL('../../scripts/guardrails.mjs', import.meta.url).href)
+    if (!rules.isGuardedFile(file)) process.exit(0)
 
     const { blocking, warnings } = rules.checkText(file, input.new_string ?? input.content ?? '')
 
