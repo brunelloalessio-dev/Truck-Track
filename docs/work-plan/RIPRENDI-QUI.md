@@ -289,6 +289,10 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
   modello del consuntivo e valgono da sole quanto un blocco.
 - **Step 13:** se e quando introdurre account e aziende condivise. La raccomandazione era Supabase, e
   va **riletta contro i vincoli di D27** invece che presa com'è.
+- **Step 19:** cinque decisioni sul confronto fra vettore e mezzo proprio — zona uguale a regione, un
+  vettore o più, listino datato o sovrascritto, dove si apre, solo titolari aziendali. Ognuna ha
+  raccomandazione e motivo nel [file dello step](19-confronto-vettore.md). **Nessuna blocca il blocco
+  10**: servono prima di scrivere il blocco 10 bis, e ognuna si chiude con un ADR.
 - **Step 06:** se il riordino delle tappe a trascinamento serva davvero. La domanda è tiepida: il
   riordino a frecce funziona ed è accessibile da tastiera.
 
