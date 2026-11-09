@@ -1,6 +1,6 @@
 # Step 10 — Esportazione e condivisione
 
-> Stato: **[~] In corso — 0/15, 9 con generatore e senza interfaccia** · Taglia: **M** · Dipende da: Step 06, Step 08
+> Stato: **[~] In corso — 0/15 fatti, 9 a metà** · Taglia: **M** · Dipende da: Step 06, Step 08
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10.
 
