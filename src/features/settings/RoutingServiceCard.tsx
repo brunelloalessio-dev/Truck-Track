@@ -4,6 +4,7 @@ import { Badge, Button, Card, CardBody, CardHeader, Field, Input, Spinner } from
 import { useOrsApiKey } from '@/app/data'
 import { apiKeyForRequests, setOrsApiKey } from '@/services/apiKey'
 import { checkOrsApiKey } from '@/services/geocoding'
+import { currentStorageWords } from '@/lib/storageWords'
 
 /**
  * L'esito della verifica dal vivo, distinto da «configurato» (che dice solo che il campo non è
@@ -61,7 +62,7 @@ export function RoutingServiceCard() {
         }
       />
       <CardBody className="space-y-3">
-        <Field label="Chiave API" hint="Resta su questo browser e non viene mai inviata altrove.">
+        <Field label="Chiave API" hint={currentStorageWords().keyHint}>
           <div className="flex gap-2">
             <Input
               type="password"

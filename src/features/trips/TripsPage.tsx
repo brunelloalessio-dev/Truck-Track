@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Route } from 'lucide-react'
 import { Button, Card, EmptyState, PageHeader, Select } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { TRIP_STATUS_LABELS } from '@/entities/vehicleTypes'
+import { SetupGapNote } from '@/features/onboarding/SetupGapNote'
+import { gatedBySetup } from '@/features/onboarding/setupGaps'
 import { cn } from '@/lib/cn'
 import { euro, km } from '@/lib/format'
 import { NEW_TRIP_PARAM } from './newTripLink'
@@ -14,6 +16,7 @@ import { useTripSummaries } from './useTripSummaries'
 
 export function TripsPage() {
   const { summaries, companyId } = useTripSummaries()
+  const noteId = useId()
   const [params, setParams] = useSearchParams()
   const [status, setStatus] = useState('')
   /*
@@ -78,12 +81,19 @@ export function TripsPage() {
                 </option>
               ))}
             </Select>
-            <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
+            <Button
+              variant="primary"
+              onClick={() => setCreating(true)}
+              {...gatedBySetup(!companyId, noteId)}
+            >
               <Plus size={16} /> Nuovo viaggio
             </Button>
           </>
         }
       />
+
+      {/* Senza titolare il pulsante è spento, e la riga dice perché: debito 8, D40. */}
+      <SetupGapNote id={noteId} needs={['company']} className="mb-4" />
 
       {filtered.length === 0 ? (
         <div className="flex-1 grid place-items-center">
@@ -92,7 +102,11 @@ export function TripsPage() {
             title="Nessun viaggio"
             description="Crea un viaggio, aggiungi le tappe sulla mappa e ottieni itinerario e costi."
             action={
-              <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
+              <Button
+                variant="primary"
+                onClick={() => setCreating(true)}
+                {...gatedBySetup(!companyId, noteId)}
+              >
                 <Plus size={16} /> Nuovo viaggio
               </Button>
             }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -14,6 +14,8 @@ import { PageContainer } from '@/app/layout/PageContainer'
 import { maintenanceRecordRepo, maintenanceScheduleRepo } from '@/db/repositories'
 import { maintenanceTypeLabel } from '@/entities/maintenanceTypes'
 import { showError } from '@/app/errors'
+import { SetupGapNote } from '@/features/onboarding/SetupGapNote'
+import { gatedBySetup } from '@/features/onboarding/setupGaps'
 import { CompleteScheduleDialog } from './CompleteScheduleDialog'
 import { MaintenanceFilters } from './MaintenanceFilters'
 import { MaintenanceRecordDialog } from './MaintenanceRecordDialog'
@@ -34,6 +36,7 @@ import type { MaintenanceRecord, MaintenanceSchedule } from '@/entities/maintena
  */
 export function MaintenancePage() {
   const confirm = useConfirm()
+  const noteId = useId()
   const { filters, update, reset, active } = useMaintenanceFilters()
   const view = useMaintenanceView(filters)
 
@@ -88,19 +91,25 @@ export function MaintenancePage() {
         subtitle="Quello che è successo, e quello che deve succedere"
         actions={
           <>
-            <Button onClick={() => setScheduleDialog({ open: true })} disabled={!view.companyId}>
+            <Button
+              onClick={() => setScheduleDialog({ open: true })}
+              {...gatedBySetup(!view.companyId, noteId)}
+            >
               <Plus size={16} /> Scadenza
             </Button>
             <Button
               variant="primary"
               onClick={() => setRecordDialog({ open: true })}
-              disabled={!view.companyId}
+              {...gatedBySetup(!view.companyId, noteId)}
             >
               <Plus size={16} /> Voce
             </Button>
           </>
         }
       />
+
+      {/* Senza titolare i due pulsanti sono spenti, e la riga dice perché: debito 8, D40. */}
+      <SetupGapNote id={noteId} needs={['company']} className="mb-4" />
 
       <MaintenanceFilters
         filters={filters}

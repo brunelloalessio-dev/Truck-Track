@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Plus, Search, Users } from 'lucide-react'
 import { Button, EmptyState, Input, PageHeader, Switch } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useActiveCompanyId, useDrivers, useMaintenanceSchedules, useVehicles } from '@/app/data'
 import { worstScheduleStatus } from '@/features/maintenance/scheduleStatus'
+import { SetupGapNote } from '@/features/onboarding/SetupGapNote'
+import { gatedBySetup } from '@/features/onboarding/setupGaps'
 import { DriverCard } from './DriverCard'
 import { DriverFormDialog } from './DriverFormDialog'
 
@@ -17,6 +19,7 @@ import { DriverFormDialog } from './DriverFormDialog'
  */
 export function DriversPage() {
   const companyId = useActiveCompanyId()
+  const noteId = useId()
   const [showArchived, setShowArchived] = useState(false)
   const drivers = useDrivers(companyId, { includeArchived: showArchived })
   const vehicles = useVehicles(companyId, { includeArchived: true })
@@ -59,11 +62,18 @@ export function DriversPage() {
         title="Autisti"
         subtitle={`${drivers.length} persone in rubrica${filtered.length !== drivers.length ? ` · ${filtered.length} corrispondono alla ricerca` : ''}`}
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
+          <Button
+            variant="primary"
+            onClick={() => setCreating(true)}
+            {...gatedBySetup(!companyId, noteId)}
+          >
             <Plus size={16} /> Nuova persona
           </Button>
         }
       />
+
+      {/* Senza titolare il pulsante è spento, e la riga dice perché: debito 8, D40. */}
+      <SetupGapNote id={noteId} needs={['company']} className="mb-4" />
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="relative flex-1 min-w-[220px]">
@@ -94,7 +104,11 @@ export function DriversPage() {
             }
             action={
               drivers.length === 0 && (
-                <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
+                <Button
+                  variant="primary"
+                  onClick={() => setCreating(true)}
+                  {...gatedBySetup(!companyId, noteId)}
+                >
                   <Plus size={16} /> Aggiungi persona
                 </Button>
               )
