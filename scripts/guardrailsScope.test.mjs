@@ -64,7 +64,6 @@ describe('electron/ sotto i guardrail', () => {
   it('il falso positivo dichiarato: `net.fetch` su un file locale, in protocol.ts', () => {
     const lecite = [
       'if (await isFile(file)) return net.fetch(pathToFileURL(file).toString())',
-      'if (isRouterPath(url.pathname)) return net.fetch(index)',
     ].join('\n')
     expect(checkText(WIN_PROTOCOL, lecite).blocking).toEqual([])
     expect(checkText('electron/protocol.ts', lecite).blocking).toEqual([])
@@ -75,6 +74,7 @@ describe('electron/ sotto i guardrail', () => {
     for (const testo of [
       "return net.fetch('https://example.com/')",
       'return net.fetch(request.url)',
+      'return net.fetch(index)',
       'return fetch(url)',
       'net.fetch(pathToFileURL(file).toString())\nawait fetch(servizio)',
     ]) {
@@ -119,7 +119,6 @@ describe('scanRepository', () => {
 
   const PROTOCOL_LECITO = [
     'export function a() { return net.fetch(pathToFileURL(file).toString()) }',
-    'export function b() { return net.fetch(index) }',
     '',
   ].join('\n')
 
@@ -148,12 +147,12 @@ describe('scanRepository', () => {
     expect(findings.H3).toEqual(['electron/long.ts (351 righe)'])
   })
 
-  it('le due `net.fetch` dichiarate non sono violazioni, e si contano', () => {
+  it('la `net.fetch` dichiarata non è una violazione, e si contano', () => {
     const root = tree({ 'electron/protocol.ts': PROTOCOL_LECITO })
     const { findings, declaredCalls } = scanRepository(root)
     expect(findings.H5).toEqual([])
     expect(declaredCalls).toHaveLength(1)
-    expect(declaredCalls[0]).toMatchObject({ id: 'H5', file: 'electron/protocol.ts', count: 2 })
+    expect(declaredCalls[0]).toMatchObject({ id: 'H5', file: 'electron/protocol.ts', count: 1 })
   })
 
   it('la dichiarazione non copre il file intero: un `net.fetch` verso un servizio resta rosso', () => {
@@ -183,14 +182,13 @@ describe('scanRepository', () => {
     expect(report.electron).toMatchObject({ files: 1, lines: 100 })
   })
 
-  it('sul repository vero: zero violazioni, e le due `net.fetch` di protocol.ts dichiarate', () => {
+  it('sul repository vero: zero violazioni, e la `net.fetch` di protocol.ts dichiarata', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..')
     const { findings, declaredCalls, electron } = scanRepository(root)
     expect(findings).toEqual({ H1: [], H3: [], H4: [], H5: [], H6: [] })
     expect(declaredCalls.map(({ id, file, count }) => ({ id, file, count }))).toEqual([
-      { id: 'H5', file: 'electron/protocol.ts', count: 2 },
+      { id: 'H5', file: 'electron/protocol.ts', count: 1 },
     ])
     expect(electron.files).toBeGreaterThan(0)
   })
 })
-
