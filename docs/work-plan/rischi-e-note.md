@@ -149,6 +149,41 @@ delle caselle senza blocco sta in [D36](00-decisioni-tecniche.md).
 
 ---
 
+## R09 — Il foglio del vettore poggia su dati dichiarati incerti · Priorità media
+
+Il confronto fra vettore e mezzo proprio ([Step 19](19-confronto-vettore.md)) nasce da un foglio di
+calcolo che **dichiara da solo dove non è sicuro**. Portato nell'applicazione, quel calcolo produce un
+numero preciso al centesimo su dati che non lo sono:
+
+- **Il listino è dell'offerta del 26 settembre 2025**, e la fattura di fine settembre 2026 contiene
+  voci che l'offerta non ha o dice non applicate: l'adeguamento carburante dell'8% sul trasporto
+  («non applicata» in offerta) e l'assicurazione di 0,01 €/kg (assente). Il foglio le ha impostate come
+  in fattura, senza una conferma del vettore.
+- **Una zona, il Lazio, non è in offerta**: il 0,29 €/kg è dedotto da una fattura e il forfait sotto i
+  200 kg manca.
+- **Le soglie non sono continue**: in alcune zone 201 kg costano meno di 200 kg. Il vettore va
+  interpellato per sapere se vale un minimo.
+- **I consumi di tre mezzi su cinque sono stime**, non letture: uno solo ha il consumo in litri sul
+  libretto, uno si ricava dalle emissioni, gli altri tre sono valori tipici marcati come assunzioni. A
+  questi si aggiungono il coefficiente 1,2 fra consumo reale e libretto, l'usura di 0,10 €/km, la
+  velocità media di 85 km/h e l'ora di sosta.
+- **Il pedaggio di classe B è la classe A per 1,0235**, un rapporto ricavato dalle tariffe di una sola
+  concessionaria; gli ultimi tratti fuori autostrada e un capoluogo intero sono stimati a mano.
+
+**Perché conta.** Sul caso di prova del foglio la differenza fra vettore e mezzo proprio è di 42,57 €.
+Un consumo sbagliato del 20% sposta il gasolio di circa 33 €: **quasi l'intera differenza**. Il
+confronto può dare ragione al mezzo sbagliato senza che nulla lo faccia sospettare.
+
+**Mitigazione:** i valori stimati si dichiarano tali sulla schermata — è la proposta
+[35](proposte-da-valutare.md) — e si sostituiscono con il consumo reale dalle schede carburante; le voci
+del listino si fanno confermare per iscritto dal vettore.
+
+**Stato: nessuna casella, e la condizione è scritta** — si chiude quando il vettore conferma le voci e
+i tre consumi si misurano. Non sono lavoro di codice: sono dati che solo l'azienda ha. Il criterio
+delle caselle senza blocco sta in [D36](00-decisioni-tecniche.md).
+
+---
+
 ## Domande ancora aperte
 
 - [ ] Le finestre orarie di consegna sono un requisito reale o basta l'ordine delle tappe?
