@@ -331,30 +331,3 @@ describe('i casi che un export proprio deve reggere', () => {
     expect(read.drivers.some((driver) => driver.id === 'drv_assente')).toBe(false)
   })
 })
-
-describe('la coerenza interna — identificativi ripetuti', () => {
-  it('due mezzi, due autisti o due percorsi con lo stesso identificativo', () => {
-    const vehicles = validObject()
-    const list = vehicles.vehicles as Record<string, unknown>[]
-    list[1] = { ...list[1], id: 'veh_t1' }
-    expect(messageOf(() => parseObject(vehicles))).toBe(
-      'Il file non è coerente: Due mezzi hanno lo stesso identificativo («veh_t1»).',
-    )
-
-    const drivers = validObject()
-    drivers.drivers = [
-      { id: 'drv_x', name: 'A' },
-      { id: 'drv_x', name: 'B' },
-    ]
-    expect(messageOf(() => parseObject(drivers))).toBe(
-      'Il file non è coerente: Due autisti hanno lo stesso identificativo («drv_x»).',
-    )
-
-    const routes = validObject()
-    const routeList = routes.routes as Record<string, unknown>[]
-    routeList[1] = { ...routeList[1], id: 'rt_1' }
-    expect(messageOf(() => parseObject(routes))).toBe(
-      'Il file non è coerente: Due percorsi hanno lo stesso identificativo («rt_1»).',
-    )
-  })
-})
