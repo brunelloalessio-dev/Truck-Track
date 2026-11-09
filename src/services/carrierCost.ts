@@ -18,6 +18,14 @@ export type CarrierBand = 'flat' | 'second' | 'over'
 /** Le voci accessorie che un listino può lasciare a `null`, cioè «non nota». */
 export type CarrierAccessory = 'fuelSurcharge' | 'ddtFee' | 'insurance' | 'cashOnDelivery'
 
+/** Le voci accessorie: si itera su questo, non su `Object.keys`, che il compilatore non controlla. */
+const ACCESSORIES: readonly CarrierAccessory[] = [
+  'fuelSurcharge',
+  'ddtFee',
+  'insurance',
+  'cashOnDelivery',
+]
+
 /**
  * Il conto voce per voce, in euro, **ogni voce già arrotondata al centesimo** come in fattura:
  * l'imponibile è la somma delle voci arrotondate, e l'IVA si calcola sull'imponibile.
@@ -34,6 +42,12 @@ export interface CarrierCostBreakdown {
   taxable: number
   vat: number
   total: number
+  /**
+   * `false` quando almeno una voce è `null`: il totale è allora un **minimo**, non il conto. Sta nel
+   * conto e non solo negli avvisi perché un confronto che legge `total` senza leggere `warnings`
+   * farebbe vincere il vettore in silenzio; con questo campo il tipo glielo mette davanti.
+   */
+  complete: boolean
 }
 
 export type CarrierWarning =
@@ -137,7 +151,7 @@ function roundCents(value: number): number {
 
 /** Il trasporto di una fascia: **tutto il peso** al prezzo della fascia, non a scaglioni. */
 function transportFor(zone: CarrierZone, band: CarrierBand, weightKg: number): number | null {
-  if (band === 'flat') return zone.flatRate
+  if (band === 'flat') return zone.flatRate === null ? null : roundCents(zone.flatRate)
   const perKg = band === 'second' ? zone.secondBandPerKg : zone.overPerKg
   return perKg === null ? null : roundCents(perKg * weightKg)
 }
@@ -179,8 +193,9 @@ export function carrierCost(input: CarrierCostInput): CarrierCostResult {
   const rateCard = rateCardAt(input.rateCards, input.date)
   if (!rateCard) return { status: 'no_rate_card' }
 
-  if (canonicalRegion(input.region) === undefined) return { status: 'no_region' }
-  const region = input.region ?? ''
+  // Da qui in poi la regione è quella canonica: anche `no_zone` la restituisce così, non «Tuscany».
+  const region = canonicalRegion(input.region)
+  if (region === undefined) return { status: 'no_region' }
   const zone = zoneForRegion(rateCard, region)
   if (!zone) return { status: 'no_zone', rateCard, region }
 
@@ -197,7 +212,7 @@ export function carrierCost(input: CarrierCostInput): CarrierCostResult {
     // Senza contrassegno la voce è zero e nota, qualunque cosa dica il listino.
     cashOnDelivery: input.cashOnDelivery ? scaled(rateCard.cashOnDeliveryFee, 1) : 0,
   }
-  const unknown = (Object.keys(lines) as CarrierAccessory[]).filter((key) => lines[key] === null)
+  const unknownItems = ACCESSORIES.filter((key) => lines[key] === null)
   const taxable = roundCents(
     transport + Object.values(lines).reduce<number>((sum, line) => sum + (line ?? 0), 0),
   )
@@ -207,14 +222,23 @@ export function carrierCost(input: CarrierCostInput): CarrierCostResult {
   if (rateCard.validUntil !== undefined && isoDay(input.date) > isoDay(rateCard.validUntil)) {
     warnings.push({ kind: 'rate_card_expired', validUntil: rateCard.validUntil })
   }
-  if (unknown.length > 0) warnings.push({ kind: 'unknown_accessories', items: unknown })
+  if (unknownItems.length > 0) {
+    warnings.push({ kind: 'unknown_accessories', items: unknownItems })
+  }
 
   return {
     status: 'ok',
     rateCard,
     zone,
     band,
-    breakdown: { transport, ...lines, taxable, vat, total: roundCents(taxable + vat) },
+    breakdown: {
+      transport,
+      ...lines,
+      taxable,
+      vat,
+      total: roundCents(taxable + vat),
+      complete: unknownItems.length === 0,
+    },
     warnings,
   }
 }

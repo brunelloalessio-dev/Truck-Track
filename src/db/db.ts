@@ -56,7 +56,7 @@ export class TruckTrackDb extends Dexie {
   apiUsage!: EntityTable<ApiUsageEntry, 'day'>
 
   /**
-   * **Le versioni sono cinque; la 2, la 3 e la 4 sono migrazioni vere, la 5 solo tabelle nuove.**
+   * **La 2, la 3 e la 4 sono migrazioni vere; la 5 porta solo tabelle nuove.**
    *
    * Qui si dichiarano gli **indici**: un campo che non compare in `stores()` non esiste per Dexie,
    * quindi una riga che ne guadagna uno non indicizzato non le dà niente da migrare. È il motivo
@@ -69,7 +69,7 @@ export class TruckTrackDb extends Dexie {
    * La `version(2)`, la `version(3)` e la `version(4)` invece servono davvero, perché **riscrivono
    * righe esistenti** — e le prime due portano anche tabelle nuove.
    *
-   * **La forma del file di backup ha un numero suo, che è già alla 6**: `BACKUP_SCHEMA_VERSION` in
+   * **La forma del file di backup ha un numero suo, diverso da questo**: `BACKUP_SCHEMA_VERSION` in
    * `backupUpgrades.ts`. I due numeri divergono, ed è corretto che lo facciano —
    * [D31](../../docs/work-plan/00-decisioni-tecniche.md) esiste perché riallinearli **sembra** una
    * correzione e non lo è. Il primo versiona gli indici di questo browser, il secondo che cosa deve

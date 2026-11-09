@@ -2,7 +2,9 @@ import { db } from './db'
 import { isoDay } from '@/lib/day'
 import { newId, nowIso } from '@/lib/id'
 import { canHaveCarriers, type Carrier, type CarrierRateCard } from '@/entities/carrier'
+import { carrierRateCardSchema, carrierSchema } from '@/entities/carrierSchemas'
 import type { ID } from '@/entities/types'
+import type { z } from 'zod'
 
 /**
  * Il repository del vettore e dei suoi listini — Step 19.
@@ -10,6 +12,19 @@ import type { ID } from '@/entities/types'
  * File proprio per H3, come le altre uscite di `repositories.ts`, e il percorso di import resta
  * quello: `@/db/repositories`.
  */
+
+/**
+ * **Lo schema si applica qui, alla scrittura**, e non solo nel form che verrà. Le regole del listino
+ * sono dense — fasce in ordine, regioni canoniche e senza doppioni, frazioni e non percentuali — e
+ * una riga che le violasse entrerebbe in archivio e poi in un backup che `readValidatedBackup`
+ * rifiuterebbe di riaprire: l'unica copia dei dati, illeggibile per un refuso.
+ */
+function validated<T>(schema: z.ZodType<T>, row: T, what: string): T {
+  const result = schema.safeParse(row)
+  if (result.success) return result.data
+  const issue = result.error.issues[0]
+  throw new Error(`${what} non è valido: ${issue?.message ?? 'dati non validi'}.`)
+}
 
 export const carrierRepo = {
   listByCompany: (companyId: ID) => db.carriers.where('companyId').equals(companyId).toArray(),
@@ -38,7 +53,7 @@ export const carrierRepo = {
         createdAt: now,
         updatedAt: now,
       }
-      await db.carriers.add(carrier)
+      await db.carriers.add(validated(carrierSchema, carrier, 'Il vettore'))
       return carrier
     })
   },
@@ -90,7 +105,7 @@ export const carrierRepo = {
         // Si aggiorna anche sulla correzione: è il criterio con cui `rateCardAt` scioglie la parità.
         createdAt: nowIso(),
       }
-      await db.carrierRateCards.put(saved)
+      await db.carrierRateCards.put(validated(carrierRateCardSchema, saved, 'Il listino'))
       return saved
     })
   },

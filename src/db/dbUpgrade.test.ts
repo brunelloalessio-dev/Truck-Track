@@ -7,8 +7,9 @@ import backupV1 from './backup-v1.fixture.json'
  * `upgradeToV2`, `upgradeToV3` e `upgradeToV4`, collaudate su un vero archivio Dexie sopra
  * `fake-indexeddb` invece che a mano nel browser. Le funzioni non sono esportate — girano dentro il
  * `constructor` di `TruckTrackDb` — quindi qui non le si chiama direttamente: si semina un archivio
- * nella **forma della versione 1**, poi si apre la vera `TruckTrackDb`, che dichiara le quattro
- * versioni e fa scattare le tre migrazioni nell'ordine reale.
+ * nella **forma della versione 1**, poi si apre la vera `TruckTrackDb`, che dichiara tutte le
+ * versioni e fa scattare le tre migrazioni nell'ordine reale, più la `version(5)` che aggiunge
+ * solo tabelle.
  *
  * Il campione è `backup-v1.fixture.json`: lo stesso file che collauda la catena del backup, perché
  * descrive esattamente la forma che i mezzi, le sedi e le impostazioni avevano prima del blocco 4 —
@@ -165,7 +166,8 @@ describe('upgradeToV3', () => {
   })
 
   it("l'archivio è arrivato alla versione 5", async () => {
-    // Dexie riporta la versione in decine: `verno` vale 50 per la `version(5)`. È il controllo che
+    // `verno` è la versione dichiarata a Dexie (IndexedDB nativo ne vede dieci volte tanto).
+    // È il controllo che
     // distingue «la migrazione ha girato» da «lo schema era già così».
     expect(migrated.verno).toBe(5)
   })

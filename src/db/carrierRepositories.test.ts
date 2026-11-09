@@ -76,6 +76,28 @@ describe('carrierRepo.saveRateCard', () => {
     expect(cards[0]?.ddtFee).toBe(3)
   })
 
+  it('un listino che il backup non riaprirebbe non entra in archivio', async () => {
+    // L'IVA scritta come percentuale e una regione con un refuso: tutte e due passerebbero il
+    // tipo, e il file esportato dopo verrebbe respinto da `readValidatedBackup`.
+    const { carrier } = await businessWithCarrier()
+    await expect(
+      carrierRepo.saveRateCard(rateCardInput(carrier.id, { vatRate: 22 })),
+    ).rejects.toThrow('Il listino non è valido')
+    const card = testRateCard()
+    const typo = card.zones.map((zone, i) => (i === 0 ? { ...zone, regions: ['Tosacna'] } : zone))
+    await expect(
+      carrierRepo.saveRateCard(rateCardInput(carrier.id, { zones: typo })),
+    ).rejects.toThrow('Il listino non è valido')
+    expect(await carrierRepo.listRateCards(carrier.id)).toEqual([])
+  })
+
+  it('un vettore senza nome è respinto', async () => {
+    const company = await companyRepo.create({ name: 'Ditta di prova', kind: 'business' })
+    await expect(carrierRepo.create({ companyId: company.id, name: '' })).rejects.toThrow(
+      'Il vettore non è valido',
+    )
+  })
+
   it('un listino senza vettore è respinto', async () => {
     await expect(carrierRepo.saveRateCard(rateCardInput('car_fantasma'))).rejects.toThrow(
       'non esiste più',

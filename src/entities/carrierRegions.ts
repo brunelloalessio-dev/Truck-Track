@@ -57,7 +57,7 @@ export const ITALIAN_REGIONS: readonly string[] = Object.keys(REGIONS).sort((a, 
 export function regionKey(raw: string): string {
   return (raw.split('/')[0] ?? '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z]/g, '')
 }

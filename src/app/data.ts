@@ -262,14 +262,19 @@ export function useCarriers(companyId?: string, options?: { includeArchived?: bo
   return useMemo(() => rows.filter((carrier) => carrier.companyId === companyId), [rows, companyId])
 }
 
-/** I listini di un vettore, tutti: quello in vigore lo sceglie `rateCardAt`, come `priceAt`. */
+/**
+ * I listini di un vettore, tutti: quello in vigore lo sceglie `rateCardAt`, come `priceAt`.
+ *
+ * **`undefined` finché la lettura non risponde**, e non `[]`: passato a `carrierCost`, un elenco
+ * vuoto direbbe per un istante «nessun listino» a chi ce l'ha — uno stato sbagliato, non provvisorio.
+ * È la stessa trappola che `useSetupProgress` documenta.
+ */
 export function useCarrierRateCards(carrierId?: string) {
   const rows = useLiveQuery(
     async () => (carrierId ? carrierRepo.listRateCards(carrierId) : []),
     [carrierId],
-    [],
   )
-  return useMemo(() => rows.filter((card) => card.carrierId === carrierId), [rows, carrierId])
+  return useMemo(() => rows?.filter((card) => card.carrierId === carrierId), [rows, carrierId])
 }
 
 /*

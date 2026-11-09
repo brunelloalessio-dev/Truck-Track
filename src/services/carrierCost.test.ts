@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bandFor, carrierCost, rateCardAt, type CarrierCostInput } from './carrierCost'
 import { testRateCard } from '@/entities/carrier.fixtures'
 
-/** Il listino è di prova: vedi `carrierCost.fixtures.ts`, che dichiara quali numeri sono veri. */
+/** Il listino è di prova: vedi `src/entities/carrier.fixtures.ts`, che dichiara quali numeri sono veri. */
 
 function input(overrides: Partial<CarrierCostInput> = {}): CarrierCostInput {
   return {
@@ -108,6 +108,7 @@ describe('carrierCost: voce per voce', () => {
       taxable: 130.31,
       vat: 28.67, // 22 % di 130,31 = 28,6682
       total: 158.98,
+      complete: true,
     })
   })
 
@@ -123,6 +124,8 @@ describe('carrierCost: voce per voce', () => {
     expect(result.breakdown.ddtFee).toBeNull()
     expect(result.breakdown.cashOnDelivery).toBeNull()
     expect(result.breakdown.taxable).toBe(128.31)
+    // Il totale è un minimo, e il conto stesso lo dice: non serve leggere gli avvisi per saperlo.
+    expect(result.breakdown.complete).toBe(false)
     expect(result.warnings).toContainEqual({
       kind: 'unknown_accessories',
       items: ['ddtFee', 'cashOnDelivery'],
@@ -154,6 +157,11 @@ describe('carrierCost: gli stati che non sono un numero', () => {
 
   it('una regione che nessuna zona contiene', () => {
     expect(carrierCost(input({ region: 'Sicilia' }))).toMatchObject({
+      status: 'no_zone',
+      region: 'Sicilia',
+    })
+    // Scritta come la scrive Pelias, torna col nome canonico: la schermata non mostra «Sicily».
+    expect(carrierCost(input({ region: 'Sicily' }))).toMatchObject({
       status: 'no_zone',
       region: 'Sicilia',
     })

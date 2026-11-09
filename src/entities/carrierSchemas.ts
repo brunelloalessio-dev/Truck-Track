@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { idSchema, isoDateSchema } from './schemas'
+import { isoDay } from '@/lib/day'
 import { ITALIAN_REGIONS } from './carrierRegions'
 import type { Carrier, CarrierRateCard, CarrierZone } from './carrier'
 
@@ -71,10 +72,7 @@ export const carrierRateCardSchema = z
       })
     }
     // Il confronto è sul giorno, come per `validFrom` di `FuelPrice`.
-    if (
-      card.validUntil !== undefined &&
-      card.validUntil.slice(0, 10) < card.validFrom.slice(0, 10)
-    ) {
+    if (card.validUntil !== undefined && isoDay(card.validUntil) < isoDay(card.validFrom)) {
       ctx.addIssue({
         code: 'custom',
         path: ['validUntil'],
