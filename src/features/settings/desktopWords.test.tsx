@@ -61,6 +61,29 @@ describe('nel programma installato', () => {
     expect(data.container).not.toHaveTextContent(/browser|\bsito\b/i)
   })
 
+  it('nel caso vero del desktop, dove `persisted()` vale subito true, la promessa è quella del programma', async () => {
+    // D41: in Electron la conservazione risulta concessa al primo avvio, senza chiederla. jsdom non
+    // ha `navigator.storage`, quindi lo si sostituisce per il tempo di questa prova.
+    asDesktop()
+    Object.defineProperty(window.navigator, 'storage', {
+      configurable: true,
+      value: {
+        persisted: async () => true,
+        estimate: async () => ({ usage: 4_000_000, quota: 40_000_000_000 }),
+      },
+    })
+    try {
+      const { container } = show(<ArchiveCard />)
+      expect(
+        await screen.findByText(storageWords('desktop').persistence.persisted),
+      ).toBeInTheDocument()
+      expect(container).not.toHaveTextContent(/browser|\bsito\b/i)
+    } finally {
+      // Si toglie la proprietà messa sull'istanza: il getter di jsdom sta sul prototipo.
+      Reflect.deleteProperty(window.navigator, 'storage')
+    }
+  })
+
   it('l’avviso «nessun backup» dice che cosa si rischia senza parlare del browser', () => {
     asDesktop()
     const { container } = show(<BackupAgeNote />)

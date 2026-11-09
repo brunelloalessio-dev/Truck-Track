@@ -7,7 +7,9 @@ import type { SetupProgress } from '@/app/data'
  * riscritte: [D40](../../../docs/work-plan/00-decisioni-tecniche.md) chiude il debito dei pulsanti
  * spenti «con la stessa frase in un posto solo», e due formulazioni dello stesso fatto divergono al
  * primo ripensamento. Questo file ne è il posto; il cruscotto ha ancora le proprie copie, e
- * `setupGaps.test.ts` rende il riquadro e **rompe** se le due smettono di coincidere.
+ * `setupGapsParity.test.tsx` rende il riquadro e **rompe** se le due smettono di coincidere.
+ * Le forme `done` le legge solo il cruscotto: stanno qui perché la tabella è una, e il test le
+ * copre tutte e tre.
  *
  * **Puro apposta**: importa solo il *tipo* dell'avanzamento. `setupComplete` sta in un modulo che
  * carica Dexie, e questa è una tabella di frasi e tre booleane.

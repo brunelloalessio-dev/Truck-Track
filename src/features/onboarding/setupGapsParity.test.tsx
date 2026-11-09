@@ -42,21 +42,37 @@ describe('le parole del cruscotto e quelle dei pulsanti spenti', () => {
     expect(screen.getByRole('button', { name: new RegExp(SETUP_ACTION_START) })).toBeInTheDocument()
     unmount()
 
-    // Con un titolare e nient'altro, le righe fatte si barrano con la forma «c'è».
+    // Con un titolare e una sede, le due righe fatte si barrano con la forma «c'è».
     vi.mocked(useSetupProgress).mockReturnValue({
       companyId: 'co',
       hasCompany: true,
-      hasDepot: false,
+      hasDepot: true,
       hasVehicle: false,
+    })
+    const resumed = render(
+      <MemoryRouter>
+        <SetupChecklist />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(SETUP_GAP_WORDS[0].done)).toBeInTheDocument()
+    expect(screen.getByText(SETUP_GAP_WORDS[1].done)).toBeInTheDocument()
+    expect(screen.getByText(SETUP_GAP_WORDS[2].missing)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: new RegExp(SETUP_ACTION_RESUME) }),
+    ).toBeInTheDocument()
+    resumed.unmount()
+
+    // E il mezzo da solo (uno stato che il percorso non produce, ma l'archivio sì): la terza.
+    vi.mocked(useSetupProgress).mockReturnValue({
+      hasCompany: false,
+      hasDepot: false,
+      hasVehicle: true,
     })
     render(
       <MemoryRouter>
         <SetupChecklist />
       </MemoryRouter>,
     )
-    expect(screen.getByText(SETUP_GAP_WORDS[0].done)).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: new RegExp(SETUP_ACTION_RESUME) }),
-    ).toBeInTheDocument()
+    expect(screen.getByText(SETUP_GAP_WORDS[2].done)).toBeInTheDocument()
   })
 })

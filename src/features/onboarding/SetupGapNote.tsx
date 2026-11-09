@@ -49,13 +49,14 @@ export function SetupGapNote({ id, needs, variant = 'primary', className }: Setu
 
   return (
     <Card
-      id={id}
       className={cn(
         'flex flex-col gap-3 p-3.5 tablet:flex-row tablet:items-center tablet:justify-between',
         className,
       )}
     >
-      <div className="min-w-0">
+      {/* L'`id` sta sul testo e non sulla scheda: `aria-describedby` legge ciò che l'elemento
+          contiene, e dentro la scheda c'è anche l'etichetta del pulsante che sta descrivendo. */}
+      <div id={id} className="min-w-0">
         <p className="text-[15px] font-medium text-fg">{SETUP_GAPS_TITLE}</p>
         <ul className="mt-1.5 space-y-1.5">
           {gaps.map((gap) => (

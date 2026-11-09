@@ -100,7 +100,7 @@ const DESKTOP: StorageWords = {
   firstRunFootnote:
     "I dati restano su questo computer, in una cartella dell'applicazione: nessun server, nessun account. Alla conferma chiediamo di conservarli — l'esito è nelle impostazioni, insieme allo spazio occupato e alla data dell'ultimo backup.",
   archiveSubtitle:
-    "I dati vivono in questo computer, in una cartella dell'applicazione: qui c'è se vengono conservati e quanto spazio occupano",
+    "I dati vivono in questo computer, in una cartella dell'applicazione: qui si vede se vengono conservati e quanto spazio occupano",
   dataSubtitle:
     "I dati vivono in questo computer: senza backup si perdono se la cartella dell'applicazione viene cancellata o il disco si guasta",
   noBackupLead: 'Nessun backup fatto da questo computer.',

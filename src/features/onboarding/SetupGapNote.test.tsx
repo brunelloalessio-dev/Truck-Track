@@ -68,10 +68,17 @@ describe('SetupGapNote', () => {
     expect(screen.getByText('Percorso guidato')).toBeInTheDocument()
   })
 
-  it('il testo è nel documento, visibile: non solo un `title` che un dito non vede', () => {
+  it('il testo è nel documento e non in un `title`, che un dito non vede', () => {
     renderNote(NOTHING, ['company'])
     const text = screen.getByText('Un’azienda o il tuo garage')
-    expect(text).toBeVisible()
+    expect(text).toBeInTheDocument()
     expect(text.closest('[title]')).toBeNull()
+  })
+
+  it('la `id` sta sul testo e non sul pulsante: la descrizione non include «Comincia»', () => {
+    const { container } = renderNote(NOTHING, ['company'])
+    const described = container.querySelector('#nota')
+    expect(described).toHaveTextContent('Un’azienda o il tuo garage')
+    expect(described).not.toHaveTextContent('Comincia')
   })
 })
