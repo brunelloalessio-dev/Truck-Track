@@ -86,3 +86,55 @@ export function fitToDisplays(saved: Rect, workAreas: readonly Rect[]): Rect | n
     y: Math.min(Math.max(saved.y, best.y), best.y + best.height - height),
   }
 }
+
+/** Come si apre la finestra: dove, quanto grande se non c'è niente di salvato, e se massimizzata. */
+export interface Opening {
+  /** La finestra salvata riportata dentro uno schermo che esiste ancora, o `null`. */
+  bounds: Rect | null
+  /** La misura da usare quando `bounds` è `null`: quella predefinita, ma non più grande dell'area di lavoro. */
+  size: { width: number; height: number }
+  maximized: boolean
+}
+
+/**
+ * Decide l'apertura in un posto solo, così si può provare. **«Massimizzata» non dipende da
+ * `bounds`**: una finestra chiusa massimizzata su un monitor poi scollegato non ha più una posizione
+ * valida, ma l'utente la voleva a schermo intero e deve ritrovarla così, sul monitor principale.
+ */
+export function planOpening(
+  saved: SavedWindow | null,
+  workAreas: readonly Rect[],
+  primary: Rect,
+): Opening {
+  return {
+    bounds: saved === null ? null : fitToDisplays(saved.bounds, workAreas),
+    // Su un'area di lavoro bassa — 1366×768, o 1080p al 125% — 860 di altezza uscirebbe dallo schermo.
+    size: {
+      width: Math.min(DEFAULT_SIZE.width, primary.width),
+      height: Math.min(DEFAULT_SIZE.height, primary.height),
+    },
+    maximized: saved?.maximized === true,
+  }
+}
+
+/**
+ * Che cosa scrivere alla chiusura. Per ogni lato che non si è mosso oltre la tolleranza si tiene il
+ * valore **già nel file**, non la rilettura: la rilettura è sempre un po' più grande (vedi
+ * `CHANGE_TOLERANCE`), quindi scriverla farebbe crescere di 1-2 px, a ogni sessione, anche un lato
+ * che l'utente non ha toccato quando ne ha spostato un altro.
+ */
+export function settleBounds(
+  saved: SavedWindow | null,
+  opening: SavedWindow,
+  now: SavedWindow,
+  tolerance = CHANGE_TOLERANCE,
+): SavedWindow {
+  const bounds = { ...now.bounds }
+  if (saved !== null) {
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      if (Math.abs(opening.bounds[key] - now.bounds[key]) <= tolerance)
+        bounds[key] = saved.bounds[key]
+    }
+  }
+  return { bounds, maximized: now.maximized }
+}

@@ -1,10 +1,20 @@
 import { join, resolve, sep } from 'node:path'
 
+/** Nomi che Windows riserva ai dispositivi: `/CON` o `/nul.js` non sono file, e una `stat` li apre. */
+const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i
+
+/** Un segmento che Windows tratterebbe diversamente da come è scritto: `app.js.` e `app.js ` sono `app.js`. */
+const isOddSegment = (segment: string): boolean =>
+  RESERVED.test(segment) ||
+  (segment !== '.' && segment !== '..' && (segment.endsWith('.') || segment.endsWith(' ')))
+
 /**
  * Traduce il percorso di un indirizzo `app://` in un file dentro `root`, o `null` se non può
  * essere servito. È l'unico posto che decide che cosa il programma consegna alla pagina, quindi è
- * stretto di proposito: niente barre rovesce (su Windows `..\` risale come `../`), niente lettera
- * di unità, niente byte nullo, e il risultato deve restare dentro la radice.
+ * stretto di proposito: niente barre rovesce (su Windows `..\` risale come `../`), niente due punti
+ * (lettera di unità, flussi NTFS come `app.js::$DATA`), niente byte nullo, niente nomi riservati né
+ * punti e spazi finali, e il risultato deve restare dentro la radice. Nessun file vero di `dist/` ha
+ * un nome così: Vite li chiama `index-AbC123.js`.
  */
 export function resolveAssetPath(root: string, pathname: string): string | null {
   let decoded: string
@@ -13,9 +23,9 @@ export function resolveAssetPath(root: string, pathname: string): string | null 
   } catch {
     return null
   }
-  if (decoded.includes('\0') || decoded.includes('\\') || /^\/?[a-zA-Z]:/.test(decoded)) {
-    return null
-  }
+  if (decoded.includes('\0') || decoded.includes('\\') || decoded.includes(':')) return null
+  if (decoded.split('/').some(isOddSegment)) return null
+
   const base = resolve(root)
   // `join` lascia il separatore finale di `/fleet/`: tolto, il risultato è sempre senza.
   const joined = join(base, decoded)

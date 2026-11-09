@@ -23,8 +23,9 @@ module.exports = {
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }],
     icon: 'resources/icon.ico',
-    // La fase della versione sta nel nome del file, non nel numero: `0.0.1` è l'alpha.
-    artifactName: 'Truck Track Setup ${version} alpha.${ext}',
+    // Il nome standard: «Truck Track Setup 1.0.0.exe». La prima alpha (0.0.1) aveva «alpha» nel
+    // nome del file; se il committente ne chiede un'altra, si rimette qui e si abbassa la versione.
+    artifactName: 'Truck Track Setup ${version}.${ext}',
   },
 
   nsis: {

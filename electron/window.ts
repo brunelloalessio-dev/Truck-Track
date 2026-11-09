@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_ORIGIN, PRODUCT_NAME, WINDOW_BACKGROUNDS, type Theme } from './identity'
 import { externalTarget, isInternalUrl } from './navigationPolicy'
-import { DEFAULT_SIZE, fitToDisplays, MIN_SIZE } from './windowBounds'
+import { MIN_SIZE, planOpening } from './windowBounds'
 import { rememberWindow } from './windowMemory'
 import { loadWindowState } from './windowStateFile'
 
@@ -37,11 +37,14 @@ function openExternally(url: string): void {
 export function createMainWindow({ devUrl, iconPath, theme }: MainWindowOptions): BrowserWindow {
   const stateFile = join(app.getPath('userData'), 'window-state.json')
   const saved = loadWindowState(stateFile)
-  const workAreas = screen.getAllDisplays().map((display) => display.workArea)
-  const bounds = saved === null ? null : fitToDisplays(saved.bounds, workAreas)
+  const opening = planOpening(
+    saved,
+    screen.getAllDisplays().map((display) => display.workArea),
+    screen.getPrimaryDisplay().workArea,
+  )
 
   const win = new BrowserWindow({
-    ...DEFAULT_SIZE,
+    ...opening.size,
     minWidth: MIN_SIZE.width,
     minHeight: MIN_SIZE.height,
     title: PRODUCT_NAME,
@@ -60,14 +63,16 @@ export function createMainWindow({ devUrl, iconPath, theme }: MainWindowOptions)
   // Posizione e misura salvate si applicano **dopo** la creazione, non come opzioni del costruttore:
   // con una scala dello schermo diversa dal 100% il costruttore somma alla misura l'ingombro della
   // cornice, e la finestra cresceva di 6-7 px a ogni apertura (misurato, tre cicli di fila).
-  if (bounds !== null) win.setBounds(bounds)
-  if (bounds !== null && saved?.maximized === true) win.maximize()
+  if (opening.bounds !== null) win.setBounds(opening.bounds)
 
   // La finestra compare quando c'è qualcosa da vedere, non prima. Ma non deve restare invisibile:
   // se il caricamento fallisce `ready-to-show` può non arrivare mai, e con l'istanza singola il
-  // programma sembrerebbe «non partire» pur occupando la memoria.
+  // programma sembrerebbe «non partire» pur occupando la memoria. Massimizzare una finestra nascosta
+  // la mostra, quindi si fa qui e non alla creazione.
   const reveal = (): void => {
-    if (!win.isDestroyed() && !win.isVisible()) win.show()
+    if (win.isDestroyed() || win.isVisible()) return
+    if (opening.maximized) win.maximize()
+    win.show()
   }
   win.once('ready-to-show', reveal)
   const timer = setTimeout(reveal, REVEAL_AFTER_MS)
@@ -82,17 +87,40 @@ export function createMainWindow({ devUrl, iconPath, theme }: MainWindowOptions)
     )
   })
 
+  // Se la pagina muore (WebGL, memoria con la mappa) resterebbe una finestra vuota e nessuna
+  // spiegazione. I dati non c'entrano: stanno su disco, e ricaricare li ritrova.
+  win.webContents.on('render-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit' || win.isDestroyed()) return
+    dialog
+      .showMessageBox(win, {
+        type: 'error',
+        title: PRODUCT_NAME,
+        message: 'La finestra del programma si è interrotta.',
+        detail: 'I dati salvati non sono stati toccati. Si può ricaricarla.',
+        buttons: ['Ricarica', 'Chiudi'],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true,
+      })
+      .then(({ response }) => (response === 0 ? win.reload() : win.close()))
+      // Silenzio dichiarato: se la finestra è già chiusa non c'è più nulla da ricaricare.
+      .catch(() => undefined)
+  })
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     openExternally(url)
     return { action: 'deny' }
   })
-  win.webContents.on('will-navigate', (event, url) => {
+  // Una navigazione fuori dal programma, e anche un reindirizzamento che ci porterebbe fuori.
+  const keepInside = (event: { preventDefault: () => void }, url: string): void => {
     if (isInternalUrl(url, devUrl)) return
     event.preventDefault()
     openExternally(url)
-  })
+  }
+  win.webContents.on('will-navigate', keepInside)
+  win.webContents.on('will-redirect', keepInside)
 
-  rememberWindow(win, stateFile)
+  rememberWindow(win, stateFile, saved)
 
   win.loadURL(devUrl ?? `${APP_ORIGIN}/`).catch(() => undefined) // l'errore lo mostra `did-fail-load`
   return win

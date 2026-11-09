@@ -1,6 +1,6 @@
 # Step 11 — Packaging Electron per Mac e Windows
 
-> Stato: **[~] In corso — 7/21 fatti, 2 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
+> Stato: **[~] In corso — 7/24 fatti, 2 a metà** · Taglia: **L** · Dipende da: nessuno step — anticipato dal committente prima del 10, solo per Windows ([D41](00-decisioni-tecniche.md))
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 11, **aperto in anticipo** il 9
 > novembre 2026 su richiesta del committente: vuole un programma installabile su Windows per tenere
@@ -26,8 +26,8 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
       `contextIsolation`, `sandbox` e niente `nodeIntegration`; il preload osserva il tema e non
       espone nulla alla pagina
 - [~] Ponte IPC tipizzato tra rendering e processo principale · **esiste un solo canale**, a senso
-      unico (il tema, `THEME_CHANNEL` in `electron/identity.ts`). Un ponte generale non serve a nessuno
-      finché non arrivano i dialoghi su misura o il backup su cartella, e non si scrive prima
+  unico (il tema, `THEME_CHANNEL` in `electron/identity.ts`). Un ponte generale non serve a nessuno
+  finché non arrivano i dialoghi su misura o il backup su cartella, e non si scrive prima
 - [x] Modalità di sviluppo con ricaricamento a caldo · `npm run electron:dev`: provato modificando un
       file CSS con la finestra aperta, la modifica compare senza ricaricare. Usa una cartella dati a
       parte, così lavorare sul codice non scrive sull'archivio vero
@@ -39,19 +39,35 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
 - [ ] Menu applicativo nativo, con scorciatoie da tastiera coerenti per Mac · quando esiste una
       distribuzione Mac
 - [~] Dialoghi nativi di apertura e salvataggio file per export e backup · **il salvataggio** passa
-      dalla finestra nativa di Windows, con titolo leggibile e cartella Documenti (`electron/downloads.ts`):
-      verificato fino alla comparsa della finestra e al titolo, **non fino al file scritto**. **L'apertura**
-      (importare un backup) non è stata provata dentro Electron
+  dalla finestra nativa di Windows, con titolo leggibile e cartella Documenti (`electron/downloads.ts`):
+  verificato fino alla comparsa della finestra e al titolo, **non fino al file scritto**. **L'apertura**
+  (importare un backup) non è stata provata dentro Electron
 - [ ] Backup automatico su file system, in una cartella scelta dall'utente · **condizionata alla
       domanda di [D27](00-decisioni-tecniche.md)**. Se la risposta è «il desktop è un client del
       server», questa casella perde la propria motivazione — la copia remota è già altrove — e
       rientra. Non si rifà: cambia il motivo, non il codice, ed è il gemello dell'esportazione che
       già esiste. [R03](rischi-e-note.md) lo diceva già: vale per chi installa
 - [x] Memorizzazione di posizione e dimensione della finestra · **ricorda solo ciò che l'utente ha
-      cambiato**: riscriverla sempre la faceva crescere di 1-2 px a ogni avvio, per l'arrotondamento di
-      Electron con lo schermo al 110% — misurato, e chiuso alla radice
+      cambiato, e solo i lati che ha cambiato**: riscriverla sempre la faceva crescere di 1-2 px a
+      ogni avvio, per l'arrotondamento di Electron con lo schermo al 110%. Misurato su finestre vere,
+      dopo la revisione del `critic`: due aperture senza toccare niente lasciano il file identico, e
+      quattro sessioni con uno spostamento di 33 px lasciano larghezza e altezza a 1073×692. Una
+      finestra salvata massimizzata su un monitor scollegato si apre comunque massimizzata
 - [ ] Notifiche di sistema per le scadenze dei mezzi
 - [ ] Stampa nativa del foglio di viaggio · dipende dal foglio di viaggio dello [Step 10](10-export.md)
+- [ ] Menu contestuale (tasto destro: taglia, copia, incolla) · Electron non ne mette uno, quindi
+      niente «Incolla» col mouse, che è il modo normale di inserire la chiave di OpenRouteService;
+      Ctrl+V funziona. È una funzione, non un difetto: **si fa con le prossime rifiniture del guscio**
+- [ ] Indurimento della finestra: negare i permessi del browser che l'applicazione non usa, una CSP,
+      `will-frame-navigate` · difese in profondità, nessuna sfruttabile oggi senza già controllare uno
+      script nella pagina. **Il rischio da misurare prima:** un gestore dei permessi che nega tutto
+      potrebbe rompere `navigator.storage.persist()`, da cui dipende ciò che l'archivio dichiara.
+      Condizione: **prima di consegnare l'installatore a chi non ha seguito il progetto**
+- [ ] I guardrail coprono `electron/` · `scripts/guardrails.mjs` misura solo `src/` e l'hook solo
+      `/src/`: venti file nuovi stanno fuori da H1, H3 e H5, controllati a mano (il più lungo ha
+      meno di 150 righe). Va fatto **insieme** alla correzione dei percorsi con `/` di
+      `guardrails.mjs` su Windows, che è un difetto preesistente; `net.fetch(` in `protocol.ts` farà
+      scattare un falso positivo di H5 e va escluso e dichiarato
 - [ ] I testi che parlano di «browser», nel programma desktop · **nel desktop non sono veri**: il primo
       avvio dice «L'archivio di questo browser è vuoto» (`FirstRunScreen.tsx:68,81,141`), le
       Impostazioni «I dati vivono in questo browser» (`DataManagementCard.tsx:101`,
@@ -66,7 +82,9 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
 
 ### Distribuzione
 
-- [x] Configurare `electron-builder` per Windows (NSIS) · **prima alpha, versione 0.0.1**:
+- [x] Configurare `electron-builder` per Windows (NSIS) · **l'installatore si costruisce solo quando
+      il committente lo chiede, e la prossima versione è la 1.0.0** (regola in `CLAUDE.md`). **Prima
+      alpha, 0.0.1**, costruita il 9 novembre 2026:
       `npm run dist:win` produce `release\Truck Track Setup 0.0.1 alpha.exe` (122 MB; il programma
       vero, `app.asar`, ne pesa 2,6 — il resto è Electron). Procedura guidata in italiano, per
       utente, **senza amministratore**, con marchio e barra laterale. **Provato fino in fondo con
@@ -105,7 +123,7 @@ Windows**: le caselle macOS restano aperte e dichiarano di esserlo.
 npm run electron:dev     # sviluppo: ricarica a caldo, dati in «Truck Track (sviluppo)»
 npm run electron:start   # costruisce e apre come l'app installata, dati veri in %APPDATA%\Truck Track
 npm run electron:build   # costruisce soltanto
-npm run dist:win         # costruisce l'installatore in release\ (alpha, non firmato)
+npm run dist:win         # l'installatore in release\ (non firmato), solo quando lo chiede il committente
 npm run brand:assets     # rigenera icona e immagini dell'installer
 ```
 

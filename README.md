@@ -58,7 +58,7 @@ in un browser: `%APPDATA%\Truck Track`. Il browser resta un modo valido di usarl
 | `npm run electron:dev`   | Sviluppo con ricaricamento a caldo; i dati stanno in «Truck Track (sviluppo)» |
 | `npm run electron:start` | Costruisce e apre il programma come sarà installato, con i **dati veri**      |
 | `npm run electron:build` | Costruisce soltanto                                                           |
-| `npm run dist:win`       | Costruisce l'installatore in `release\` (prima alpha, 0.0.1, non firmata)     |
+| `npm run dist:win`       | Costruisce l'installatore in `release\` (non firmato)                         |
 | `npm run brand:assets`   | Rigenera l'icona e le immagini dell'installer                                 |
 
 - **I dati del browser non si spostano da soli.** Dal programma web: Impostazioni → Esporta backup;

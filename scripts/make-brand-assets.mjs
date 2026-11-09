@@ -185,8 +185,13 @@ async function main() {
 // l'uscita la decide `main`, alla fine.
 app.on('window-all-closed', () => {})
 // Mai `await app.whenReady()` al livello più alto: in un entry ESM Electron emette `ready` solo dopo
-// aver caricato il modulo, quindi l'attesa non finirebbe mai.
-app.whenReady().then(main, (error) => {
-  process.stderr.write(`${error}\n`)
-  app.exit(1)
-})
+// aver caricato il modulo, quindi l'attesa non finirebbe mai. E `.catch` dopo `.then`: il secondo
+// argomento di `.then` non vede gli errori lanciati da `main`, e con `window-all-closed` vuoto lo
+// script resterebbe appeso senza dire niente.
+app
+  .whenReady()
+  .then(main)
+  .catch((error) => {
+    process.stderr.write(`${error}\n`)
+    app.exit(1)
+  })

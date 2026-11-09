@@ -7,8 +7,8 @@ function showAbout(): void {
     title: PRODUCT_NAME,
     message: `${PRODUCT_NAME} ${app.getVersion()}`,
     detail:
-      'I dati restano su questo computer, nella cartella del programma. ' +
-      'Per spostarli o metterli al sicuro: Impostazioni → Esporta backup.',
+      'I dati restano su questo computer, in %APPDATA%\\Truck Track: disinstallare il programma ' +
+      'non li cancella. Per spostarli o metterli al sicuro: Impostazioni → Esporta backup.',
     buttons: ['Chiudi'],
     noLink: true,
   })

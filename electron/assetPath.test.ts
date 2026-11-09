@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isRouterPath, resolveAssetPath } from './assetPath'
@@ -57,5 +58,37 @@ describe('isRouterPath', () => {
     expect(isRouterPath('/assets/index-abc.js')).toBe(false)
     expect(isRouterPath('/logo-mark.svg')).toBe(false)
     expect(isRouterPath('/favicon.ico')).toBe(false)
+  })
+})
+
+describe('resolveAssetPath, nomi che Windows tratta in modo speciale', () => {
+  it('rifiuta ogni due punti: i flussi NTFS restituirebbero lo stesso file', () => {
+    expect(resolveAssetPath(ROOT, '/assets/app.js::$DATA')).toBeNull()
+    expect(resolveAssetPath(ROOT, '/assets/app.js:stream')).toBeNull()
+    expect(resolveAssetPath(ROOT, '/assets/app.js%3A%3A%24DATA')).toBeNull()
+  })
+
+  it('rifiuta i nomi riservati ai dispositivi, anche con estensione e in maiuscolo', () => {
+    for (const name of ['con', 'CON', 'nul', 'aux', 'prn', 'com1', 'LPT9', 'nul.js', 'Aux.txt']) {
+      expect(resolveAssetPath(ROOT, `/${name}`), name).toBeNull()
+      expect(resolveAssetPath(ROOT, `/assets/${name}`), name).toBeNull()
+    }
+  })
+
+  it('non confonde un nome normale con uno riservato', () => {
+    expect(resolveAssetPath(ROOT, '/assets/console.js')).not.toBeNull()
+    expect(resolveAssetPath(ROOT, '/assets/index-AbC123.js')).not.toBeNull()
+    expect(resolveAssetPath(ROOT, '/assets/nullable.css')).not.toBeNull()
+  })
+
+  it('rifiuta punti e spazi finali: `app.js.` è `app.js` per Windows', () => {
+    expect(resolveAssetPath(ROOT, '/assets/app.js.')).toBeNull()
+    expect(resolveAssetPath(ROOT, '/assets/app.js%20')).toBeNull()
+    expect(resolveAssetPath(ROOT, '/assets./app.js')).toBeNull()
+  })
+
+  it('lascia passare i segmenti . e .. che join normalizza, se restano dentro la radice', () => {
+    expect(resolveAssetPath(ROOT, '/assets/./app.js')).toBe(join(ROOT, 'assets', 'app.js'))
+    expect(resolveAssetPath(ROOT, '/assets/../index.html')).toBe(join(ROOT, 'index.html'))
   })
 })

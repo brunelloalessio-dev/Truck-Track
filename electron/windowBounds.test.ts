@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { fitToDisplays, hasChanged, MIN_SIZE, parseSavedWindow, type Rect } from './windowBounds'
 
