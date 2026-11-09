@@ -68,8 +68,15 @@ describe('buildContentSecurityPolicy', () => {
  */
 const SRC = fileURLToPath(new URL('../src', import.meta.url))
 
-/** Host che compaiono in `src/` solo come collegamenti `<a target="_blank">`: non sono connessioni. */
-const LINK_ONLY_HOSTS = ['openrouteservice.org']
+/** * Host che compaiono in `src/` ma non sono connessioni: collegamenti `<a target="_blank">` * (openrouteservice, Google Maps, Waze che l'utente apre fuori dal programma) e namespace XML dei * formati di export (GPX, KML), che sono identificatori e non vengono mai richiesti. */ const LINK_ONLY_HOSTS =
+  [
+    'openrouteservice.org',
+    'www.google.com',
+    'waze.com',
+    'www.topografix.com',
+    'www.w3.org',
+    'www.opengis.net',
+  ]
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
