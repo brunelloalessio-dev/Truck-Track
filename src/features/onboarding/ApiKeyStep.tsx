@@ -4,6 +4,7 @@ import { Badge, Button, Field, Input, Spinner } from '@/components/ui'
 import { useOrsApiKey } from '@/app/data'
 import { apiKeyForRequests, setOrsApiKey } from '@/services/apiKey'
 import { checkOrsApiKey } from '@/services/geocoding'
+import { currentStorageWords } from '@/lib/storageWords'
 import { SetupNav } from './SetupNav'
 import { SetupStepLayout } from './SetupStepLayout'
 import { RouteArt } from './art/RouteArt'
@@ -69,7 +70,7 @@ export function ApiKeyStep({ onNext, onBack }: ApiKeyStepProps) {
       art={<RouteArt />}
       title="Itinerari veri, invece che stimati"
       description="Senza chiave le distanze sono calcolate in linea d'aria e allungate di un fattore fisso: ogni costo poggia su quella stima. Con la chiave gratuita gli itinerari seguono le strade, sul profilo del mezzo."
-      footnote="La chiave resta su questo browser e non entra nel file di backup: dopo un ripristino, o su un altro computer, va reinserita. Puoi saltare adesso e inserirla dalle impostazioni."
+      footnote={currentStorageWords().keyFootnote}
     >
       <Field label="Chiave API" hint="Si salva mentre la incolli: non serve confermare.">
         <div className="flex gap-2">

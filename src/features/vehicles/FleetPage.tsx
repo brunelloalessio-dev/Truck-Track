@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Plus, Truck } from 'lucide-react'
 import { Button, EmptyState, PageHeader } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
@@ -14,6 +14,8 @@ import {
   worstScheduleStatus,
   type OdometerByVehicleId,
 } from '@/features/maintenance/scheduleStatus'
+import { SetupGapNote } from '@/features/onboarding/SetupGapNote'
+import { gatedBySetup } from '@/features/onboarding/setupGaps'
 import { isoDay, todayIso } from '@/lib/day'
 import { FleetFilters } from './FleetFilters'
 import { VehicleCard } from './VehicleCard'
@@ -21,6 +23,7 @@ import { VehicleFormDialog } from './VehicleFormDialog'
 
 export function FleetPage() {
   const companyId = useActiveCompanyId()
+  const noteId = useId()
   const company = useActiveCompany()
   const personal = company?.kind === 'personal'
   const [showArchived, setShowArchived] = useState(false)
@@ -105,11 +108,18 @@ export function FleetPage() {
         title="Flotta"
         subtitle={`${vehicles.length} mezzi registrati${filtered.length !== vehicles.length ? ` · ${filtered.length} corrispondono ai filtri` : ''}`}
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)} disabled={!companyId}>
+          <Button
+            variant="primary"
+            onClick={() => setCreating(true)}
+            {...gatedBySetup(!companyId, noteId)}
+          >
             <Plus size={16} /> Nuovo mezzo
           </Button>
         }
       />
+
+      {/* Senza titolare il pulsante è spento, e la riga dice perché: debito 8, D40. */}
+      <SetupGapNote id={noteId} needs={['company']} className="mb-4" />
 
       <FleetFilters
         query={query}
@@ -142,7 +152,13 @@ export function FleetPage() {
             }
             action={
               vehicles.length === 0 && (
-                <Button variant="primary" onClick={() => setCreating(true)}>
+                // Anche questo pulsante era l'unico a non essere spento senza titolare: il clic
+                // apriva un dialogo che qui sotto non si monta, e non succedeva niente.
+                <Button
+                  variant="primary"
+                  onClick={() => setCreating(true)}
+                  {...gatedBySetup(!companyId, noteId)}
+                >
                   <Plus size={16} /> Aggiungi mezzo
                 </Button>
               )

@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui'
 import { useLastBackupAt } from '@/app/data'
 import { backupAge, BACKUP_STALE_DAYS } from '@/services/backupJournal'
 import { dateShort, daysAgo } from '@/lib/format'
+import { currentStorageWords } from '@/lib/storageWords'
 
 /**
  * Quando è stato fatto l'ultimo backup, e se è passato troppo tempo.
@@ -17,15 +18,14 @@ import { dateShort, daysAgo } from '@/lib/format'
 export function BackupAgeNote() {
   const lastBackupAt = useLastBackupAt()
   const age = backupAge(lastBackupAt, new Date())
+  const words = currentStorageWords()
 
   if (age.freshness === 'never') {
     return (
       <p className="flex items-start gap-2 text-[14px] text-fg">
         <TriangleAlert size={14} className="text-warn shrink-0 mt-0.5" />
         <span>
-          <span className="font-medium">Nessun backup su questo browser.</span> Se l'archivio si
-          perde — il browser fa pulizia, o qualcuno svuota i dati del sito — non c'è nulla da cui
-          tornare indietro.
+          <span className="font-medium">{words.noBackupLead}</span> {words.noBackupRest}
         </span>
       </p>
     )

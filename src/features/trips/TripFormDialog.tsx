@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Dialog, Field, Input, Select, Switch } from '@/components/ui'
 import { useCompany, useDepots, useVehicles } from '@/app/data'
 import { tripRepo } from '@/db/repositories'
 import { vehicleType } from '@/entities/vehicleTypes'
+import { SetupGapNote } from '@/features/onboarding/SetupGapNote'
+import { gatedBySetup } from '@/features/onboarding/setupGaps'
 import { parseClock } from '@/lib/format'
 import { todayIso } from '@/lib/day'
 
@@ -25,6 +27,7 @@ export interface TripFormDialogProps {
 
 export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps) {
   const navigate = useNavigate()
+  const noteId = useId()
   const depots = useDepots(companyId)
   const vehicles = useVehicles(companyId)
   // La specie del titolare per cui si sta creando: cambia le parole e i campi, non il modello.
@@ -135,13 +138,25 @@ export function TripFormDialog({ open, onClose, companyId }: TripFormDialogProps
       footer={
         <>
           <Button onClick={onClose}>Annulla</Button>
-          <Button variant="primary" onClick={() => void create()} disabled={!depotId}>
+          <Button
+            variant="primary"
+            onClick={() => void create()}
+            {...gatedBySetup(!depotId, noteId)}
+          >
             Crea e pianifica
           </Button>
         </>
       }
     >
       <div className="space-y-3.5">
+        {/*
+          In cima al corpo e non in fondo: il corpo scorre e il piede no, quindi su un telefono una
+          riga in fondo starebbe sotto la piega, lontana dal pulsante che spiega. **Dice la sede e
+          non il mezzo** perché è la sola cosa che spegne il pulsante: un viaggio nasce anche «da
+          assegnare più avanti». Debito 8, D40.
+        */}
+        <SetupGapNote id={noteId} needs={['depot']} variant="outline" />
+
         <Field label="Nome del viaggio">
           <Input
             value={name}

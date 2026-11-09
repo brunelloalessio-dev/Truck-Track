@@ -9,6 +9,7 @@ import {
   type PersistenceState,
 } from '@/services/storagePersistence'
 import { bytes, percent } from '@/lib/format'
+import { currentStorageWords } from '@/lib/storageWords'
 
 const BADGE = {
   persisted: { tone: 'success', label: 'Conservazione concessa' },
@@ -16,17 +17,12 @@ const BADGE = {
   unsupported: { tone: 'neutral', label: 'Non dichiarata' },
 } as const
 
-const EXPLANATION: Record<PersistenceState, string> = {
-  persisted:
-    "Il browser ha accettato di conservare l'archivio: non lo rimuoverà per fare spazio. Restano fuori dalla sua promessa il disco rotto, il computer perso e chi svuota i dati del sito a mano — per quelli serve il backup.",
-  'best-effort':
-    "L'archivio è dichiarato «al meglio possibile»: il browser può rimuoverlo quando lo spazio scarseggia, senza chiedere niente a nessuno. Chiederlo non costa nulla, ma la risposta non dipende da noi.",
-  unsupported:
-    "Questo browser non dice se conserva l'archivio o no. Non vuol dire che lo cancellerà: vuol dire che non lo promette, e che il backup resta l'unica difesa verificabile.",
-}
-
 /**
- * Che cosa il browser garantisce all'archivio, e quanto spazio occupa.
+ * Che cosa il browser — o il programma installato — garantisce all'archivio, e quanto spazio occupa.
+ *
+ * **Le parole dipendono da dove gira** e stanno in `src/lib/storageWords.ts`, non qui: nel desktop
+ * «i dati vivono in questo browser» non è vero, e le tre promesse di conservazione sono
+ * [D41](../../../docs/work-plan/00-decisioni-tecniche.md) a dirle diverse.
  *
  * Le due cose stanno insieme perché rispondono alla stessa domanda — «i miei dati sono al
  * sicuro qui dentro?» — e nessuna delle due, da sola, ha una risposta utile.
@@ -41,6 +37,7 @@ export function ArchiveCard() {
   const [estimate, setEstimate] = useState<ArchiveEstimate | null>(null)
   const [refused, setRefused] = useState(false)
   const [asking, setAsking] = useState(false)
+  const words = currentStorageWords()
 
   useEffect(() => {
     let alive = true
@@ -93,22 +90,20 @@ export function ArchiveCard() {
     <Card>
       <CardHeader
         title="Archivio locale"
-        subtitle="I dati vivono in questo browser: qui c'è quanto il browser promette e quanto spazio occupano"
+        subtitle={words.archiveSubtitle}
         action={badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
       />
       <CardBody className="space-y-3">
-        {state && <p className="text-[14px] text-muted leading-relaxed">{EXPLANATION[state]}</p>}
+        {state && (
+          <p className="text-[14px] text-muted leading-relaxed">{words.persistence[state]}</p>
+        )}
 
         {state === 'best-effort' && (
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" onClick={() => void ask()} disabled={asking}>
               <ShieldCheck size={15} /> Chiedi di conservare l'archivio
             </Button>
-            {refused && (
-              <span className="text-[13px] text-subtle">
-                Il browser ha deciso di no. Non è un errore e si può riprovare più avanti.
-              </span>
-            )}
+            {refused && <span className="text-[13px] text-subtle">{words.persistenceRefused}</span>}
           </div>
         )}
 
@@ -117,19 +112,14 @@ export function ArchiveCard() {
             <HardDrive size={13} /> Spazio
           </div>
           {spaceText === null ? (
-            <p className="text-[14px] text-muted mt-1.5">
-              Questo browser non dichiara lo spazio occupato.
-            </p>
+            <p className="text-[14px] text-muted mt-1.5">{words.spaceUnknown}</p>
           ) : (
             <>
               <p className="text-[16px] text-fg mt-1.5 tnum">
                 {spaceText}
                 {share !== null && <span className="text-muted"> · {percent(share, 1)}</span>}
               </p>
-              <p className="text-[13px] text-subtle mt-1 leading-relaxed">
-                Sono numeri arrotondati apposta dal browser: si leggono come ordine di grandezza,
-                non come misura.
-              </p>
+              <p className="text-[13px] text-subtle mt-1 leading-relaxed">{words.spaceRounded}</p>
             </>
           )}
         </div>

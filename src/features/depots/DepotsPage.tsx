@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Plus, Search, Warehouse } from 'lucide-react'
 import { Button, Card, EmptyState, Input, PageHeader, Switch } from '@/components/ui'
 import { PageContainer } from '@/app/layout/PageContainer'
 import { useActiveCompanyId, useDepots } from '@/app/data'
+import { SetupGapNote } from '@/features/onboarding/SetupGapNote'
+import { gatedBySetup } from '@/features/onboarding/setupGaps'
 import { DepotFormDialog } from './DepotFormDialog'
 import { DepotRow } from './DepotRow'
 import type { Depot } from '@/entities/types'
 
 export function DepotsPage() {
   const companyId = useActiveCompanyId()
+  const noteId = useId()
   // `includeArchived: true` sempre: qui è l'interruttore sotto a decidere se mostrarle, non
   // l'hook — che di default le nasconde per tutti gli altri che lo leggono senza chiederle,
   // come il menu «Partenza da» di un viaggio nuovo — [D32].
@@ -51,11 +54,14 @@ export function DepotsPage() {
         title="Sedi"
         subtitle={`${activeCount} sedi attive · punti di partenza dei viaggi`}
         actions={
-          <Button variant="primary" onClick={openNew} disabled={!companyId}>
+          <Button variant="primary" onClick={openNew} {...gatedBySetup(!companyId, noteId)}>
             <Plus size={16} /> Nuova sede
           </Button>
         }
       />
+
+      {/* Senza titolare il pulsante è spento, e la riga dice perché: debito 8, D40. */}
+      <SetupGapNote id={noteId} needs={['company']} className="mb-4" />
 
       {/* Un solo campo, non due come in `PlacesPage`: qui la creazione passa dal dialogo, non
           dalla ricerca. La griglia a due colonne di quel modello lascerebbe metà riga vuota. */}
@@ -88,7 +94,7 @@ export function DepotsPage() {
             }
             action={
               depots.length === 0 && (
-                <Button variant="primary" onClick={openNew} disabled={!companyId}>
+                <Button variant="primary" onClick={openNew} {...gatedBySetup(!companyId, noteId)}>
                   <Plus size={16} /> Nuova sede
                 </Button>
               )

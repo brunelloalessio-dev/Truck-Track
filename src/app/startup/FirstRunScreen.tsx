@@ -6,6 +6,7 @@ import { seedDemoData } from '@/db/seed'
 import { recordBackup } from '@/services/backupJournal'
 import { requestPersistence } from '@/services/storagePersistence'
 import { describeError } from '@/lib/errorMessage'
+import { currentStorageWords } from '@/lib/storageWords'
 import { beginGuidedSetup } from './beginGuidedSetup'
 import { setStartupPhase } from './startupState'
 import { FirstRunOption } from './FirstRunOption'
@@ -30,6 +31,8 @@ export function FirstRunScreen() {
   const [busy, setBusy] = useState<Choice | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  // Le parole dipendono da dove gira il programma: nel desktop l'archivio non è «di un browser».
+  const words = currentStorageWords()
 
   const run = async (choice: Choice, work: () => Promise<void>) => {
     setBusy(choice)
@@ -65,7 +68,7 @@ export function FirstRunScreen() {
         </div>
 
         <h1 className="text-[24px] font-semibold tracking-tight text-center">
-          L'archivio di questo browser è vuoto
+          {words.firstRunTitle}
         </h1>
 
         {/* Il titolo dice il fatto e non «benvenuto», perché questa schermata compare anche a chi
@@ -77,9 +80,7 @@ export function FirstRunScreen() {
               Se qui dentro avevi già i tuoi dati, non ricominciare da capo: importa l'ultimo
               backup.
             </span>{' '}
-            Un archivio vuoto può voler dire che è la prima volta che apri Truck Track su questo
-            browser, oppure che i dati sono stati rimossi — dal browser per fare spazio, o svuotando
-            i dati del sito.
+            {words.firstRunReason}
           </p>
         </div>
 
@@ -138,9 +139,7 @@ export function FirstRunScreen() {
         )}
 
         <p className="mt-5 text-[13px] text-subtle leading-relaxed text-center">
-          I dati restano su questo computer, dentro questo browser: nessun server, nessun account.
-          Alla conferma chiediamo al browser di conservarli — l'esito è nelle impostazioni, insieme
-          allo spazio occupato e alla data dell'ultimo backup.
+          {words.firstRunFootnote}
         </p>
       </div>
     </div>

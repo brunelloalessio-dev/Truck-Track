@@ -6,6 +6,7 @@ import { resetDatabase, seedDemoData } from '@/db/seed'
 import { recordBackup } from '@/services/backupJournal'
 import { describeError } from '@/lib/errorMessage'
 import { dateShort } from '@/lib/format'
+import { currentStorageWords } from '@/lib/storageWords'
 import { BackupAgeNote } from './BackupAgeNote'
 import { toast } from 'sonner'
 
@@ -96,10 +97,7 @@ export function DataManagementCard() {
 
   return (
     <Card>
-      <CardHeader
-        title="Dati e backup"
-        subtitle="I dati vivono in questo browser: senza backup si perdono svuotando i dati del sito"
-      />
+      <CardHeader title="Dati e backup" subtitle={currentStorageWords().dataSubtitle} />
       <CardBody className="space-y-3">
         <BackupAgeNote />
 
