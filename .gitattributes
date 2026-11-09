@@ -1,0 +1,12 @@
+# Fine riga: nel repository e nella copia di lavoro sempre LF, su ogni sistema.
+#
+# Prettier è configurato con `endOfLine: "lf"`. Su Windows `core.autocrlf=true` riscrive la copia di
+# lavoro con CRLF, e `npm run format:check` segnalava ogni file — compresi quelli mai toccati — anche
+# se il repository era già LF (misurato: 423 file `i/lf w/crlf`). L'attributo `eol=lf` ha la
+# precedenza su `core.autocrlf`, quindi la copia di lavoro torna uguale al repository.
+* text=auto eol=lf
+
+# Binari: mai convertiti, qualunque cosa l'euristica di `text=auto` ne pensi.
+*.png binary
+*.ico binary
+*.bmp binary
