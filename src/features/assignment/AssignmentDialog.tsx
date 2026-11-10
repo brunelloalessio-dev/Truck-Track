@@ -95,8 +95,10 @@ export function AssignmentDialog({
         <p className="flex items-start gap-2 text-[14px] text-muted">
           <Info size={14} className="shrink-0 mt-0.5" />
           <span>
-            Vincoli applicati: peso, volume, tipologia richiesta dalla tappa, e i posti a pavimento
-            dove sia la tappa sia il mezzo li dichiarano.{' '}
+            Obiettivo: il costo totale in euro dei giri — carburante, usura, pedaggio, ore
+            dell&apos;autista e costo fisso di ogni mezzo che parte — non i chilometri né i tempi di
+            consegna. Vincoli applicati: peso, volume, tipologia richiesta dalla tappa, e i posti a
+            pavimento dove sia la tappa sia il mezzo li dichiarano.{' '}
             <span className="text-subtle">
               Non ancora considerati: finestre orarie e durata massima del turno.
             </span>

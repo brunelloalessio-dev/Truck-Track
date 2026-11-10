@@ -1,6 +1,6 @@
 # Step 07 — Ottimizzazione multi-mezzo (VRP)
 
-> Stato: **[~] In corso — 14/25 fatti, 4 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
+> Stato: **[~] In corso — 15/25 fatti, 3 a metà** · Taglia: **L** · Dipende da: Step 06 (dettaglio tappa), Step 08 (costo in euro)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 6, **eseguito il 19 agosto
 > 2026**. La ripartizione è in servizio: si lancia dal pianificatore, si vede prima di essere
@@ -76,14 +76,12 @@ soluzione esatta in tempi utili oltre poche decine di tappe: si usa un'euristica
 
 ### Interfaccia
 
-- [~] Pannello di ottimizzazione: mezzi inclusi, obiettivo, vincoli attivi — **e vincoli non
-  attivi**, che è la metà che di solito manca. _Riportata a metà dalla rilettura del blocco 6
-  ter, e la controverifica l'ha confermata:_ tre delle quattro cose sono a schermo alla lettera
-  — «Mezzi inclusi» è un'intestazione, «Vincoli applicati» e «Non ancora considerati» sono un
-  paragrafo — ma **l'obiettivo no**, né dichiarato né scelto. Il pannello non dice da nessuna
-  parte che sta minimizzando il costo in euro, e in questo documento «obiettivo» ha un
-  significato fissato dall'Obiettivo dello step e da [D05](00-decisioni-tecniche.md). Manca una
-  riga, e la riga conta: è il numero che l'utente sta accettando
+- [x] Pannello di ottimizzazione: mezzi inclusi, obiettivo, vincoli attivi — **e vincoli non
+      attivi**. _Era a metà dalla rilettura del blocco 6 ter: l'obiettivo non era dichiarato. Il 10
+      novembre 2026 il pannello dice, sopra i vincoli, che minimizza **il costo totale in euro dei giri**
+      — carburante, usura, pedaggio, ore dell'autista e costo fisso di ogni mezzo che parte — e non i
+      chilometri né i tempi di consegna_. Visto a schermo nel dialogo «Ripartisci» e misurato a 375 px:
+      0 sbordo, e l'unico rilievo è il pulsante «Applica» spento (trappola 8 della skill di misura)
 - [x] Visualizzazione del risultato: elenco raggruppato per mezzo, e sulla mappa **una lettera per
       mezzo** davanti al numero della tappa — «A1», «B2» — con il giro non selezionato attenuato.
       **Non un colore per mezzo**: [D12](00-decisioni-tecniche.md) riserva il colore agli stati, e

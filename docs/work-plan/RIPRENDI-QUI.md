@@ -276,9 +276,8 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
 2. **La ripartizione non conosce finestre orarie né durata del turno**, e la schermata lo dichiara. È
    il motivo per cui una ripartizione può concentrare tutto su un mezzo solo. Step 07, **fuori
    sequenza**, insieme ai propri parametri dello Step 08.
-3. **Il pannello della ripartizione non dichiara l'obiettivo che sta minimizzando.** Trovato dalla
-   rilettura del blocco 6 ter: dice quali vincoli applica e quali no, ma non che il numero da
-   minimizzare è il costo in euro — cioè proprio il numero che l'utente sta accettando. Step 07.
+3. **Chiuso il 10 novembre.** Il pannello della ripartizione dichiara l'obiettivo che minimizza (il costo totale in
+   euro dei giri) sopra i vincoli; visto a schermo, senza un test automatico del testo.
 4. **Il `set-state-in-effect` dei dialoghi**: componenti che riempiono lo stato del form dentro un
    effetto all'apertura, e il linter lo segnala su tutti. Non è un difetto per ogni riga, è **uno
    schema solo e coerente** — quanti avvisi siano oggi lo dice la tabella del [README](README.md); se
