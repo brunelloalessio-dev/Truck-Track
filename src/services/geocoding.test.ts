@@ -109,3 +109,46 @@ describe('geocode e reverseGeocode portano la regione nel risultato', () => {
     expect(first?.region).toBeUndefined()
   })
 })
+
+describe('geocode con una zona preferita', () => {
+  const depot = { lng: 11.2556, lat: 43.7696 }
+
+  it('Nominatim: manda un riquadro preferito e NON lo rende un filtro', async () => {
+    const fetchMock = respondWith([])
+    await geocode('via roma 12 vicino-nominatim', undefined, depot)
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.searchParams.get('viewbox')).toBe('10.3,44.8,12.3,42.8')
+    expect(url.searchParams.get('bounded')).toBeNull()
+  })
+
+  it('OpenRouteService: manda il punto di focus, con le coordinate arrotondate a 0,1°', async () => {
+    const fetchMock = respondWith({ features: [] })
+    await geocode('via roma 12 vicino-ors', 'chiave-di-prova', depot)
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.searchParams.get('focus.point.lon')).toBe('11.3')
+    expect(url.searchParams.get('focus.point.lat')).toBe('43.8')
+    expect(url.searchParams.get('boundary.country')).toBe('IT')
+  })
+
+  it('senza zona la richiesta è quella di prima, parametro per parametro', async () => {
+    const fetchMock = respondWith([])
+    await geocode('via roma 12 senza-zona-nominatim')
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.searchParams.has('viewbox')).toBe(false)
+  })
+
+  it('una zona con coordinate non valide si ignora invece di spedire NaN', async () => {
+    const fetchMock = respondWith({ features: [] })
+    await geocode('via roma 12 zona-rotta-ors', 'chiave-di-prova', { lng: Number.NaN, lat: 43 })
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.searchParams.has('focus.point.lon')).toBe(false)
+  })
+
+  it('la zona sta nella chiave di cache: un altra sede rifà la richiesta, la stessa no', async () => {
+    const fetchMock = respondWith([])
+    await geocode('via garibaldi 3 chiave-zona', undefined, depot)
+    await geocode('via garibaldi 3 chiave-zona', undefined, depot)
+    await geocode('via garibaldi 3 chiave-zona', undefined, { lng: 9.19, lat: 45.46 })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})

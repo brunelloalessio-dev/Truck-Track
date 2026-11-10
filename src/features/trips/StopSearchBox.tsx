@@ -3,7 +3,7 @@ import { useCombobox } from 'downshift'
 import { BookMarked, Loader2, MapPin, Search } from 'lucide-react'
 import { Input } from '@/components/ui'
 import { cn } from '@/lib/cn'
-import { geocode } from '@/services/geocoding'
+import { geocode, type SearchBias } from '@/services/geocoding'
 import { pickFromPlace, type PickedLocation } from '@/lib/pickedLocation'
 import type { Place } from '@/entities/types'
 
@@ -13,6 +13,8 @@ export type StopPick = PickedLocation
 export interface StopSearchBoxProps {
   apiKey?: string
   places: Place[]
+  /** Dove si sta lavorando (la sede del viaggio): i risultati vicini salgono in cima, nessuno sparisce. */
+  near?: SearchBias
   onPick: (result: StopPick) => void
 }
 
@@ -29,7 +31,7 @@ export interface StopSearchBoxProps {
  * frecce per scorrere, Invio per scegliere, Escape per chiudere, e la voce evidenziata viene
  * annunciata mentre ci si muove.
  */
-export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
+export function StopSearchBox({ apiKey, places, near, onPick }: StopSearchBoxProps) {
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<StopPick[]>([])
   const [loading, setLoading] = useState(false)
@@ -45,6 +47,10 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
 
   const items = [...saved, ...found]
 
+  // Due numeri e non l'oggetto: il chiamante lo ricrea a ogni render, e l'effetto ripartirebbe da solo.
+  const nearLng = near?.lng
+  const nearLat = near?.lat
+
   useEffect(() => {
     if (text.length < 3) {
       setFound([])
@@ -54,7 +60,11 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
     setLoading(true)
     const timer = setTimeout(async () => {
       try {
-        const results = await geocode(text, apiKey)
+        const bias =
+          nearLng !== undefined && nearLat !== undefined
+            ? { lng: nearLng, lat: nearLat }
+            : undefined
+        const results = await geocode(text, apiKey, bias)
         if (id === requestId.current) setFound(results)
       } catch {
         if (id === requestId.current) setFound([])
@@ -63,7 +73,7 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
       }
     }, 550)
     return () => clearTimeout(timer)
-  }, [text, apiKey])
+  }, [text, apiKey, nearLng, nearLat])
 
   const combobox = useCombobox<StopPick>({
     items,

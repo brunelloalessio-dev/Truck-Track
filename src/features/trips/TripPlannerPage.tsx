@@ -214,6 +214,7 @@ export function TripPlannerPage() {
             <StopSearchBox
               apiKey={apiKeyForRequests(apiKey)}
               places={places}
+              near={depot ? { lng: depot.lng, lat: depot.lat } : undefined}
               onPick={(item) => void addStop(item).catch(reportFailure(ADD_STOP_FAILED))}
             />
           </div>

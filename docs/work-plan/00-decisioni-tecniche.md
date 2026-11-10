@@ -65,6 +65,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D47](#d47--la-stampa-e-il-menu-esporta-il-pdf-è-una-stampa-e-le-voci-si-spengono-con-il-motivo)                    | La stampa e il menu Esporta: il PDF è una stampa, e le voci si spengono con il motivo                     | 10     |
 | [D48](#d48--step-19-la-schermata-un-dialogo-e-non-una-pagina-e-un-confronto-sullimponibile)                         | Step 19, la schermata: un dialogo e non una pagina, e un confronto sull'imponibile                        | 10 bis |
 | [D49](#d49--privacy-dei-file-esportati-e-codice-qr-ciò-che-esce-dal-programma-non-porta-note-né-autista)            | Privacy dei file esportati e codice QR: ciò che esce dal programma non porta note né autista              | 10     |
+| [D50](#d50--la-ricerca-di-un-indirizzo-preferisce-la-zona-della-sede-e-non-esclude-niente)                          | La ricerca di un indirizzo preferisce la zona della sede, e non esclude niente                            | —      |
 
 ---
 
@@ -3534,6 +3535,42 @@ aperto alle cinque larghezze, 0 sbordo, 0 bersagli sotto misura; il QR è 224×2
 
 ---
 
+## D50 — La ricerca di un indirizzo preferisce la zona della sede, e non esclude niente
+
+Fuori dagli step: richiesta del committente del 10 novembre 2026 («migliorare la ricerca nella pianificazione
+con le mappe che abbiamo»). **Nessun provider nuovo**: R08 dice come si valuterebbe, e Google Maps resta scartato.
+
+### Il difetto, misurato
+
+La ricerca mandava solo il testo, su tutta Italia. Una prova reale su Nominatim con «via roma 12»: **senza zona**
+i primi risultati sono Piacenza e Bergamo; **con il riquadro di Firenze** salgono Bagno a Ripoli (Firenze), Pisa e
+Pistoia. Per un'azienda regionale la prima «Via Roma» d'Italia non è quasi mai quella giusta.
+
+### La scelta
+
+- **`geocode(query, apiKey, near?)`**: la sede del viaggio entra come **preferenza e non come filtro**. OpenRouteService
+  (Pelias) riceve `focus.point.lon/lat`; Nominatim un `viewbox` di ±1° (circa 110 km per lato) **senza** `bounded=1`.
+  Un indirizzo lontano resta fra i risultati, solo più in basso: chi cerca fuori regione lo trova ancora (nella prova
+  restano Reggio Emilia e Faenza).
+- **La zona sta nella chiave di cache**, arrotondata a 0,1° (circa 11 km), perché è un parametro che cambia il
+  risultato e `src/services/cache.ts` vuole nella chiave **solo** quelli che lo cambiano. Due ricerche dalla stessa sede
+  condividono la risposta; un'altra sede rifà la richiesta. `GEO_RESULT_SHAPE` non cambia: la forma del risultato è la
+  stessa, e le voci già in cache senza zona restano valide per chi non ne passa una.
+- **Coordinate non valide si ignorano**: niente `NaN` in un URL.
+- **Il pianificatore passa la sede** (`TripPlannerPage` → `StopSearchBox`). Senza sede, la richiesta è identica a prima.
+
+### Limiti
+
+- **`focus.point` di OpenRouteService non è verificato su una risposta reale** (serve una chiave): è il parametro
+  documentato di Pelias, e uno non riconosciuto sarebbe ignorato in silenzio, quindi il caso peggiore è «nessun
+  miglioramento». Nominatim è provato.
+- **Solo il pianificatore**: `PlacesPage` e `LocationPicker` (la rubrica e il selettore a trascinamento) cercano
+  ancora su tutta Italia. Per il selettore la zona naturale è il centro della mappa.
+- Una sola sede come zona: un'azienda con sedi lontane tra loro ne vede una sola. Un'idea più ricca (la zona delle
+  tappe già inserite) cambierebbe la chiave di cache a ogni tappa, e va decisa con il costo in quota davanti.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione     | Modifica                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -3670,3 +3707,4 @@ aperto alle cinque larghezze, 0 sbordo, 0 bersagli sotto misura; il QR è 224×2
 | 2026-11-10 | D45           | **Debito 10 chiuso nel codice**: gli 11 punti restanti (7 errori d'archivio, `imageResize`, 3 schermate d'avvio) passano dal lessico `storageWords.ts`. Nel browser le **13 frasi uscite dai file d'origine** ricompaiono identiche: verificato dal coordinatore, non solo dalla pista. Il desktop dice «questo computer», «un'altra finestra», «riavvia». **Non letto nel programma vero**                                     |
 | 2026-11-10 | D34           | **Debito 3 chiuso**: il pannello della ripartizione dice che l'obiettivo è il **costo totale in euro dei giri** (carburante, usura, pedaggio, ore dell'autista, costo fisso di ogni mezzo che parte), non i chilometri. Frase verificata contro `assignmentRun.ts`, vista a schermo e misurata a 375 px. **Nessun test automatico sul testo**                                                                                   |
 | 2026-11-10 | D38           | **Debito 7 chiuso**: il pannello dei suggerimenti nomina i mezzi **senza consumo reale** (per cui lo scarto è zero per costruzione) invece di lasciare un elenco vuoto che si legge «va tutto bene». Funzione pura con test, nota sempre visibile; vista a schermo con i mezzi del seme. **Misurato**: tre tabelle scorrono dentro il proprio contenitore (già note), e il link «CARTO» della mappa misura 35×44 px — debito 14 |
+| 2026-11-10 | D50           | **Ricerca indirizzi con preferenza di zona**: `geocode(…, near)` manda la sede come `focus.point` (ORS) o `viewbox` senza `bounded` (Nominatim), nella chiave di cache arrotondata a 0,1°. **Misurato su Nominatim**: «via roma 12» da Piacenza/Bergamo a Firenze/Pisa/Pistoia. `focus.point` di ORS **non verificato**; solo il pianificatore                                                                                  |

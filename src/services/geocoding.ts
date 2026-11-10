@@ -57,12 +57,40 @@ export interface OrsFeature {
   }
 }
 
-async function searchOrs(query: string, apiKey: string): Promise<GeoResult[]> {
+/**
+ * **Dove si sta cercando**, per far salire in cima i risultati vicini senza escludere nessuno.
+ *
+ * Un'azienda regionale che scrive «Via Roma 12» vuole quella vicino alla propria sede, non la prima
+ * d'Italia. È una **preferenza e non un filtro**: un indirizzo lontano resta fra i risultati, solo
+ * più in basso. Le coordinate si arrotondano a 0,1° (circa 11 km) **prima** di partire e **nella chiave
+ * di cache**, così due ricerche dalla stessa sede condividono la risposta e il parametro che influenza
+ * il risultato è quello che sta nella chiave — regola di `src/services/cache.ts`.
+ */
+export interface SearchBias {
+  lng: number
+  lat: number
+}
+
+/** L'ampiezza, in gradi per lato, della zona preferita da Nominatim: circa 110 km. */
+const NOMINATIM_BIAS_DEGREES = 1
+
+function roundedBias(near?: SearchBias): SearchBias | undefined {
+  if (!near || !Number.isFinite(near.lng) || !Number.isFinite(near.lat)) return undefined
+  return { lng: Math.round(near.lng * 10) / 10, lat: Math.round(near.lat * 10) / 10 }
+}
+
+async function searchOrs(query: string, apiKey: string, near?: SearchBias): Promise<GeoResult[]> {
   const url = new URL('https://api.openrouteservice.org/geocode/search')
   url.searchParams.set('api_key', apiKey)
   url.searchParams.set('text', query)
   url.searchParams.set('size', '6')
   url.searchParams.set('boundary.country', 'IT')
+  // Pelias: `focus.point` ordina per vicinanza, non esclude. Un parametro non riconosciuto sarebbe
+  // ignorato in silenzio — **non verificato su una risposta reale**, come la regione (D43).
+  if (near) {
+    url.searchParams.set('focus.point.lon', String(near.lng))
+    url.searchParams.set('focus.point.lat', String(near.lat))
+  }
 
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Geocoding non riuscito (${response.status})`)
@@ -139,13 +167,21 @@ export interface NominatimItem {
   address?: { state?: string }
 }
 
-async function searchNominatim(query: string): Promise<GeoResult[]> {
+async function searchNominatim(query: string, near?: SearchBias): Promise<GeoResult[]> {
   const url = new URL('https://nominatim.openstreetmap.org/search')
   url.searchParams.set('format', 'jsonv2')
   url.searchParams.set('q', query)
   url.searchParams.set('limit', '6')
   url.searchParams.set('countrycodes', 'it')
   url.searchParams.set('addressdetails', '1')
+  // `viewbox` senza `bounded=1` è una preferenza: i risultati fuori dal riquadro restano, più in basso.
+  if (near) {
+    const d = NOMINATIM_BIAS_DEGREES
+    url.searchParams.set(
+      'viewbox',
+      `${near.lng - d},${near.lat + d},${near.lng + d},${near.lat - d}`,
+    )
+  }
 
   const response = await fetch(url, { headers: { 'Accept-Language': 'it' } })
   if (!response.ok) throw new Error(`Geocoding non riuscito (${response.status})`)
@@ -164,18 +200,27 @@ async function searchNominatim(query: string): Promise<GeoResult[]> {
  * Ricerca indirizzo. Usa OpenRouteService se è configurata una chiave API,
  * altrimenti Nominatim, così l'applicazione è utilizzabile anche senza configurazione.
  */
-export async function geocode(query: string, apiKey?: string): Promise<GeoResult[]> {
+export async function geocode(
+  query: string,
+  apiKey?: string,
+  nearPoint?: SearchBias,
+): Promise<GeoResult[]> {
   const normalized = normalizeQuery(query)
   if (normalized.length < 3) return []
+  const near = roundedBias(nearPoint)
 
   const service = apiKey ? 'ors-geocode' : 'nominatim'
   return cachedFetch<GeoResult[]>({
     kind: 'geocode',
-    key: hashKey('geocode', `${service}|${GEO_RESULT_SHAPE}|${normalized}`),
+    key: hashKey(
+      'geocode',
+      `${service}|${GEO_RESULT_SHAPE}|${normalized}${near ? `|near:${near.lat},${near.lng}` : ''}`,
+    ),
     service,
     // Nominatim richiede al massimo una richiesta al secondo.
     minIntervalMs: apiKey ? 200 : 1100,
-    fetcher: () => (apiKey ? searchOrs(normalized, apiKey) : searchNominatim(normalized)),
+    fetcher: () =>
+      apiKey ? searchOrs(normalized, apiKey, near) : searchNominatim(normalized, near),
   })
 }
 

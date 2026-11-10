@@ -314,6 +314,10 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
 14. **`buildExportBase` ripete la composizione di `useTripPlanner`** ([D47](00-decisioni-tecniche.md)): se una cambia,
     cambia anche l'altra. La strada è una `buildParts` condivisa, in file della pista del pianificatore.
 
+15. **La zona preferita nella ricerca ([D50](00-decisioni-tecniche.md)) vale solo nel pianificatore.** `PlacesPage` e
+    `LocationPicker` cercano ancora su tutta Italia; per il selettore la zona naturale è il centro della mappa. E il
+    `focus.point` di OpenRouteService **non è provato con una chiave vera**: Nominatim sì.
+
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
 in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
 `critic` del blocco 7 ha corretto il secondo mentre era già dentro quel file per il logo._
@@ -329,7 +333,7 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
 - **Il tetto di tappe di un collegamento Google Maps**, non verificato online ([D42](00-decisioni-tecniche.md)).
 - **L'avviso di soglia non continua**, finestra di 0,29 € in Toscana: da confermare con chi conosce il vettore
   ([D43](00-decisioni-tecniche.md)).
-- **Il provider di ricerca indirizzi** non cambia: la valutazione di Google Maps (scartato) e i candidati HERE e
+- **Il provider di ricerca indirizzi** non cambia (la ricerca ora preferisce la zona della sede, [D50](00-decisioni-tecniche.md)): la valutazione di Google Maps (scartato) e i candidati HERE e
   TomTom stanno in [R08](rischi-e-note.md). Serve prima **una ventina di ricerche reali che falliscono**, dal
   committente.
 
