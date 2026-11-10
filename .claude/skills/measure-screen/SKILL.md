@@ -54,6 +54,12 @@ un pannello per volta, e la mappa nasce dentro un `display: none` — [D35](../.
 Le finestre di dialogo non compaiono nell'elenco e vanno aperte a mano: sono schermate a tutti gli
 effetti, e il blocco 3 ha misurato lo sbordo dentro il dialogo della tappa.
 
+**Con un dialogo aperto il frammento misura solo il dialogo** (`scope` nel risultato dice quale): il
+velo di Radix fa risultare `0/4` ogni controllo della pagina sotto, e la misura intera era
+inutilizzabile — aggirata a mano da due piste nella seconda ondata del blocco 10. Per misurare la
+pagina **chiudi prima il dialogo**; per il dialogo non serve altro. Un dialogo molto alto scorre
+dentro di sé: il frammento lo porta come `scroller`, quindi i controlli sotto la piega sono sondati.
+
 ## Come si legge il risultato
 
 - **`scrollOverflow`** e **`paintedOverflow`** vuoti, **`smallTargets`** vuoto → `verdict: "pulita"`.
@@ -95,6 +101,19 @@ riscrive a memoria:
   nel blocco 9 bis sul pulsante «Verifica» della chiave ORS, che nasce spento perché il campo è
   vuoto, e vale identica in `/settings`. Il modo di toglierla dalla misura è compilare il campo che
   accende il pulsante, e rimisurare.
+
+## Pilotare il browser automatico: tre cose che hanno fatto perdere un giro
+
+- **Il clic del mouse non apre un menu Radix** (il menu «Esporta» si apriva da tastiera: focus sul
+  pulsante e `Enter` o `Space`). È un limite dello strumento, non del codice: non archiviare un menu
+  come rotto senza averlo provato da tastiera.
+- **`preview_start` serve il checkout principale, mai un worktree.** Chi lavora in un worktree avvia
+  un proprio `vite` su un'altra porta (`--port 5199 --strictPort`) e **lo ferma a fine lavoro**,
+  verificando dalla riga di comando del processo che sia il suo: quello lasciato acceso blocca i file
+  `.node` e impedisce di cancellare la cartella.
+- **Dopo `resize_window` le misure di layout valgono, ma una finestra «reimpostata» va ripetuta**:
+  A2 non ha misurato il pianificatore a 1280 px perché la larghezza era tornata quella di prima.
+  Rimetti la larghezza prima di ogni misura, non una volta per tutte.
 
 Un cancello che grida al lupo diciassette volte su diciassette smette di essere letto. Se il
 risultato ti sembra assurdo, sospetta la misura **prima** del codice — ed è la lezione di D22, dove

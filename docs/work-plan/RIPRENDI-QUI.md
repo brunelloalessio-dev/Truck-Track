@@ -92,7 +92,8 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
 - **Se una schermata cambia forma:** la skill `measure-screen`, che sa già dove il metodo di misura
   ha **otto** punti ciechi (lo pseudo-elemento con cui `Switch` allarga la propria area toccabile
   conta come 4 px di sbordo dipinto; un controllo disabilitato risulta sempre `0/4`).
-  **Prima di chiudere un blocco:** la skill `close-block`.
+  **Prima di chiudere un blocco:** la skill `close-block`. **Per un'ondata di piste in parallelo:** `run-wave`
+  (budget d'uso misurato, brief, integrazione, pulizia sicura). **Per l'installatore:** `release-installer`, solo su richiesta.
 - **Niente memoria dell'agente su questo progetto.** Tutto ciò che deve sopravvivere alla sessione va
   scritto in un file Markdown nel repository. E ogni cosa vive **in un posto solo**: la tabella di
   `CLAUDE.md` dice quale.
@@ -396,6 +397,7 @@ C1 e C2 possono toccare lo stesso file (`PlacesPage`, `repositories.ts`): **una 
 
 ## Come si lavora
 
+- **Usa la skill `run-wave`**: ha il budget d'uso misurato, il modello del brief e la pulizia dei worktree.
 - **Le piste committano a ogni blocco coerente**, anche in modo provvisorio (`WIP`). Un agente fermato si riprende con
   `SendMessage`. **Ogni brief dichiara i file che la pista possiede e quelli che non deve toccare.**
 - **Si integra una pista per volta, con i controlli su `main` dopo ogni merge** (`npx tsc -b`, `npx vitest run`,

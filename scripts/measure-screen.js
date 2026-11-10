@@ -85,7 +85,16 @@
     return `${el.tagName.toLowerCase()}${id}${cls}${text ? ` «${text}»` : ''}`
   }
 
-  const all = [...document.querySelectorAll('*')]
+  /*
+   * **Con un dialogo aperto si misura il dialogo, non la pagina sotto.** Radix mette un velo sul
+   * resto: ogni controllo della pagina risponde al tocco con il velo e risulta `0/4`, e la misura
+   * intera è inutilizzabile — trovato due volte nella seconda ondata del blocco 10, e aggirato a
+   * mano. Se c'è un `[role="dialog"]` aperto, tutto ciò che segue legge solo lì dentro; il risultato
+   * porta `scope` scritto, per non scambiare la misura di un dialogo per quella della schermata.
+   */
+  const dialog = document.querySelector('[role="dialog"]')
+  const root = dialog || document
+  const all = [...root.querySelectorAll('*')]
   const visible = (el) => {
     const rect = el.getBoundingClientRect()
     return rect.width > 0 && rect.height > 0
@@ -95,10 +104,11 @@
   const scrollOverflow = []
   /* ---- e quello voluto: un `truncate` è `overflow: hidden`, e tagliare è la risposta giusta ---- */
   const clipped = []
-  for (const el of [document.documentElement, ...all]) {
+  const top = dialog || document.documentElement
+  for (const el of [top, ...all]) {
     const style = getComputedStyle(el)
     const axes = style.overflowX + ' ' + style.overflowY
-    if (!/auto|scroll|hidden/.test(axes) && el !== document.documentElement) continue
+    if (!/auto|scroll|hidden/.test(axes) && el !== top) continue
     const over = el.scrollWidth - el.clientWidth
     if (over <= 1) continue
     const entry = { el: describe(el), over }
@@ -122,12 +132,12 @@
   const touch = matchMedia('(pointer: coarse)').matches || innerWidth < 1024
   const wanted = touch ? WANTED_TOUCH : WANTED_MOUSE
   const controls = [
-    ...document.querySelectorAll(
+    ...root.querySelectorAll(
       'button, a[href], input, select, textarea, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])',
     ),
   ].filter(visible)
 
-  const scroller = document.querySelector('main') || document.scrollingElement
+  const scroller = dialog || document.querySelector('main') || document.scrollingElement
   const restore = scroller ? scroller.scrollTop : 0
   const small = []
   const unreachable = []
@@ -177,6 +187,7 @@
   const smallTargets = small.filter((item) => !item.declared)
   return {
     url: location.pathname,
+    scope: dialog ? `dialogo «${describe(dialog)}»` : 'pagina intera',
     viewport: `${innerWidth}×${innerHeight}`,
     documentHidden: document.hidden,
     mode: touch ? `touch: — servono ${wanted} px` : `mouse — servono ${wanted} px`,

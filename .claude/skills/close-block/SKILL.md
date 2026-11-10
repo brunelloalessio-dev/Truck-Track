@@ -5,6 +5,9 @@ description: Chiude un blocco di lavoro di Truck Track — verifica meccanica, c
 
 # Chiudere un blocco
 
+**Se non stai chiudendo un blocco ma un'ondata di piste** (il blocco 10 ne ha avute due e non è chiuso),
+la sequenza breve è in `run-wave` §6: questa è per quando le caselle del blocco sono davvero finite.
+
 La stessa sequenza, **otto volte in due giorni**. Ogni volta ricostruita a memoria, e ogni volta con
 qualche numero trascritto a mano.
 
@@ -86,6 +89,9 @@ di `docs/work-plan/README.md`. Ogni altro documento rimanda lì. Il motivo sta i
    - i **difetti trovati misurando e non leggendo**, con il numero. Sono la parte che si dimentica
      per prima ed è quella che vale di più: in sette blocchi, ogni blocco ne ha prodotto almeno uno.
      Aggiungi la riga al **changelog** in fondo.
+   - **Se il blocco ha aggiunto un'eccezione** (grafica, di bersaglio, di guardrail), la regola in `CLAUDE.md`
+     chiede di registrarla **nell'ADR e nella sezione della regola**: due posti, e il secondo si dimentica.
+     D49 l'ha fatto per il QR (la terza eccezione grafica) e nell'elenco di `CLAUDE.md` è passato da «due» a «tre».
 4. **`docs/work-plan/storia.md`**: la sezione del blocco appena chiuso, in cima.
 5. **`docs/work-plan/RIPRENDI-QUI.md`**: aggiorna dove siamo, le regole nuove che restano vive, i
    debiti, e **cancella dai debiti quelli che il blocco ha chiuso** — è l'errore già commesso.
