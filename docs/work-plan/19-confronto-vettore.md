@@ -40,8 +40,7 @@ il prodotto un pedaggio a tariffa piatta e la durata dell'itinerario calcolato.
 
 ## Decisioni da prendere prima di scrivere codice
 
-Non sono ancora prese. Ognuna ha una raccomandazione e il motivo, e va chiusa con un ADR quando il
-committente risponde.
+**Prese il 9 novembre 2026: le cinque raccomandazioni, come scritte** ([D43](00-decisioni-tecniche.md)). Restano qui sotto con il loro motivo.
 
 1. **Zona = regione, sempre?** Nel foglio sì. Se il vettore un giorno raggruppa per altro («Nord-Est»,
    «isole»), la zona diventa un insieme di regioni. _Raccomandazione:_ il listino mappa **regioni a una

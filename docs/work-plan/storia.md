@@ -15,6 +15,47 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocchi 10, 10 bis e 11 — La prima ondata in parallelo · 9 novembre 2026
+
+**Non è un blocco chiuso: è la prima ondata di una sessione di coordinamento** che ha lavorato su quattro
+piste insieme, ciascuna in un worktree proprio, con un solo proprietario per file. Il racconto delle
+scelte sta in [D42](00-decisioni-tecniche.md), [D43](00-decisioni-tecniche.md),
+[D44](00-decisioni-tecniche.md), [D45](00-decisioni-tecniche.md) e [D46](00-decisioni-tecniche.md).
+
+**Che cosa è entrato in `main`** (quattro merge `--no-ff`, ciascuno con i controlli rilanciati):
+
+- **A — export, parte pura** ([Step 10](10-export.md)): un modulo CSV con tre chiamanti, GPX, KML, KMZ senza
+  dipendenze, GeoJSON, JSON del viaggio con versione propria, link Google Maps e Waze, helper di download.
+  **Nove caselle `[~]`, nessuna `[x]`**: nessun utente ancora ottiene un file.
+- **B — vettore, modello** ([Step 19](19-confronto-vettore.md)): `Carrier` e listino per zona, `carrierCost`,
+  Dexie 4→5, backup 5→6, regione dal geocoder. 6 caselle su 21, senza schermata.
+- **C — desktop e strumenti** ([Step 11](11-electron.md)): `.gitattributes` con `eol=lf`, guardrail verdi su
+  Windows e estesi a `electron/`, menu contestuale, indurimento della finestra. **Scritto, non provato in
+  esecuzione.**
+- **D — testi e pulsanti**: il lessico del desktop si decide da dove gira il programma, e i pulsanti spenti
+  dicono perché. Debito 8 chiuso.
+
+**Cosa è successo, e che cosa si è trovato**
+
+- **I difetti veri sono emersi all'integrazione, non dentro le piste.** Due test della CSP sono diventati
+  rossi dopo i merge: per un URL scritto in un **commento** di una pista, e per **cinque host** di link e di
+  namespace XML di un'altra. Ogni pista, da sola, era verde.
+- **Il lavoro è stato fermato due volte dal limite d'uso di cinque ore**, con i quattro agenti in corso. I
+  file sono rimasti nei worktree e gli agenti si sono ripresi con il contesto intatto; i commit provvisori
+  `WIP` hanno salvato 32 file. Una prova con un agente Haiku su un lavoro meccanico è costata circa due
+  punti: per i controlli e i commit basta, per le scelte no.
+- **Debito 8: i pulsanti spenti erano dieci**, non nove, e nessuno si spegne per mancanza di mezzi. In
+  `FleetPage` c'era un pulsante che non faceva niente. **Il modello del vettore** ha trovato che `resetDatabase`
+  lasciava 2 tabelle su 15.
+- **Il committente ha deciso il cloud in sospeso e la 1.0.0 locale** ([D46](00-decisioni-tecniche.md)).
+
+**Quanto è provato.** Su `main`: tipi verdi, 895 test su 78 file, lint a 0 errori, guardrail verdi.
+**Non provato**: tutto ciò che sta dentro il programma desktop (menu, indurimento, `storage.persist()` con i
+permessi negati, la mappa con la CSP), l'apertura di un file esportato in un'applicazione vera, il testo
+del desktop letto da una persona.
+
+---
+
 ## Blocco 11, parte Windows — Electron, aperto in anticipo · 9 novembre 2026
 
 Step 11 (7/24, 2 a metà): il blocco **non è chiuso**, e questa sezione racconta solo la parte fatta.
