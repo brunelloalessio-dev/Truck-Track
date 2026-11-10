@@ -11,7 +11,7 @@ del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi del
 **Ultimo aggiornamento:** 10 novembre 2026 · **seconda ondata dei blocchi 10 e 10 bis in `main`**: export con
 interfaccia ([D47](00-decisioni-tecniche.md)) e schermata del vettore ([D48](00-decisioni-tecniche.md)) · prima, la
 prima ondata ([D42–D46](00-decisioni-tecniche.md)) · **il cloud è in sospeso e la 1.0.0 è locale**
-([D46](00-decisioni-tecniche.md)) · installatore **0.0.3 alpha** chiesto dal committente
+([D46](00-decisioni-tecniche.md)) · installatore **0.0.3 alpha costruito** (`release/Truck Track Setup 0.0.3 alpha.exe`, non firmato), **da provare dal committente**
 
 ---
 
