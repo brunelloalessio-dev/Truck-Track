@@ -37,7 +37,7 @@ const SOURCE: ReportCsvSource = {
       costPerKm: 0.365,
       hours: 9.5,
       fuelLiters: 40.2,
-      consumption: null,
+      consumption: { actualKmPerL: null, deltaPercent: null, anomalous: false },
     },
     {
       vehicle: { ...sampleVehicle(), id: 'v2', name: 'Fermo' },
@@ -47,7 +47,7 @@ const SOURCE: ReportCsvSource = {
       costPerKm: 0,
       hours: 0,
       fuelLiters: 0,
-      consumption: null,
+      consumption: { actualKmPerL: null, deltaPercent: null, anomalous: false },
     },
   ],
   stops: [{ label: 'Verona Quadrante', address: 'Via Sommacampagna 61', visite: 5, costo: 90 }],

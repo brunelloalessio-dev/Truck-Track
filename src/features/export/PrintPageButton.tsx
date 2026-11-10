@@ -8,7 +8,11 @@ import { printCurrentPage } from './printPage'
  */
 export function PrintPageButton() {
   return (
-    <Button className="no-print" onClick={printCurrentPage} title="Stampa o salva in PDF">
+    <Button
+      className="no-print"
+      onClick={() => void printCurrentPage()}
+      title="Stampa o salva in PDF"
+    >
       <Printer size={15} />
       Stampa
     </Button>
