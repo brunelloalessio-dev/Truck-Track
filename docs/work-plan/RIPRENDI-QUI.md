@@ -8,10 +8,10 @@ arrivato a seicento righe. La storia sta in [storia.md](storia.md); le misure di
 del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi delle scelte in
 [00-decisioni-tecniche.md](00-decisioni-tecniche.md).
 
-**Ultimo aggiornamento:** 10 novembre 2026 · **prima ondata in parallelo del blocco 10**: quattro piste in
-`main` — export puro, modello del vettore, rifiniture del desktop, testi e pulsanti — · **cinque ADR nuovi,
-[D42–D46](00-decisioni-tecniche.md)** · **il cloud è in sospeso e la 1.0.0 è locale** ([D46](00-decisioni-tecniche.md))
-· prima, il 9 novembre: blocco 11 aperto in anticipo, solo Windows
+**Ultimo aggiornamento:** 10 novembre 2026 · **seconda ondata dei blocchi 10 e 10 bis in `main`**: export con
+interfaccia ([D47](00-decisioni-tecniche.md)) e schermata del vettore ([D48](00-decisioni-tecniche.md)) · prima, la
+prima ondata ([D42–D46](00-decisioni-tecniche.md)) · **il cloud è in sospeso e la 1.0.0 è locale**
+([D46](00-decisioni-tecniche.md)) · installatore **0.0.3 alpha** chiesto dal committente
 
 ---
 
@@ -63,25 +63,24 @@ caselle dello Step 11 con la loro condizione.
 - **Da provare ancora**, perché non è stato provato dentro Electron: il salvataggio del backup fino al
   file scritto e l'importazione di un backup. Se il file esce vuoto, il primo sospetto è
   `src/db/backup.ts:34`, che revoca l'URL del blob subito dopo `click()`.
-- **Su Windows `npm run verify` è ora verde, tranne `format:check` finché il checkout non è riletto**:
-  `.gitattributes` con `eol=lf` è in `main` e i guardrail normalizzano i percorsi
-  ([D44](00-decisioni-tecniche.md)). La copia di lavoro ha ancora fine riga CRLF: **una volta**, a albero
-  pulito, `git rm --cached -r -q . && git reset --hard` (la modalità automatica lo blocca come distruttivo,
-  quindi lo lancia il committente), poi `npm run verify`. I guardrail misurano ora anche `electron/`.
+- **Su Windows `npm run verify` è verde, `format:check` compreso**: `.gitattributes` con `eol=lf` è in `main`, il
+  checkout è stato riletto il 10 novembre ([D44](00-decisioni-tecniche.md)) e i guardrail misurano anche `electron/`.
+  Se un giorno `format:check` torna rosso su tutti i file, il sintomo è `git ls-files --eol` che dice `w/crlf`.
 
 ## La prossima cosa da fare
 
-**La seconda ondata dei blocchi 10 e 10 bis**, poi, nell'ordine approvato da [D46](00-decisioni-tecniche.md), la
-tenuta dei dati locale, il consuntivo, la mappa, l'itinerario, l'ottimizzazione e la chiusura, e solo dopo la
-**1.0.0**. Il prompt pronto da incollare è in fondo a questo documento.
+**Il blocco «tenuta dei dati locale»** (terzo dell'ordine di [D46](00-decisioni-tecniche.md)), poi consuntivo, mappa,
+itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare è in fondo a questo documento.
 
-- **A2 — export, interfaccia**: menu «Esporta» nel pianificatore e nei report, foglio di viaggio e riepilogo
-  costi dalla **stampa del browser** (nessuna libreria PDF), stampa del cruscotto, copia degli indirizzi, e
-  `downloadBackup` che adotta l'helper di download ([D42](00-decisioni-tecniche.md)).
-- **B2 — vettore, schermata**: il confronto, il salvataggio e la scelta a mano della regione, il limite di ore
-  della giornata, i testi di conferma che nominano vettori e listini, `src/lib/money.ts`, e il **debito 9**
-  (l'invariante della sede predefinita dentro `depotRepo`). **Prima di aggiungere altro,
-  `src/entities/types.ts` va spezzato: è a 348 righe su 350** ([D43](00-decisioni-tecniche.md)).
+- **Importare i clienti in rubrica in modo comodo** — esigenza nuova del committente (10 novembre): da **CSV o righe
+  incollate da Excel**, con mappatura delle colonne, anteprima con gli **indirizzi ambigui da correggere** e
+  riconoscimento dei **doppioni**. «Salva in rubrica» da una tappa del pianificatore **non esiste** (verificato: zero
+  riferimenti in `src/features/trips`); la rubrica si riempie solo da `PlacesPage` e `PlaceFormDialog`. **Chiedere al
+  committente un file di esempio, anche con dati finti.** Il geocoding di molti indirizzi passa da
+  `src/services/cache.ts` e costa **quota** ([R02](rischi-e-note.md)): l'anteprima deve dirlo prima di partire.
+- **Importazione del backup con anteprima e conferma**, tipi/Zod/enum, error boundary (Step 02, 01).
+- **Residui dello Step 10**: l'**importazione del JSON del viaggio** (`parseTripExport` esiste, nessuna interfaccia lo
+  chiama), il QR (libreria da scegliere), il PDF con mappa statica, e la **prova di ogni file in un programma reale**.
 
 ## Cose da sapere prima di toccare il codice
 
@@ -302,17 +301,18 @@ tenuta dei dati locale, il consuntivo, la mappa, l'itinerario, l'ottimizzazione 
 8. **Chiuso dalla pista D, blocco 10.** I siti spenti erano **dieci**, non nove, e nessuno si spegneva per
    mancanza di mezzi; ora ognuno ha la sua riga di spiegazione, con le parole del cruscotto
    ([D45](00-decisioni-tecniche.md)). Restano due copie di quelle parole, tenute allineate da un test.
-9. **L'invariante «una sola sede predefinita» vive fuori dal repository**, e da oggi gli scrittori
-   sono **due**: `DepotFormDialog` e il passo 2 del percorso guidato, che la mantengono entrambi a
-   mano e fuori transazione. Il commento di `DepotFormDialog` diceva che andava rivista «se un giorno
-   arriva un secondo scrittore»: quel giorno è arrivato. La strada è spostarla dentro `depotRepo` con
-   una `db.transaction`.
+9. **Chiuso da B2, blocco 10 bis.** L'invariante «una sola sede predefinita» sta dentro `depotRepo`, in una transazione
+   ([D48](00-decisioni-tecniche.md)); i due scrittori a mano sono spariti.
 10. **I testi «browser» nel desktop: a metà.** Il lessico si decide da dove gira il programma
     ([D45](00-decisioni-tecniche.md)) e sei punti sono fatti. Restano **8 messaggi**: 5 in
-    `src/lib/errorMessage.ts`, 1 in `imageResize.ts`, 2 in `AppRoot.tsx` («un'altra scheda»). **Il committente deve
-    confermare il ripensamento** sul primo avvio, che D41 dichiarava invariato.
-11. **Windows: chiuso, tranne un comando.** I percorsi dei guardrail sono corretti e `.gitattributes` è in
-    `main` ([D44](00-decisioni-tecniche.md)); resta la rilettura del checkout, vedi sopra.
+    `src/lib/errorMessage.ts`, 1 in `imageResize.ts`, 2 in `AppRoot.tsx` («un'altra scheda»). **Il committente ha
+    confermato** («questo computer») il 10 novembre: restano da portare nel lessico gli 8 messaggi.
+11. **Windows: chiuso.** Percorsi dei guardrail, `.gitattributes` e rilettura del checkout sono fatti
+    ([D44](00-decisioni-tecniche.md)).
+12. **Il caso del foglio del vettore è provato con ingressi ricostruiti**, non con quelli veri (km, ore, consumo, listino):
+    il documento dello step non li riporta. Va rifatto con i dati del committente ([D48](00-decisioni-tecniche.md)).
+13. **`buildExportBase` ripete la composizione di `useTripPlanner`** ([D47](00-decisioni-tecniche.md)): se una cambia,
+    cambia anche l'altra. La strada è una `buildParts` condivisa, in file della pista del pianificatore.
 
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`
 in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima eccezione H4, il
@@ -320,15 +320,22 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
 
 ## Decisioni che aspettano ancora il committente
 
-- **Il ripensamento sul testo «browser» del primo avvio** (D41 diceva «resta», D45 l'ha cambiato per il
-  desktop): confermare, o rimettere com'era — un solo file, `src/lib/storageWords.ts`.
-- **La libreria del codice QR**, da proporre con peso, licenza e manutenzione prima di aggiungerla.
-- **Step 08, la forma del consuntivo**: il committente vuole chiudere tutto il resto prima della 1.0.0, e il
-  blocco 3 dell'ordine ([D46](00-decisioni-tecniche.md)) ha bisogno di un modello del consuntivo: quali voci si
-  sovrascrivono e dove si registra il confronto preventivo/consuntivo.
+- **La libreria del codice QR**: candidata `uqr` (MIT, zero dipendenze, tipi inclusi, rilascio aprile 2026),
+  alternativa `qrcode-generator` 2.0.4; `qrcode` scartata (quattro dipendenze, senza tipi). **Peso gzip, assenza di
+  `eval` (la CSP non ha `unsafe-eval`) e funzionamento in jsdom non sono verificati**: vanno misurati sul pacchetto
+  prima di aggiungerlo.
+- **Note delle tappe e nome dell'autista nei file esportati e nel foglio di viaggio**: includerli o no.
+- **Dubbi di B2**: oltre il limite di ore della giornata il mezzo proprio resta candidato a «Conviene» con il solo
+  avviso; con l'autista a zero le due righe del mezzo proprio coincidono.
+- **Step 08, la forma del consuntivo**: quali voci si sovrascrivono e dove si registra il confronto
+  preventivo/consuntivo (serve al blocco 4 dell'ordine, [D46](00-decisioni-tecniche.md)).
 - **Il tetto di tappe di un collegamento Google Maps**, non verificato online ([D42](00-decisioni-tecniche.md)).
-- **L'avviso di soglia non continua**, un estremo inferiore con una finestra di 0,29 € in Toscana: va
-  confermato con chi conosce il vettore ([D43](00-decisioni-tecniche.md)).
+- **L'avviso di soglia non continua**, finestra di 0,29 € in Toscana: da confermare con chi conosce il vettore
+  ([D43](00-decisioni-tecniche.md)).
+- **Il provider di ricerca indirizzi** resta ORS/Pelias (o Nominatim senza chiave). Google Maps è stato valutato e
+  **scartato** (risultati solo su mappa Google, niente cache; qui si usa MapLibre e si salvano le coordinate). Per
+  migliorare: prima un confronto su una ventina di ricerche reali che falliscono, fornite dal committente; candidati
+  HERE e TomTom, **da verificare sui termini**.
 
 **Già decise**: la domanda di D27 (i dati restano locali e separati; il cloud, Step 12 e 13, è in sospeso);
 le cinque dello Step 19 (le raccomandate); il PDF dalla stampa del browser; la 1.0.0 locale per Windows non
@@ -357,68 +364,66 @@ notata qualcuno?».
 
 ## Prompt per la prossima sessione
 
-Da incollare così com'è in una sessione nuova, in modalità multiagente. **È una sessione di coordinamento**:
-lavori su più piste in parallelo, ognuna in un worktree proprio.
+Da incollare così com'è in una sessione nuova, in modalità multiagente. **È una sessione di coordinamento**: più
+piste in parallelo, ognuna in un worktree proprio.
 
 ---
 
 Progetto Truck Track. Leggi `CLAUDE.md`, `docs/work-plan/README.md`, `docs/work-plan/RIPRENDI-QUI.md` fino a
-«Prompt per la prossima sessione», e gli ADR D42–D46 in `docs/work-plan/00-decisioni-tecniche.md`.
+«Prompt per la prossima sessione», e gli ADR D42–D48 in `docs/work-plan/00-decisioni-tecniche.md`. Poi il blocco
+«tenuta dei dati locale» di D46: **import del backup con anteprima e conferma, tipi/Zod/enum, error boundary, e
+l'importazione dei clienti in rubrica** (CSV o righe incollate da Excel, mappatura colonne, anteprima con indirizzi
+ambigui da correggere, doppioni). Residuo dello Step 10: importazione del JSON del viaggio.
 
 ## Prima di cominciare
 
-1. **Controlla il limite d'uso** (`get_usage`) e dillo al committente: nella sessione scorsa quattro piste in
-   parallelo hanno consumato una finestra da cinque ore in 25–30 minuti, due volte. Concorda **una soglia** (85%
-   per parlarne, 95% per fermare tutto) e **rileggi l'uso a ogni rapporto**.
-2. Se il committente non l'ha già fatto, **chiedigli di rileggere il checkout** (una volta, a albero pulito:
-   `git rm --cached -r -q . && git reset --hard`) e poi lancia `npm run verify` completo: deve uscire verde
-   anche su Windows ([D44](00-decisioni-tecniche.md)).
-3. **Una domanda sola, subito**: le decisioni che aspettano il committente (vedi sopra): conferma del testo
-   «browser», libreria del QR, forma del consuntivo. Le piste che non dipendono da una risposta partono senza.
-4. **L'installatore non si costruisce se il committente non lo chiede** (la prossima versione è la 1.0.0).
+1. **Controlla il limite d'uso** (`get_usage`) e dillo al committente: due piste con il loro `critic` hanno portato
+   la finestra da 5 ore da circa il 19% al 57–59% in mezz'ora. Soglia 85% per parlarne, 95% per fermare tutto;
+   rileggi l'uso a ogni rapporto.
+2. **Una domanda sola, subito**: il **file di esempio dei clienti** (anche con dati finti), la libreria del **QR**, e
+   le decisioni che aspettano il committente (vedi sopra). Le piste che non dipendono da una risposta partono senza.
+3. **L'installatore non si costruisce se il committente non lo chiede.** La 1.0.0 resta per il rilascio vero.
+4. Controlla che `npm run verify` sia verde su `main` prima di far partire le piste.
 
-## Le piste della seconda ondata
+## Le piste
 
-| Pista                        | Lavoro                                                                                                                                                                                                                                                  | Possiede                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **A2 — export, interfaccia** | Il menu «Esporta» (pianificatore, report), il foglio di viaggio e il riepilogo costi dalla **stampa del browser**, la stampa del cruscotto, la copia degli indirizzi, `downloadBackup` che adotta l'helper. Il QR solo dopo la conferma della libreria. | `src/features/trips/**` per il menu, `src/features/reports/**`, `src/lib/downloadFile.ts`, `src/db/backup.ts` |
-| **B2 — vettore, schermata**  | Il confronto (tre righe e quale conviene), regione salvata e scelta a mano, limite di ore in `CompanySettings`, testi di conferma, `src/lib/money.ts`, **debito 9**. Spezza prima `src/entities/types.ts` (348/350).                                    | `src/features/carriers/**`, `src/db/**`, `src/entities/**`, `src/services/carrierCost*`                       |
+Il `supervisor` valida il piano **prima** che parta qualunque pista (ha trovato un buco vero nella seconda ondata):
+chiedigli esplicitamente chi possiede quali file. Proposta di partenza, da verificare:
 
-I file di una pista non sono dell'altra: se A2 e B2 hanno bisogno dello stesso file (il pianificatore), **una
-sola lo tocca** e l'altra aspetta il merge.
+| Pista                       | Lavoro                                                                                                                | Possiede                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **C1 — backup e tipi**      | Importazione del backup con anteprima e conferma, tipi/Zod/enum a metà (Step 02), error boundary `errorElement` (01)  | `src/db/**`, `src/entities/**`, `src/app/**`                |
+| **C2 — clienti in rubrica** | Lettore CSV/righe incollate, mappatura colonne, anteprima, indirizzi ambigui, doppioni, geocoding con avviso di quota | `src/features/places/**`, un nuovo `src/services/import/**` |
 
-## Come si lavora, con ciò che la sessione scorsa ha insegnato
+C1 e C2 possono toccare lo stesso file (`PlacesPage`, `repositories.ts`): **una sola lo tocca**, l'altra aspetta il merge.
 
-- **Le piste committano a ogni blocco coerente**, anche in modo provvisorio (`WIP`), così un'interruzione non perde
-  file. Un agente fermato si riprende con `SendMessage` e il suo contesto è intatto.
-- **Il modello giusto per il lavoro giusto**: Haiku o Sonnet a effort basso per i controlli meccanici e i commit
-  (circa due punti per sei controlli); un modello più forte per il `critic` su `src/db/` e sui costi, per le
-  scelte di formato e per l'integrazione.
+## Come si lavora
+
+- **Le piste committano a ogni blocco coerente**, anche in modo provvisorio (`WIP`). Un agente fermato si riprende con
+  `SendMessage`. **Ogni brief dichiara i file che la pista possiede e quelli che non deve toccare.**
 - **Si integra una pista per volta, con i controlli su `main` dopo ogni merge** (`npx tsc -b`, `npx vitest run`,
-  `npx oxlint`, `npm run guardrails`, `npm run checkboxes`): i difetti veri emergono dalla composizione, non
-  dentro una pista (D44). Ordine: prima la pista che tocca `src/db/`, poi quella che tocca più pagine.
-- **Il `critic` si lancia sempre** per B2 (tocca `src/db/` e un calcolo di costi) e dopo ogni pista sopra le soglie
-  di `CLAUDE.md`; il `supervisor` prima di scrivere se il piano tocca più di tre file.
-- **I documenti condivisi** (README del piano, ADR, storia, questo file) li scrive solo il coordinatore a fine
-  ondata. Numeri riservati: **D47 (A2), D48 (B2)**.
-- Si misura ogni schermata toccata con la skill `measure-screen`, alle cinque larghezze. **Le finestre di
-  sistema non si automatizzano con i tasti**: salvataggio, installatore e tutto ciò che sta dentro il
-  programma desktop si lascia provare al committente (la lista è in [D44](00-decisioni-tecniche.md)).
-- Su un `reset --hard` o un `rm` di massa la modalità automatica si ferma: è voluto, lo lancia il committente.
+  `npx oxlint`, `npm run guardrails`, `npm run checkboxes`). Prima la pista che tocca `src/db/`.
+- **Il `critic` si lancia sempre** per le piste che toccano `src/db/` o un calcolo, e **H2 si controlla solo lì**: nessuno
+  strumento la misura, e nella seconda ondata il `critic` ha trovato due violazioni.
+- **`preview_start` serve il checkout principale, non il worktree**: una pista che vuole provare la propria schermata
+  avvia un Vite su un'altra porta e **lo ferma a fine lavoro** (verificando la riga di comando del processo).
+- **I documenti condivisi** (README del piano, ADR, storia, questo file) li scrive solo il coordinatore a fine ondata.
+  Numeri riservati: **D49, D50**.
+- Si misura ogni schermata toccata con la skill `measure-screen`, alle cinque larghezze. **Le finestre di sistema non
+  si automatizzano con i tasti.** Su un `reset --hard` o un `rm` di massa la modalità automatica si ferma: lo lancia il
+  committente, o lo autorizza per iscritto.
+- A fine ondata: merge in `main`, pulizia dei worktree e dei branch **già mergiati** (controllando con
+  `git rev-list --count main..<branch>` che siano a zero e che il worktree sia pulito).
 
-## Dopo la seconda ondata, l'ordine di D46
+## Dopo il blocco, l'ordine di D46
 
-3. **Tenuta dei dati locale** (Step 02, 01): import con anteprima e conferma, tipi/Zod/enum, error boundary.
-4. **Consuntivo** (Step 08) e registrazione del confronto (Step 19).
-5. **Mappa** (Step 05). 6. **Itinerario e viaggi** (Step 06, Tooltip e Table). 7. **Ottimizzazione** (Step 07,
-   parametri dello Step 08, **matrice costruita ma spenta di default**). 8. **Chiusura** del desktop Windows e
-   **1.0.0**.
-   Le tre caselle `[-]` (Web Worker e avanzamento, valuta e unità, interfaccia astratta dei repository) si segnano
-   rientrate quando il loro step si apre, col motivo già scritto in D46.
+4. **Consuntivo** (Step 08) e registrazione del confronto (Step 19). 5. **Mappa** (Step 05). 6. **Itinerario e viaggi**
+   (Step 06, Tooltip e Table). 7. **Ottimizzazione** (Step 07, parametri dello Step 08, **matrice costruita ma spenta di
+   default**). 8. **Chiusura** del desktop Windows e **1.0.0**.
 
 ## Che cosa NON rifare
 
-I blocchi chiusi (1–9 bis) e **la prima ondata del 10** (export puro, modello del vettore, rifiniture del
-desktop, testi e pulsanti): sono in `main` e verificati. L'origine `app://truck-track` e il nome della cartella
-dei dati «Truck Track» non si cambiano mai. Il cloud (Step 12 e 13) è in sospeso: non si apre senza il
+I blocchi chiusi (1–9 bis) e **le due ondate dei blocchi 10 e 10 bis** (export, modello e schermata del vettore,
+rifiniture del desktop, testi e pulsanti): sono in `main` e verificati. L'origine `app://truck-track` e il nome della
+cartella dei dati «Truck Track» non si cambiano mai. Il cloud (Step 12 e 13) è in sospeso: non si apre senza il
 committente.

@@ -15,6 +15,41 @@ si aggiornano. Le misure citate qui sotto sono quelle **del giorno del blocco**,
 
 ---
 
+## Blocchi 10 e 10 bis — La seconda ondata in parallelo · 10 novembre 2026
+
+**Ancora non un blocco chiuso**: due piste, due worktree, un proprietario per file, integrate una per volta con i
+controlli su `main` dopo ogni merge. Le scelte sono in [D47](00-decisioni-tecniche.md) e
+[D48](00-decisioni-tecniche.md).
+
+- **Prima di partire** il checkout era ancora CRLF (`i/lf w/crlf`) e `format:check` segnalava ogni file: il
+  `git rm --cached -r -q . && git reset --hard` su albero pulito, lanciato dal coordinatore con
+  l'autorizzazione esplicita del committente, ha chiuso il debito 11. **`npm run verify` è verde su Windows.**
+- **A2 — export, interfaccia** ([Step 10](10-export.md), 0/15 → 5/15): menu «Esporta» nel pianificatore e nei
+  report, foglio di viaggio e riepilogo costi dalla stampa del browser, stampa del cruscotto, copia degli
+  indirizzi, `downloadBackup` sull'helper. Nessun QR, nessuna libreria.
+- **B2 — vettore, schermata** ([Step 19](19-confronto-vettore.md), 6/21 → 16/21): il dialogo del confronto, la
+  gestione di vettori e listino, la regione salvata e scelta a mano, il limite di ore, `money.ts`, il debito 9,
+  `types.ts` spezzato.
+
+**I difetti trovati**, che è la parte che si dimentica per prima:
+
+- **Il `supervisor` ha trovato il buco più grosso del piano di B2 prima che si scrivesse codice**: nessuna
+  casella creava un vettore o un listino, quindi la schermata sarebbe nata vuota. Il pedaggio inserito non
+  esisteva in `computeCost`, e `blockerFor` voleva una `Stop` mentre la schermata ha un peso digitato.
+- **Il `critic` di A2**: due violazioni H2 che nessuno strumento misura. **Il `critic` di B2**: un vincitore con
+  l'autista a zero che diceva «Costano uguale», negativi non limitati, un vettore archiviato a dialogo aperto.
+- **Il browser automatico non apre il menu Radix con il clic** (si apre da tastiera): limite dello strumento,
+  non provato nel mondo reale.
+- **`preview_start` serviva il checkout principale e non il worktree**: A2 e B2 hanno avviato un Vite proprio su
+  un'altra porta, e quello di A2 è rimasto acceso dopo il lavoro (fermato dal coordinatore, dopo aver letto la
+  riga di comando del processo).
+- **Costo**: due piste con il loro `critic` hanno portato la finestra da 5 ore da circa il 19% al 57–59% in
+  circa mezz'ora; A2 ha usato circa 323.000 token e B2 circa 410.000, con 187 e 246 chiamate di strumento.
+
+**Dopo i due merge**: `npm run verify` verde su `main`, 984 test su 92 file, H1–H6 a 0.
+
+---
+
 ## Blocchi 10, 10 bis e 11 — La prima ondata in parallelo · 9 novembre 2026
 
 **Non è un blocco chiuso: è la prima ondata di una sessione di coordinamento** che ha lavorato su quattro

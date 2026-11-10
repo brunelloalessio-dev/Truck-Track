@@ -62,6 +62,8 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D44](#d44--il-desktop-indurito-ma-non-ancora-provato-e-i-guardrail-su-windows)                                     | Il desktop: indurito, ma non ancora provato; e i guardrail su Windows                                     | 11     |
 | [D45](#d45--i-testi-del-desktop-e-i-pulsanti-spenti-il-luogo-si-riconosce-non-si-dichiara)                          | I testi del desktop e i pulsanti spenti: il luogo si riconosce, non si dichiara                           | 10     |
 | [D46](#d46--cloud-in-sospeso-i-dati-restano-locali-e-prima-della-100-si-chiude-tutto-il-resto)                      | Cloud in sospeso: i dati restano locali, e prima della 1.0.0 si chiude tutto il resto                     | —      |
+| [D47](#d47--la-stampa-e-il-menu-esporta-il-pdf-è-una-stampa-e-le-voci-si-spengono-con-il-motivo)                    | La stampa e il menu Esporta: il PDF è una stampa, e le voci si spengono con il motivo                     | 10     |
+| [D48](#d48--step-19-la-schermata-un-dialogo-e-non-una-pagina-e-un-confronto-sullimponibile)                         | Step 19, la schermata: un dialogo e non una pagina, e un confronto sull'imponibile                        | 10 bis |
 
 ---
 
@@ -3383,6 +3385,116 @@ browser, senza libreria; il QR è una libreria piccola **da proporre** con peso,
 
 ---
 
+## D47 — La stampa e il menu Esporta: il PDF è una stampa, e le voci si spengono con il motivo
+
+Blocco 10, seconda ondata, pista A2 ([Step 10](10-export.md), interfaccia). Nessuna dipendenza nuova, nessun
+QR. Vive in `src/features/export/**`, `src/print.css`, `src/lib/copyText.ts`.
+
+### Le scelte, con il motivo
+
+- **Nessuna libreria PDF** (D46): foglio di viaggio e riepilogo costi sono documenti HTML montati in un
+  portale `#print-root` sotto `body` e stampati con `window.print()`; il PDF è «Salva come PDF» del browser.
+  `src/print.css` nasconde la shell con CSS (`body > *:not(#print-root)`), **non** con `print:hidden` sparsi.
+  Sulla carta è sempre nero su bianco: l'unico punto dove il tema non conta.
+- **Il cruscotto si stampa com'è**, con la classe `print-page` su `html`, tolta e rimessa a `afterprint`, tema
+  chiaro forzato e **attesa di 800 ms** perché i grafici si ridisegnino. **L'attesa è una stima, non una
+  prova**: la stampa vera non è stata provata.
+- **Il menu «Esporta» sta nell'intestazione del pianificatore** (le azioni sul viaggio intero), non nella
+  toolbar. Legge con gli stessi hook di `useTripPlanner` ma **senza montarlo**, perché quello ha un effetto di
+  ricalcolo automatico: `buildExportBase` è una **copia dichiarata** della composizione, confermata uguale dal
+  `critic`. Se una delle due cambia, cambia anche l'altra: la strada giusta è estrarre una `buildParts`
+  condivisa, ma sta in file della pista B.
+- **Una voce senza dati resta, spenta, con il motivo scritto** (nessuna tappa; nessun percorso valido per
+  rendiconto e riepilogo costi): sparire sembra un menu rotto, restare accesa produce un file vuoto. Un
+  percorso invecchiato non conta come calcolato. Le avvertenze dei generatori escono come notifica dopo il
+  salvataggio, e il pulsante dice «Preparato», non «Esportato».
+- **I report esportano `ReportData` già filtrato**: un periodo, una fonte. Le colonne seguono `activeItems`
+  (D39), e il nome del file porta il periodo.
+- **`downloadBackup` passa da `downloadFile`** (revoca a 60 s): il sospetto di D42 su `backup.ts:34` è chiuso
+  nel codice, **non provato dentro Electron**.
+
+### Stato delle caselle
+
+Step 10: **5/15 fatte** (GeoJSON, CSV tappe, CSV rendiconto, CSV grafici, copia indirizzi), **8 a metà**. Il
+JSON del viaggio manca dell'**importazione**: `parseTripExport` esiste e nessuna interfaccia lo chiama.
+Aperte con la loro condizione: **PDF con mappa statica** (serve un'immagine della mappa senza rete: tasselli
+di Carto fuori dalla CSP, o un rendering su canvas) e **QR** (la libreria non è scelta).
+
+### Difetti e limiti
+
+- Il `critic` ha trovato due violazioni **H2** (`ShareLinksDialog`, `TripSheetPart`, più componenti per
+  file): corrette. H2 resta l'unica regola che nessuno strumento misura.
+- **Non verificato**: `window.print()` reale, la stampa del cruscotto con i grafici, il download dentro
+  Electron, GPX/KML/KMZ in Google Earth, My Maps e navigatori, i link in Google Maps e Waze, il CSV in Excel
+  reale, gli appunti fuori da jsdom. **Misurato**: `/` e `/reports` alle cinque larghezze e il pianificatore a
+  375, 768 e 1024 px, **0 sbordo**; mancano il pianificatore a 1280 e il menu aperto.
+- **Domanda aperta al committente**: note delle tappe e nome dell'autista finiscono nei file e nel foglio.
+- `PrintPortal` chiude al ritorno di `print()` e non su `afterprint`; `useExportData` potrebbe esportare un
+  viaggio vuoto nei primi millisecondi, prima che le query rispondano.
+
+---
+
+## D48 — Step 19, la schermata: un dialogo e non una pagina, e un confronto sull'imponibile
+
+Blocco 10 bis, seconda ondata, pista B2 ([Step 19](19-confronto-vettore.md)). **Nessuna migrazione, nessun
+rialzo del file di backup** (D31, D39): Dexie resta a 5, il file a 6.
+
+### Le scelte, con il motivo
+
+- **Ingresso unico dal dettaglio della tappa** (`StopDetailDialog` → `CarrierComparisonDialog`), nascosto se
+  `!canHaveCarriers(kind)`: la decisione 4 di D43. Niente rotta, niente voce di navigazione.
+- **Un modulo puro**, `src/services/carrierComparison.ts`, senza React né Dexie: le tre righe (vettore, mezzo
+  proprio, mezzo proprio con autista) **sull'imponibile**, con il vettore mostrato escluso e incluso IVA.
+  Confrontare un lordo con un netto darebbe ragione al mezzo proprio in silenzio. Il caso del foglio sta lì.
+- **Il mezzo proprio è `compareVehicles`/`computeCost`, nessuna formula copiata**: «con autista» è `total`,
+  «senza» è `total − driverCost`.
+- **Il pedaggio inserito non cambia la firma di `computeCost`**: il modulo prende il breakdown con la stima e
+  sostituisce `tollCost` e `total` fuori, riportando `tollSource: 'estimated' | 'entered'`, che la schermata
+  mostra. Il costo di un viaggio resta una formula sola.
+- **La portata è `exceedsCapacity`** in `assignmentConstraints.ts`, usata **anche** da `blockerFor`: il vincolo
+  resta uno, condiviso con ripartizione e riverifica. Un mezzo oltre portata mostra il costo ma è escluso dal
+  «più economico».
+- **Il limite di ore è `CompanySettings.maxDayHours`, opzionale**, con il predefinito 10 in **un punto solo**
+  (`maxDayHoursOf`), letto con `??` e mai scritto sulle righe vecchie: il criterio di D39 dice che nessuna riga
+  risponderebbe male senza.
+- **Km e ore senza una chiamata nuova**: l'itinerario calcolato **solo se è fatto della sola tappa**, altrimenti
+  la stima in linea d'aria (con scarto e andata e ritorno) etichettata «stimato»; sempre modificabili a mano.
+- **La regione si salva e si sceglie a mano**: la copia dei campi, prima a mano in cinque punti, è una funzione
+  sola (`lib/pickedLocation.ts`); un luogo senza regione dà lo stato «regione mancante», **mai una tariffa
+  inventata**. I luoghi e le tappe già in archivio restano senza regione (geocoding inverso: quota, R02).
+- **Vettori e listino si gestiscono dall'interfaccia**, perché `carrierRepo` non aveva nessun chiamante: senza,
+  la schermata era vuota. Tariffe di zona in €/q.le a schermo ed €/kg nel dato; campo vuoto = `null`.
+- **`roundCents` è unico** in `src/lib/money.ts` (addendo 1e-7). **Conseguenza dichiarata**: i report ora
+  arrotondano come la fattura al limite del centesimo; un test lo dice.
+- **Debito 9 chiuso**: l'invariante «una sola sede predefinita» sta dentro `depotRepo`, in una transazione
+  (`create`, `update`, `unarchive`), e `DepotFormDialog` e il passo 2 del percorso guidato non la mantengono più.
+- **`src/entities/types.ts` spezzato** in `baseTypes`, `fleetTypes`, `tripTypes`, e resta **facciata di
+  re-export**: circa 110 file lo importano e nessun import è stato riscritto.
+
+### Stato delle caselle
+
+Step 19: **16/21 fatte, 0 a metà** (erano 6/21 e una a metà). Restano le cinque fuori sequenza, ciascuna con la
+sua condizione. Il costo mostrato quando il pedaggio è inserito dice «inserito»: il foglio ha sempre avuto quello.
+
+### Difetti e limiti
+
+- **Il caso del foglio è riprodotto al centesimo** (224,08 € di vettore, 266,65 € di mezzo proprio, 403,83 € con
+  autista), **ma i suoi ingressi sono ricostruiti all'indietro** — 487,5 km, 85 km/h, 12,5 km/L, gasolio 1,75 €,
+  0,12 €/km, pedaggio inserito 139,90 €, listino 0,27 €/kg oltre 500 kg più 10% più 5,19 € di DDT — perché il
+  documento dello step non li riporta. **Sono dichiarati tali nel test.** Va rifatto con i dati veri del foglio.
+- Il `critic` ha trovato e fatto correggere: un vincitore con autista a zero che diceva «Costano uguale», i
+  negativi non limitati, un vettore archiviato a dialogo aperto. **Non ha letto** `rateCardDraft`, `ZoneEditor`,
+  `RateCardFields`, `carrierCost` e i loro test.
+- **Dubbi per il committente**: (1) oltre il limite di ore il mezzo proprio resta candidato a «Conviene», con
+  il solo avviso; (2) con l'autista a zero le due righe del mezzo proprio coincidono.
+- Il modulo del listino usa `useState` e non react-hook-form (un array di zone): l'eccezione è dichiarata.
+  Aggiunge un `set-state-in-effect` al debito 4.
+- **Non verificato**: Electron, la pagina `/places` e `PlaceFormDialog` a schermo, il flusso con più vettori,
+  `CarrierManagementDialog` misurato da solo. **Misurato**: il dialogo del confronto alle cinque larghezze, 0
+  sbordo, e il dialogo del listino con 20 zone a 375 px.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione     | Modifica                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -3509,3 +3621,8 @@ browser, senza libreria; il QR è una libreria piccola **da proporre** con peso,
 | 2026-11-09 | D46           | **D27 risolta: i dati restano locali e separati**, il backup è il solo ponte. **Cloud (Step 12 e 13) in sospeso.** La 1.0.0 è locale, Windows non firmato; firma, macOS e aggiornamento automatico dopo, insieme al cloud                                                                                                                                                                                        |
 | 2026-11-09 | D46           | Prima della 1.0.0 si chiude tutto il resto, in sette blocchi (seconda ondata, tenuta dei dati, consuntivo, mappa, itinerario, ottimizzazione, chiusura). **Rientrano `[-]`**: Web Worker e avanzamento (8 ms), valuta e unità, interfaccia astratta dei repository. **Matrice distanze costruita ma spenta di default**                                                                                          |
 | 2026-11-09 | D46           | **Misurato**: quattro piste in parallelo consumano una finestra da 5 ore in 25–30 minuti; un agente Haiku su un lavoro meccanico circa 89.000 token e due punti. I commit `WIP` hanno salvato 32 file di due piste fermate                                                                                                                                                                                       |
+| 2026-11-10 | D47           | Menu «Esporta» e stampa: **il PDF è una stampa del browser** (`#print-root`, `src/print.css`, nessuna libreria). Le voci senza dati restano spente con il motivo. `downloadBackup` adotta l'helper (revoca a 60 s). **Step 10 a 5/15.** Stampa vera, Electron e file aperti in applicazioni reali **non verificati**                                                                                             |
+| 2026-11-10 | D47           | **Copia dichiarata**: `buildExportBase` ripete la composizione di `useTripPlanner`, perché quello non si può montare due volte. Il `critic` ha trovato due violazioni H2, corrette                                                                                                                                                                                                                               |
+| 2026-11-10 | D48           | Confronto con il vettore: **dialogo dalla tappa**, modulo puro sull'**imponibile**, pedaggio inserito fuori da `computeCost` (`tollSource`), portata condivisa (`exceedsCapacity`), `maxDayHours` opzionale: **nessuna migrazione**. **Step 19 a 16/21.** Debito 9 chiuso, `types.ts` spezzato con facciata                                                                                                      |
+| 2026-11-10 | D48           | **Ingressi del caso del foglio ricostruiti all'indietro** (il documento non li riporta): 224,08 / 266,65 / 403,83 € tornano, ma vanno rifatti con i dati veri. I report ora arrotondano come la fattura al limite del centesimo                                                                                                                                                                                  |
+| 2026-11-10 | D45, D41      | **Il committente ha confermato** «questo computer» nel primo avvio del desktop. Restano da portare nel lessico gli 8 messaggi del debito 10                                                                                                                                                                                                                                                                      |
