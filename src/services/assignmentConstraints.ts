@@ -44,6 +44,15 @@ export interface VehicleLoad {
 }
 
 /**
+ * Il peso supera la portata del mezzo? **Il vincolo sulla portata è questo e uno solo**: lo usano
+ * `blockerFor` (ripartizione e riverifica) e il confronto col vettore (Step 19), che esclude dal
+ * «più economico» il mezzo che non porta il peso. Un peso pari alla portata ci sta.
+ */
+export function exceedsCapacity(vehicle: Pick<Vehicle, 'capacityKg'>, weightKg: number): boolean {
+  return weightKg > vehicle.capacityKg
+}
+
+/**
  * **La capacità si verifica sulla somma delle tappe, e non è un'approssimazione da correggere.**
  *
  * Il committente ha deciso il 19 agosto 2026 che una tappa è sempre una consegna e mai un ritiro
@@ -60,7 +69,7 @@ export interface VehicleLoad {
  */
 export function blockerFor(stop: Stop, vehicle: Vehicle, load: VehicleLoad): Blocker | null {
   if (stop.requiredTypeId && vehicle.typeId !== stop.requiredTypeId) return 'type'
-  if (load.loadKg + stop.demandKg > vehicle.capacityKg) return 'kg'
+  if (exceedsCapacity(vehicle, load.loadKg + stop.demandKg)) return 'kg'
   if (load.loadM3 + stop.demandM3 > vehicle.capacityM3) return 'm3'
   if (
     stop.demandPallets !== undefined &&
