@@ -14,6 +14,8 @@
  * distinzione qui sotto passa dal *nome* dell'errore e non dal suo testo.
  */
 
+import { currentStorageWords } from './storageWords'
+
 const FALLBACK = 'Operazione non riuscita.'
 
 /**
@@ -23,20 +25,8 @@ const FALLBACK = 'Operazione non riuscita.'
  * IndexedDB, gli errori di Dexie (che quei nomi li conserva), e `TypeError` della rete.
  */
 const BY_NAME: Record<string, string> = {
-  QuotaExceededError:
-    "Lo spazio che il browser concede a questa applicazione è esaurito: l'ultima modifica non è stata salvata. Esporta un backup e libera spazio prima di continuare.",
-  VersionError:
-    "L'archivio è stato aggiornato da una versione più recente dell'applicazione, aperta in un'altra scheda. Ricarica la pagina.",
   DatabaseClosedError: "L'archivio è stato chiuso. Ricarica la pagina per riaprirlo.",
-  MissingAPIError:
-    'Questo browser non mette a disposizione un archivio locale. Alcuni browser lo disattivano nelle finestre in navigazione privata, e senza archivio non è possibile conservare nulla.',
-  InvalidStateError:
-    "L'archivio non è utilizzabile in questa finestra. Alcuni browser lo disattivano in navigazione privata.",
-  SecurityError: "Il browser ha negato a questa pagina l'accesso all'archivio locale.",
-  UnknownError:
-    'Il browser non è riuscito a scrivere sul disco. Può succedere quando lo spazio è quasi esaurito o il disco è protetto in scrittura.',
   ConstraintError: 'Esiste già un elemento con lo stesso identificativo.',
-  NotFoundError: "L'elemento non esiste più: può essere stato eliminato da un'altra scheda.",
   DataError: 'Un valore non ha la forma attesa e non è stato salvato.',
   DataCloneError: 'Un valore non è conservabile in questa forma e non è stato salvato.',
   BulkError: 'Alcune righe non sono state scritte.',
@@ -88,6 +78,9 @@ export function describeError(error: unknown, fallback: string = FALLBACK): stri
   for (let current = error, depth = 0; current !== undefined && depth < 4; depth++) {
     const name = errorName(current)
     if (name !== undefined && name in BY_NAME) return BY_NAME[name]
+    // Le frasi che nominano il luogo cambiano fra browser e programma installato.
+    const placed: Record<string, string> = currentStorageWords().errors
+    if (name !== undefined && name in placed) return placed[name]
 
     const message = errorMessage(current)
     if (name === 'TypeError' && message !== undefined && /fetch|network/i.test(message)) {

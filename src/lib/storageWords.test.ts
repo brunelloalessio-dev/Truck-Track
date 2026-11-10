@@ -8,9 +8,9 @@ afterEach(() => {
 
 /** Ogni frase del lessico, a qualunque profondità: `persistence` è un oggetto, il resto testo. */
 function sentences(words: StorageWords): string[] {
-  return Object.values(words).flatMap((value) =>
-    typeof value === 'string' ? [value] : Object.values(value),
-  )
+  const walk = (value: string | object): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value).flatMap(walk)
+  return walk(words)
 }
 
 describe('il lessico del programma installato', () => {
@@ -92,6 +92,27 @@ describe('le due versioni', () => {
     expect(desktop.firstRunTitle).not.toBe(browser.firstRunTitle)
     expect(desktop.persistence.persisted).not.toBe(browser.persistence.persisted)
     expect(desktop.keyFootnote).not.toBe(browser.keyFootnote)
+  })
+})
+
+describe('gli errori e le schermate di avvio', () => {
+  it('nel programma installato parlano di questo computer e di un’altra finestra', () => {
+    const { errors, startup, imageUnsupported } = storageWords('desktop')
+    expect(errors.QuotaExceededError).toContain('questo computer')
+    expect(errors.VersionError).toContain("un'altra finestra")
+    expect(errors.NotFoundError).toContain("un'altra finestra")
+    expect(startup.blockedTitle).toBe("Un'altra finestra tiene aperto l'archivio")
+    expect(imageUnsupported).toContain('Questo computer')
+    for (const sentence of sentences(storageWords('desktop'))) {
+      expect(sentence).not.toMatch(/schede?/i)
+    }
+  })
+
+  it('nel browser restano quelle di sempre', () => {
+    const { errors, startup, imageUnsupported } = storageWords('browser')
+    expect(errors.VersionError).toContain("un'altra scheda")
+    expect(startup.outdatedTitle).toBe('Questa scheda non è più aggiornata')
+    expect(imageUnsupported).toBe("Il browser non supporta l'elaborazione di questa immagine.")
   })
 })
 
