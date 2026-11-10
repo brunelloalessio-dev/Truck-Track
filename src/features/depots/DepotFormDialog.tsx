@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { Button, Dialog, Field, FieldGroup, Input, Switch } from '@/components/ui'
 import { LocationPicker } from '@/components/LocationPicker'
 import { depotRepo } from '@/db/repositories'
-import { useDepots, useOrsApiKey, usePlaces, useSettings } from '@/app/data'
+import { useOrsApiKey, usePlaces, useSettings } from '@/app/data'
 import { apiKeyForRequests } from '@/services/apiKey'
 import { useDepotForm } from './useDepotForm'
 import type { Depot } from '@/entities/types'
@@ -23,32 +23,12 @@ export function DepotFormDialog({ open, onClose, companyId, depot }: DepotFormDi
   const apiKey = apiKeyForRequests(useOrsApiKey())
   // Non archiviati: un luogo fuori rubrica non ha senso proporlo per la sede di una rotta nuova.
   const places = usePlaces(companyId)
-  // Archiviate comprese: l'esclusività qui sotto deve valere anche su una sede che oggi non si
-  // vede più nell'elenco, o due archiviazioni in fila lascerebbero comunque due «predefinita».
-  const siblingDepots = useDepots(companyId, { includeArchived: true })
 
   const save = handleSubmit(async (draft) => {
     try {
       if (depot) await depotRepo.update(depot.id, draft)
       else await depotRepo.create({ ...draft, companyId })
-      /*
-       * **Una sola sede predefinita per azienda.** `depotRepo` non lo impone da solo — non è
-       * nella sua firma, e non è compito suo deciderlo — quindi è chi scrive a mantenere
-       * l'invariante: marcando questa come predefinita, le altre smettono di esserlo. Senza,
-       * `TripFormDialog` sceglierebbe «la prima che trova» fra due o più candidate, in silenzio.
-       *
-       * **Non è una transazione**, ed è un compromesso dichiarato e non una svista: `depotRepo`
-       * resta quello di prima — nessun `db.transaction` aggiunto, nessuna firma nuova — perché
-       * la Fase 1 del blocco 7 lo tratta come già completo. Se la scrittura principale riesce e
-       * questa pulizia fallisce, restano due sedi «predefinita» finché non si ritocca lo switch:
-       * scomodo, non distruttivo, su una tabella di poche righe per azienda. Va rivisto —
-       * spostando l'invariante dentro `depotRepo` con una transazione — se un giorno arriva un
-       * secondo scrittore di `isDefault` (import, editor bulk) che non passa da questo dialogo.
-       */
-      if (draft.isDefault) {
-        const others = siblingDepots.filter((item) => item.id !== depot?.id && item.isDefault)
-        await Promise.all(others.map((item) => depotRepo.update(item.id, { isDefault: false })))
-      }
+      // «Una sola sede predefinita» la garantisce `depotRepo`, in transazione (debito 9).
       toast.success(depot ? `"${draft.name}" aggiornata.` : `"${draft.name}" aggiunta.`)
       onClose()
     } catch {

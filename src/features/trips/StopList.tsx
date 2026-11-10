@@ -3,6 +3,9 @@ import { MapPin } from 'lucide-react'
 import { EmptyState } from '@/components/ui'
 import { stopRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
+import { useTrip } from '@/app/data'
+import { CarrierComparisonDialog } from '@/features/carriers/CarrierComparisonDialog'
+import { useCanCompareCarrier } from '@/features/carriers/useCanCompareCarrier'
 import { StopDetailDialog } from './StopDetailDialog'
 import { StopItem } from './StopItem'
 import type { Stop } from '@/entities/types'
@@ -51,6 +54,10 @@ export function StopList({
    * quando è l'utente a sceglierne un'altra.
    */
   const [editing, setEditing] = useState<Stop | null>(null)
+  // Il confronto col vettore, per la tappa scelta dal suo dettaglio (Step 19).
+  const [comparing, setComparing] = useState<Stop | null>(null)
+  const trip = useTrip(tripId)
+  const canCompare = useCanCompareCarrier(trip?.companyId)
 
   /**
    * Sposta una tappa di un posto **dentro il proprio gruppo**, scambiandola con la vicina.
@@ -119,6 +126,21 @@ export function StopList({
         stop={editing}
         onClose={() => setEditing(null)}
         personal={personal}
+        onCompareCarrier={
+          canCompare
+            ? () => {
+                // Il dettaglio si chiude e si apre il confronto: due finestre una sull'altra non servono.
+                setComparing(editing)
+                setEditing(null)
+              }
+            : undefined
+        }
+      />
+      <CarrierComparisonDialog
+        open={comparing !== null}
+        onClose={() => setComparing(null)}
+        stop={comparing}
+        trip={trip}
       />
     </div>
   )

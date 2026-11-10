@@ -1,6 +1,6 @@
 # Step 19 — Confronto fra vettore e mezzo proprio
 
-> Stato: **[~] In corso — 6/21 fatti, 1 a metà** · il modello del vettore è fatto (blocco 10 bis, prima ondata), schermata e confronto no · Taglia: **L** · Dipende da: Step 03 (mezzi), Step 06 (itinerario), Step 08 (costi), Step 15 (comparatore)
+> Stato: **[~] In corso — 16/21 fatti** · modello, schermata e confronto fatti (blocco 10 bis, seconda ondata); restano le cinque caselle fuori sequenza, ciascuna con la propria condizione · Taglia: **L** · Dipende da: Step 03 (mezzi), Step 06 (itinerario), Step 08 (costi), Step 15 (comparatore)
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10 bis, subito dopo l'export. Non dipende da [D27](00-decisioni-tecniche.md) né dal guscio desktop: nessuna casella di questo step tocca Electron, e il blocco 11 può precederlo senza conseguenze.
 
@@ -72,20 +72,20 @@ il prodotto un pedaggio a tariffa piatta e la durata dell'itinerario calcolato.
 
 ### La zona
 
-- [~] **La regione del geocoder si salva** (campo opzionale su `Place` e su `Stop`: nessuna riga esistente risponderebbe male senza, quindi nessuna migrazione — criterio di [D39](00-decisioni-tecniche.md)), il listino la mappa a una zona, e **quando manca si sceglie a mano**. Un luogo senza regione non deve dare una tariffa inventata
-  - _A metà:_ fatti il campo su `Place` e `Stop`, la regione **canonica** nel risultato del geocoder (`src/entities/carrierRegions.ts`, Pelias `macroregion`, Nominatim `address.state`), la mappa regione → zona e lo stato `no_region` di `carrierCost`. Mancano la scelta a mano e il **salvataggio**: le schermate che costruiscono tappe e luoghi dal risultato del geocoder (`StopSearchBox`, `TripPlannerPage`, `PlacesPage`, `LocationPicker`) non passano ancora `region`, quindi in archivio non arriva — seconda ondata
+- [x] **La regione del geocoder si salva** (campo opzionale su `Place` e su `Stop`: nessuna riga esistente risponderebbe male senza, quindi nessuna migrazione — criterio di [D39](00-decisioni-tecniche.md)), il listino la mappa a una zona, e **quando manca si sceglie a mano**. Un luogo senza regione non deve dare una tariffa inventata
+  - _Chiusa nella seconda ondata:_ la regione si salva da ricerca, rubrica e clic sulla mappa (`src/lib/pickedLocation.ts`) e si sceglie a mano (`RegionSelect`) nel luogo e nel confronto; salvata sulla tappa e sul luogo se ne è privo. Luoghi e tappe già in archivio restano senza regione (riempirli costerebbe geocoding inverso, R02).
 
 ### Il confronto
 
-- [ ] **La schermata**: località, peso, contrassegno sì/no, mezzo; in uscita tre righe — vettore, mezzo proprio, mezzo proprio con autista — con costo, costo al kg e **quale conviene e di quanto**, in euro e in percentuale
-- [ ] **Una formula sola per il mezzo proprio**: `compareVehicles` e `computeCost`, nessuna copia. È la regola per cui `costPerKm` fu tolto da `optimizer.ts` ([D34](00-decisioni-tecniche.md)): due schermate che sullo stesso viaggio dicono due numeri
-- [ ] **La portata esclude, e dice perché**: un mezzo che non porta il peso non entra nel «più economico» e mostra «oltre portata». Il vincolo è quello di `assignmentConstraints.ts`, **condiviso** con la ripartizione e la riverifica — non una copia scritta qui
-- [ ] **Costo al kg e autista mostrato incluso ed escluso**: `CostBreakdown.driverCost` è già separato, quindi è una presentazione e non un calcolo
-- [ ] **Il pedaggio parte dalla stima e si può sovrascrivere con l'importo noto**, e la schermata dice quale dei due sta usando: «stimato» e «inserito» non sono la stessa cosa e il foglio ha sempre avuto il secondo
-- [ ] **Il limite di ore della giornata** (parametro per azienda in `CompanySettings`, predefinito dieci) e l'avviso quando durata più sosta lo supera: «servono pernottamento o secondo autista, costi non inclusi». **Un parametro per azienda, non in `Settings`**: se cambiando azienda la risposta cambia, non va lì
-- [ ] **L'IVA è dichiarata sulla schermata**: il vettore si mostra esclusa e inclusa, e il confronto avviene sull'**imponibile**, perché il costo del mezzo proprio è senza IVA. Confrontare un lordo con un netto darebbe ragione al mezzo proprio in silenzio
-- [ ] **Il caso del foglio come test**: il viaggio dal punto di partenza a Firenze, 737 kg, furgone da 1.820 kg di portata — vettore 224,08 € imponibile, mezzo proprio 266,65 €, con autista 403,83 €. Il test riceve **chilometri e ore del foglio** e il pedaggio come importo inserito: deve tornare al centesimo, e dichiara perché con un itinerario calcolato non lo farà
-- [ ] **I dati reali si caricano dall'interfaccia**: mezzi, sedi e listino del foglio **non entrano nel seed dimostrativo**. Contengono targhe e prezzi di un'azienda vera, e il repository non è il posto
+- [x] **La schermata**: località, peso, contrassegno sì/no, mezzo; in uscita tre righe — vettore, mezzo proprio, mezzo proprio con autista — con costo, costo al kg e **quale conviene e di quanto**, in euro e in percentuale
+- [x] **Una formula sola per il mezzo proprio**: `compareVehicles` e `computeCost`, nessuna copia. È la regola per cui `costPerKm` fu tolto da `optimizer.ts` ([D34](00-decisioni-tecniche.md)): due schermate che sullo stesso viaggio dicono due numeri
+- [x] **La portata esclude, e dice perché**: un mezzo che non porta il peso non entra nel «più economico» e mostra «oltre portata». Il vincolo è quello di `assignmentConstraints.ts`, **condiviso** con la ripartizione e la riverifica — non una copia scritta qui
+- [x] **Costo al kg e autista mostrato incluso ed escluso**: `CostBreakdown.driverCost` è già separato, quindi è una presentazione e non un calcolo
+- [x] **Il pedaggio parte dalla stima e si può sovrascrivere con l'importo noto**, e la schermata dice quale dei due sta usando: «stimato» e «inserito» non sono la stessa cosa e il foglio ha sempre avuto il secondo
+- [x] **Il limite di ore della giornata** (parametro per azienda in `CompanySettings`, predefinito dieci) e l'avviso quando durata più sosta lo supera: «servono pernottamento o secondo autista, costi non inclusi». **Un parametro per azienda, non in `Settings`**: se cambiando azienda la risposta cambia, non va lì
+- [x] **L'IVA è dichiarata sulla schermata**: il vettore si mostra esclusa e inclusa, e il confronto avviene sull'**imponibile**, perché il costo del mezzo proprio è senza IVA. Confrontare un lordo con un netto darebbe ragione al mezzo proprio in silenzio
+- [x] **Il caso del foglio come test**: il viaggio dal punto di partenza a Firenze, 737 kg, furgone da 1.820 kg di portata — vettore 224,08 € imponibile, mezzo proprio 266,65 €, con autista 403,83 €. Il test riceve **chilometri e ore del foglio** e il pedaggio come importo inserito: deve tornare al centesimo, e dichiara perché con un itinerario calcolato non lo farà
+- [x] **I dati reali si caricano dall'interfaccia**: mezzi, sedi e listino del foglio **non entrano nel seed dimostrativo**. Contengono targhe e prezzi di un'azienda vera, e il repository non è il posto
 
 ### Fuori sequenza, con la condizione che le farebbe entrare in un blocco
 

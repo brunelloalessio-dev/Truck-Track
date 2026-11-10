@@ -1,3 +1,4 @@
+import { roundCents } from '@/lib/money'
 import { isoDay } from '@/lib/day'
 import { canonicalRegion } from '@/entities/carrierRegions'
 import type { CarrierRateCard, CarrierZone } from '@/entities/carrier'
@@ -139,14 +140,6 @@ export function bandFor(card: CarrierRateCard, weightKg: number): CarrierBand {
   if (weightKg <= card.flatRateMaxKg) return 'flat'
   if (weightKg <= card.secondBandMaxKg) return 'second'
   return 'over'
-}
-
-/**
- * Al centesimo, come in fattura. Il piccolo addendo corregge la rappresentazione binaria:
- * 201 × 0,29 vale 58,28999…, e senza diventerebbe 58,28 invece di 58,29.
- */
-function roundCents(value: number): number {
-  return Math.round(value * 100 + 1e-7) / 100
 }
 
 /** Il trasporto di una fascia: **tutto il peso** al prezzo della fascia, non a scaglioni. */

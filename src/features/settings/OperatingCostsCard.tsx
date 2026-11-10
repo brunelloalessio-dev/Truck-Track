@@ -2,7 +2,12 @@ import { Card, CardBody, CardHeader, Field, NumberInput, Switch } from '@/compon
 import { companySettingsRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
 import type { CompanyKind } from '@/entities/company'
-import type { CompanySettings } from '@/entities/pricing'
+import {
+  MAX_MAX_DAY_HOURS,
+  MIN_MAX_DAY_HOURS,
+  maxDayHoursOf,
+  type CompanySettings,
+} from '@/entities/pricing'
 
 const SAVE_FAILED = 'Non è stato possibile salvare i costi operativi.'
 
@@ -63,6 +68,22 @@ export function OperatingCostsCard({ rates, companyName, kind }: OperatingCostsC
               onCommit={(value) => update({ tollPerKm: value })}
             />
           </Field>
+          {!personal && (
+            <Field
+              label="Limite ore della giornata"
+              hint="Oltre, il confronto col vettore avvisa che serve un pernottamento"
+            >
+              <NumberInput
+                value={maxDayHoursOf(rates)}
+                onCommit={(value) => {
+                  // Un valore fuori scala non si salva: a fine digitazione il campo torna all'ultimo valido.
+                  if (value >= MIN_MAX_DAY_HOURS && value <= MAX_MAX_DAY_HOURS) {
+                    update({ maxDayHours: value })
+                  }
+                }}
+              />
+            </Field>
+          )}
         </div>
         <Switch
           checked={rates.avoidTolls}

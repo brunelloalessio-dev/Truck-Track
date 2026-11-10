@@ -62,6 +62,26 @@ export interface CompanySettings {
   avoidTolls: boolean
   tollPerKm: number
   defaultDriverCostPerHour: number
+  /**
+   * Quante ore dura al massimo la giornata di un autista, **opzionale**. Oltre, il confronto con il
+   * vettore avvisa che servono pernottamento o secondo autista (Step 19).
+   *
+   * **Assente vuol dire `DEFAULT_MAX_DAY_HOURS`, e non si scrive mai sulle righe già esistenti**:
+   * è il criterio di D39 — un campo opzionale non vuole né migrazione né rialzo di
+   * `BACKUP_SCHEMA_VERSION`, e un backup di prima resta apribile com'è. Si legge solo con
+   * `maxDayHoursOf`, l'unico posto che conosce il predefinito.
+   */
+  maxDayHours?: number
+}
+
+/** Le ore massime di una giornata di guida e consegne quando l'azienda non ne ha dichiarate. */
+export const DEFAULT_MAX_DAY_HOURS = 10
+export const MIN_MAX_DAY_HOURS = 1
+export const MAX_MAX_DAY_HOURS = 24
+
+/** Il limite ore della giornata di un titolare: l'unico punto che applica il predefinito. */
+export function maxDayHoursOf(rates: Pick<CompanySettings, 'maxDayHours'>): number {
+  return rates.maxDayHours ?? DEFAULT_MAX_DAY_HOURS
 }
 
 /**

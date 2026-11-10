@@ -1,3 +1,4 @@
+import { roundCents } from '@/lib/money'
 import { computeCost, emptyCost, sumCosts } from '@/services/costs'
 import { sumServiceMinutes } from '@/services/vehicleCosts'
 import { consumptionAnomaly, type ConsumptionAnomaly } from '@/services/consumptionAnomaly'
@@ -155,12 +156,12 @@ export function monthlySeries(summaries: TripSummary[], range: MonthRange): Mont
 
   return [...buckets.values()].map((bucket) => ({
     ...bucket,
-    costo: round(bucket.costo),
-    carburante: round(bucket.carburante),
-    pedaggi: round(bucket.pedaggi),
-    autista: round(bucket.autista),
-    altro: round(bucket.altro),
-    km: round(bucket.km),
+    costo: roundCents(bucket.costo),
+    carburante: roundCents(bucket.carburante),
+    pedaggi: roundCents(bucket.pedaggi),
+    autista: roundCents(bucket.autista),
+    altro: roundCents(bucket.altro),
+    km: roundCents(bucket.km),
   }))
 }
 
@@ -275,7 +276,7 @@ export function vehicleMonthlySeries(
 
   return [...buckets.entries()].map(([month, values]) => ({
     month,
-    ...Object.fromEntries(vehicleIds.map((id) => [id, round(values[id])])),
+    ...Object.fromEntries(vehicleIds.map((id) => [id, roundCents(values[id])])),
   }))
 }
 
@@ -310,7 +311,7 @@ export function topStops(summaries: TripSummary[], stops: Stop[], limit = 8): St
   }
 
   return [...rows.values()]
-    .map((row) => ({ ...row, costo: round(row.costo) }))
+    .map((row) => ({ ...row, costo: roundCents(row.costo) }))
     .sort((a, b) => b.visite - a.visite)
     .slice(0, limit)
 }
@@ -332,9 +333,5 @@ export function weekdayDistribution(summaries: TripSummary[]): WeekdayPoint[] {
   }
   // La settimana lavorativa parte dal lunedì.
   const ordered = [...rows.slice(1), rows[0]]
-  return ordered.map((row) => ({ ...row, km: round(row.km) }))
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100
+  return ordered.map((row) => ({ ...row, km: roundCents(row.km) }))
 }

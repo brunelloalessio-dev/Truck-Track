@@ -2,7 +2,7 @@ import { Field, FieldGroup, Input } from '@/components/ui'
 import { LocationPicker } from '@/components/LocationPicker'
 import { useDepotForm } from '@/features/depots/useDepotForm'
 import { depotRepo } from '@/db/repositories'
-import { useDepots, useOrsApiKey, usePlaces, useSettings } from '@/app/data'
+import { useOrsApiKey, usePlaces, useSettings } from '@/app/data'
 import { apiKeyForRequests } from '@/services/apiKey'
 import { showError } from '@/app/errors'
 import { SetupNav } from './SetupNav'
@@ -38,14 +38,6 @@ export function DepotStep({ companyId, personal, depot, onSaved, onBack }: Depot
   const settings = useSettings()
   const apiKey = apiKeyForRequests(useOrsApiKey())
   const places = usePlaces(companyId)
-  /*
-   * **Archiviate comprese, e non è una svista.** Questo passo si raggiunge solo quando il titolare
-   * non ha sedi **attive**, ma una sede archiviata conserva il proprio `isDefault`: archiviare
-   * l'unica sede e poi rifarne una qui lascerebbe due righe «predefinita», e ripristinando la
-   * vecchia sarebbero due sedi attive predefinite — da lì `TripFormDialog` sceglie la prima che
-   * trova, in silenzio. È la stessa lettura, per lo stesso motivo, che fa `DepotFormDialog`.
-   */
-  const siblings = useDepots(companyId, { includeArchived: true })
 
   const save = handleSubmit(async (draft) => {
     try {
@@ -57,17 +49,10 @@ export function DepotStep({ companyId, personal, depot, onSaved, onBack }: Depot
       /*
        * **Marcarla predefinita conta**: `TripFormDialog` precompila la partenza con la predefinita,
        * e senza il flag basterebbe una seconda sede in ordine alfabetico per spostare da sola il
-       * punto di partenza di ogni viaggio nuovo.
-       *
-       * L'invariante «una sola predefinita per titolare» vive ancora **fuori** dal repository —
-       * `depotRepo.create` non la conosce — quindi la mantiene chi scrive, ed è il motivo per cui
-       * questo passo la ripulisce come fa `DepotFormDialog`. Non è transazionale, ed è lo stesso
-       * compromesso dichiarato là: se la creazione riesce e la pulizia no, restano due
-       * «predefinita» finché non si ritocca l'interruttore nella scheda della sede.
+       * punto di partenza di ogni viaggio nuovo. L'unicità la garantisce `depotRepo.create`,
+       * in transazione, comprese le sedi archiviate.
        */
       const created = await depotRepo.create({ ...draft, companyId, isDefault: true })
-      const others = siblings.filter((item) => item.id !== created.id && item.isDefault)
-      await Promise.all(others.map((item) => depotRepo.update(item.id, { isDefault: false })))
       onSaved(created)
     } catch (error) {
       showError(error, 'Non è stato possibile salvare il punto di partenza.')

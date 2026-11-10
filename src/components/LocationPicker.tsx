@@ -11,6 +11,12 @@ export interface LocationPickerValue {
   lng: number
   lat: number
   address?: string
+  /**
+   * La regione canonica **del punto scelto**, se il geocoder l'ha saputa dire. Quando il punto si
+   * sposta e la regione non è nota arriva `undefined`: quella di prima non vale più, e chi salva
+   * deve poterla chiedere a mano (Step 19).
+   */
+  region?: string
 }
 
 export interface LocationPickerProps {
@@ -88,6 +94,7 @@ export function LocationPicker({
           lng: nextLng,
           lat: nextLat,
           address: found?.address || `${nextLat.toFixed(5)}, ${nextLng.toFixed(5)}`,
+          region: found?.region,
         })
       })
       .catch((error: unknown) => {
@@ -118,7 +125,14 @@ export function LocationPicker({
       <StopSearchBox
         apiKey={apiKey}
         places={places}
-        onPick={(picked) => onChange({ lng: picked.lng, lat: picked.lat, address: picked.address })}
+        onPick={(picked) =>
+          onChange({
+            lng: picked.lng,
+            lat: picked.lat,
+            address: picked.address,
+            region: picked.region,
+          })
+        }
       />
 
       <p className="text-[13px] text-subtle flex items-center gap-1.5 min-h-[18px]">

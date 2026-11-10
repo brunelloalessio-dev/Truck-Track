@@ -36,6 +36,13 @@ describe('v5 → v6: le tabelle del vettore', () => {
     expect(backupFileSchema.safeParse(upgraded).success).toBe(true)
   })
 
+  it('maxDayHours è opzionale: il v5 non lo porta, si apre lo stesso e nessuna riga lo riceve', () => {
+    const upgraded = upgradeBackupFile(v5()) as { data: { companySettings: object[] } }
+    expect(upgraded.data.companySettings.length).toBeGreaterThan(0)
+    for (const row of upgraded.data.companySettings) expect(row).not.toHaveProperty('maxDayHours')
+    expect(backupFileSchema.safeParse(upgraded).success).toBe(true)
+  })
+
   it('arriva con zero vettori e zero listini', () => {
     const upgraded = upgradeBackupFile(v5()) as { data: Record<string, unknown[]> }
     expect(upgraded.data.carriers).toEqual([])

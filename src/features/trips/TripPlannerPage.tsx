@@ -10,6 +10,7 @@ import { stopRepo, tripRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
 import { reverseGeocode } from '@/services/geocoding'
 import { selectableOptions } from '@/lib/archivable'
+import { pickFromMapPoint, stopInputFromPick, type PickedLocation } from '@/lib/pickedLocation'
 import { AssignmentDialog } from '@/features/assignment/AssignmentDialog'
 import { VehicleComparisonDialog } from './VehicleComparisonDialog'
 import { sumServiceMinutes } from '@/services/vehicleCosts'
@@ -124,36 +125,15 @@ export function TripPlannerPage() {
     [vehicles, trip?.vehicleIds],
   )
 
-  const addStop = async (item: {
-    label: string
-    address: string
-    lng: number
-    lat: number
-    placeId?: string
-  }) => {
+  // La copia dei campi, regione compresa, sta in `src/lib/pickedLocation.ts`.
+  const addStop = async (item: PickedLocation) => {
     if (!trip) return
-    await stopRepo.create({
-      tripId: trip.id,
-      seq: stops.length,
-      label: item.label,
-      address: item.address,
-      lng: item.lng,
-      lat: item.lat,
-      placeId: item.placeId,
-      demandKg: 0,
-      demandM3: 0,
-      serviceMinutes: 20,
-    })
+    await stopRepo.create(stopInputFromPick(trip.id, stops.length, item))
   }
 
   const addFromMap = async (lng: number, lat: number) => {
     const found = await reverseGeocode(lng, lat, apiKeyForRequests(apiKey))
-    await addStop({
-      label: found?.label || 'Tappa sulla mappa',
-      address: found?.address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
-      lng,
-      lat,
-    })
+    await addStop(pickFromMapPoint(lng, lat, found))
   }
 
   /**

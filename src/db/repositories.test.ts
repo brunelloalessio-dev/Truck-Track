@@ -124,6 +124,40 @@ describe('depotRepo', () => {
     expect(updated?.address).toBe(depot.address)
   })
 
+  it('una sola sede predefinita per azienda: create e update tolgono il flag alle altre', async () => {
+    const a = await depotRepo.create(depotInput({ name: 'A' }))
+    const b = await depotRepo.create(depotInput({ name: 'B' }))
+    expect((await depotRepo.get(a.id))?.isDefault).toBe(false)
+    expect((await depotRepo.get(b.id))?.isDefault).toBe(true)
+
+    const c = await depotRepo.create(depotInput({ name: 'C', isDefault: false }))
+    await depotRepo.update(c.id, { isDefault: true })
+    const all = await depotRepo.listByCompany(COMPANY_ID)
+    expect(all.filter((depot) => depot.isDefault).map((depot) => depot.name)).toEqual(['C'])
+  })
+
+  it("l'unicità conta le archiviate e non tocca le altre aziende", async () => {
+    const archived = await depotRepo.create(depotInput({ name: 'Vecchia' }))
+    await depotRepo.archive(archived.id)
+    const other = await depotRepo.create(depotInput({ companyId: 'co_altra' }))
+    const fresh = await depotRepo.create(depotInput({ name: 'Nuova' }))
+    expect((await depotRepo.get(archived.id))?.isDefault).toBe(false)
+    expect((await depotRepo.get(other.id))?.isDefault).toBe(true)
+    expect((await depotRepo.get(fresh.id))?.isDefault).toBe(true)
+    // Ripristinare una predefinita la rende l'unica.
+    await depotRepo.update(archived.id, { isDefault: true })
+    await depotRepo.unarchive(archived.id)
+    expect((await depotRepo.get(fresh.id))?.isDefault).toBe(false)
+    await depotRepo.remove(other.id)
+  })
+
+  it('un update senza isDefault non sposta la predefinita', async () => {
+    const a = await depotRepo.create(depotInput({ name: 'A', isDefault: false }))
+    const b = await depotRepo.create(depotInput({ name: 'B' }))
+    await depotRepo.update(a.id, { name: 'A2' })
+    expect((await depotRepo.get(b.id))?.isDefault).toBe(true)
+  })
+
   it('archive e unarchive commutano archivedAt', async () => {
     const depot = await depotRepo.create(depotInput())
     await depotRepo.archive(depot.id)

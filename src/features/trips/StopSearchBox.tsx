@@ -4,15 +4,11 @@ import { BookMarked, Loader2, MapPin, Search } from 'lucide-react'
 import { Input } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { geocode } from '@/services/geocoding'
+import { pickFromPlace, type PickedLocation } from '@/lib/pickedLocation'
 import type { Place } from '@/entities/types'
 
-export interface StopPick {
-  label: string
-  address: string
-  lng: number
-  lat: number
-  placeId?: string
-}
+/** Il punto scelto: la forma e la copia dei campi stanno in `src/lib/pickedLocation.ts`. */
+export type StopPick = PickedLocation
 
 export interface StopSearchBoxProps {
   apiKey?: string
@@ -44,13 +40,7 @@ export function StopSearchBox({ apiKey, places, onPick }: StopSearchBoxProps) {
     ? places
         .filter((place) => place.label.toLowerCase().includes(text.toLowerCase()))
         .slice(0, 4)
-        .map((place) => ({
-          label: place.label,
-          address: place.address,
-          lng: place.lng,
-          lat: place.lat,
-          placeId: place.id,
-        }))
+        .map(pickFromPlace)
     : []
 
   const items = [...saved, ...found]
