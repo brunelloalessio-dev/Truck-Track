@@ -5,6 +5,7 @@
  * aziendale è quasi sempre un disegno a pochi colori con sfondo trasparente, non una fotografia —
  * PNG lo comprime bene e, a differenza di JPEG, non riempie la trasparenza di un colore a caso.
  */
+import { currentStorageWords } from './storageWords'
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -49,7 +50,7 @@ export async function resizeImageToDataUrl(file: File, maxDimension: number): Pr
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error("Il browser non supporta l'elaborazione di questa immagine.")
+  if (!ctx) throw new Error(currentStorageWords().imageUnsupported)
   ctx.drawImage(image, 0, 0, width, height)
 
   return canvas.toDataURL('image/png')

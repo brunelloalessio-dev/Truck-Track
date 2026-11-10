@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { describeError, isAbortError, technicalDetail } from './errorMessage'
 
 /** Un errore con un nome proprio, nella forma in cui arrivano quelli di IndexedDB e di Dexie. */
@@ -51,6 +51,32 @@ describe('describeError', () => {
 
   it('legge il nome anche da un oggetto che non eredita da Error', () => {
     expect(describeError({ name: 'VersionError', message: 'x' })).toContain('Ricarica')
+  })
+})
+
+describe('describeError nel programma installato', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('nel browser nomina il browser e la scheda, nel desktop il computer e la finestra', () => {
+    expect(describeError(named('QuotaExceededError'))).toContain('browser')
+    expect(describeError(named('NotFoundError'))).toContain("un'altra scheda")
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/156.0.8078.80 Electron/45.2.3 Safari/537.36',
+    )
+    for (const name of [
+      'QuotaExceededError',
+      'VersionError',
+      'MissingAPIError',
+      'InvalidStateError',
+      'SecurityError',
+      'UnknownError',
+      'NotFoundError',
+    ]) {
+      expect(describeError(named(name))).not.toMatch(/browser|scheda|sito|navigazione privata/i)
+    }
+    expect(describeError(named('NotFoundError'))).toContain("un'altra finestra")
   })
 })
 

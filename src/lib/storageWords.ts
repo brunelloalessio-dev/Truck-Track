@@ -52,6 +52,27 @@ export interface StorageWords {
   spaceUnknown: string
   /** Sotto i numeri dello spazio: sono ordini di grandezza, non misure. */
   spaceRounded: string
+  /** Gli errori dell'archivio che nominano il luogo (`describeError`), per nome dell'errore. */
+  errors: Record<
+    | 'QuotaExceededError'
+    | 'VersionError'
+    | 'MissingAPIError'
+    | 'InvalidStateError'
+    | 'SecurityError'
+    | 'UnknownError'
+    | 'NotFoundError',
+    string
+  >
+  /** Le schermate di avvio in cui l'archivio non si apre, con più finestre dello stesso programma. */
+  startup: {
+    slowDescription: string
+    blockedTitle: string
+    blockedDescription: string
+    outdatedTitle: string
+    outdatedDescription: string
+  }
+  /** Quando l'ambiente non sa elaborare un'immagine (`imageResize`). */
+  imageUnsupported: string
 }
 
 /** Le parole di sempre, **invariate**: sono ciò che l'applicazione web ha detto fin dal blocco 2 bis. */
@@ -83,6 +104,31 @@ const BROWSER: StorageWords = {
   spaceUnknown: 'Questo browser non dichiara lo spazio occupato.',
   spaceRounded:
     'Sono numeri arrotondati apposta dal browser: si leggono come ordine di grandezza, non come misura.',
+  errors: {
+    QuotaExceededError:
+      "Lo spazio che il browser concede a questa applicazione è esaurito: l'ultima modifica non è stata salvata. Esporta un backup e libera spazio prima di continuare.",
+    VersionError:
+      "L'archivio è stato aggiornato da una versione più recente dell'applicazione, aperta in un'altra scheda. Ricarica la pagina.",
+    MissingAPIError:
+      'Questo browser non mette a disposizione un archivio locale. Alcuni browser lo disattivano nelle finestre in navigazione privata, e senza archivio non è possibile conservare nulla.',
+    InvalidStateError:
+      "L'archivio non è utilizzabile in questa finestra. Alcuni browser lo disattivano in navigazione privata.",
+    SecurityError: "Il browser ha negato a questa pagina l'accesso all'archivio locale.",
+    UnknownError:
+      'Il browser non è riuscito a scrivere sul disco. Può succedere quando lo spazio è quasi esaurito o il disco è protetto in scrittura.',
+    NotFoundError: "L'elemento non esiste più: può essere stato eliminato da un'altra scheda.",
+  },
+  startup: {
+    slowDescription:
+      "L'apertura dei dati locali è ancora in corso. Se hai un'altra scheda aperta su Truck Track, chiuderla di solito sblocca la situazione.",
+    blockedTitle: "Un'altra scheda tiene aperto l'archivio",
+    blockedDescription:
+      "Per aggiornare la struttura dei dati questa deve essere l'unica scheda aperta su Truck Track. Chiudi le altre, poi ricarica: nessun dato è stato toccato.",
+    outdatedTitle: 'Questa scheda non è più aggiornata',
+    outdatedDescription:
+      "Un'altra scheda ha aggiornato l'archivio a una versione più recente. Questa è stata scollegata per non scriverci dentro dati in un formato che non esiste più.",
+  },
+  imageUnsupported: "Il browser non supporta l'elaborazione di questa immagine.",
 }
 
 /**
@@ -122,6 +168,30 @@ const DESKTOP: StorageWords = {
   spaceUnknown: 'Lo spazio occupato non è disponibile.',
   spaceRounded:
     'Sono numeri arrotondati apposta: si leggono come ordine di grandezza, non come misura.',
+  errors: {
+    QuotaExceededError:
+      "Lo spazio disponibile su questo computer per l'applicazione è esaurito: l'ultima modifica non è stata salvata. Esporta un backup e libera spazio prima di continuare.",
+    VersionError:
+      "L'archivio è stato aggiornato da una versione più recente dell'applicazione, aperta in un'altra finestra. Riavvia il programma.",
+    MissingAPIError:
+      "Su questo computer l'archivio locale non è disponibile, e senza archivio non è possibile conservare nulla. Riavvia il programma o reinstallalo.",
+    InvalidStateError: "L'archivio non è utilizzabile in questa finestra. Riavvia il programma.",
+    SecurityError: "Al programma è stato negato l'accesso all'archivio locale di questo computer.",
+    UnknownError:
+      'Il programma non è riuscito a scrivere sul disco. Può succedere quando lo spazio è quasi esaurito o il disco è protetto in scrittura.',
+    NotFoundError: "L'elemento non esiste più: può essere stato eliminato da un'altra finestra.",
+  },
+  startup: {
+    slowDescription:
+      "L'apertura dei dati locali è ancora in corso. Se hai un'altra finestra aperta su Truck Track, chiuderla di solito sblocca la situazione.",
+    blockedTitle: "Un'altra finestra tiene aperto l'archivio",
+    blockedDescription:
+      "Per aggiornare la struttura dei dati questa deve essere l'unica finestra aperta su Truck Track. Chiudi le altre, poi riavvia: nessun dato è stato toccato.",
+    outdatedTitle: 'Questa finestra non è più aggiornata',
+    outdatedDescription:
+      "Un'altra finestra ha aggiornato l'archivio a una versione più recente. Questa è stata scollegata per non scriverci dentro dati in un formato che non esiste più.",
+  },
+  imageUnsupported: "Questo computer non supporta l'elaborazione di questa immagine.",
 }
 
 const WORDS: Record<Runtime, StorageWords> = { browser: BROWSER, desktop: DESKTOP }

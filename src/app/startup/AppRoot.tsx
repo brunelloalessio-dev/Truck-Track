@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router-dom'
 import { DatabaseZap, Hourglass, Layers } from 'lucide-react'
 import { appRouter } from '@/app/routes'
 import { AppToaster } from '@/app/layout/AppToaster'
+import { currentStorageWords } from '@/lib/storageWords'
 import { describeError, technicalDetail } from '@/lib/errorMessage'
 import { FirstRunScreen } from './FirstRunScreen'
 import { StartupNotice } from './StartupNotice'
@@ -19,6 +20,8 @@ import { getStartupPhase, subscribeStartupPhase } from './startupState'
 export function AppRoot() {
   const phase = useSyncExternalStore(subscribeStartupPhase, getStartupPhase, getStartupPhase)
 
+  const { startup } = currentStorageWords()
+
   switch (phase.kind) {
     case 'opening':
       // Dura millesimi di secondo: disegnare qualcosa vorrebbe dire farlo lampeggiare.
@@ -30,7 +33,7 @@ export function AppRoot() {
           busy
           icon={<Hourglass size={18} />}
           title="L'archivio ci sta mettendo più del previsto"
-          description="L'apertura dei dati locali è ancora in corso. Se hai un'altra scheda aperta su Truck Track, chiuderla di solito sblocca la situazione."
+          description={startup.slowDescription}
         />
       )
 
@@ -38,8 +41,8 @@ export function AppRoot() {
       return (
         <StartupNotice
           icon={<Layers size={18} />}
-          title="Un'altra scheda tiene aperto l'archivio"
-          description="Per aggiornare la struttura dei dati questa deve essere l'unica scheda aperta su Truck Track. Chiudi le altre, poi ricarica: nessun dato è stato toccato."
+          title={startup.blockedTitle}
+          description={startup.blockedDescription}
         />
       )
 
@@ -47,8 +50,8 @@ export function AppRoot() {
       return (
         <StartupNotice
           icon={<Layers size={18} />}
-          title="Questa scheda non è più aggiornata"
-          description="Un'altra scheda ha aggiornato l'archivio a una versione più recente. Questa è stata scollegata per non scriverci dentro dati in un formato che non esiste più."
+          title={startup.outdatedTitle}
+          description={startup.outdatedDescription}
         />
       )
 
