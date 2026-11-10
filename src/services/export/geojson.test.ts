@@ -94,8 +94,10 @@ describe('buildGeoJson', () => {
       timeWindowToMinutes: 720,
       arrivalMinutes: 510,
       departureMinutes: 535,
-      notes: '=SOMMA(A1:A9)',
     })
+    // Le note delle tappe e l'autista non escono dal programma in un file (D49).
+    expect('notes' in first).toBe(false)
+    expect(buildGeoJson(fixtureInput())).not.toMatch(/SOMMA|citofono|Marco Bianchi/)
   })
 
   it('una tappa senza giro ha vehicle e sequence nulli e nessun orario', () => {

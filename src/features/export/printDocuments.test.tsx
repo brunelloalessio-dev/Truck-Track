@@ -17,6 +17,21 @@ describe('TripSheetPrint', () => {
     expect(screen.getAllByText(/Firma dell'autista/)).toHaveLength(2)
   })
 
+  it("le note delle tappe e il nome dell'autista ci sono, anche se i file non li portano (D49)", () => {
+    const base = fixtureInput()
+    const input = {
+      ...base,
+      parts: base.parts.map((part) => ({
+        ...part,
+        driver: { id: 'drv_riservato', name: 'Autista Riservato' },
+        stops: part.stops.map((stop) => ({ ...stop, notes: 'NOTA-RISERVATA-XYZ' })),
+      })),
+    }
+    render(<TripSheetPrint input={input} />)
+    expect(screen.getAllByText('Autista Riservato').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('NOTA-RISERVATA-XYZ').length).toBeGreaterThan(0)
+  })
+
   it('un foglio per mezzo, e le tappe senza mezzo in una sezione a parte', () => {
     const { container } = render(<TripSheetPrint input={fixtureInput()} />)
     expect(container.querySelectorAll('section.print-break')).toHaveLength(2)

@@ -36,13 +36,14 @@ export const TRIP_EXPORT_FORMAT_VERSION = 1
 
 /**
  * **Il file contiene dati personali, e lo dice** — [D25](../../../docs/work-plan/00-decisioni-tecniche.md).
- * Il nome dell'autista, le targhe e i numeri di telaio, gli indirizzi e le note delle tappe, che
- * possono essere la casa o il numero di una persona. Il file non è cifrato, per la stessa ragione per cui non lo è il backup:
+ * Le targhe e i numeri di telaio, gli indirizzi delle tappe e le
+ * note dei mezzi, che possono essere la casa o il numero di una persona. **Non il nome dell'autista
+ * né le note delle tappe**, che stanno solo nel foglio di viaggio stampato — D49. Il file non è cifrato, per la stessa ragione per cui non lo è il backup:
  * una password dimenticata renderebbe il file inutilizzabile, e la scelta è un avviso accanto al
  * pulsante che esporta — che è lavoro dell'interfaccia.
  */
 export const PERSONAL_DATA_NOTICE =
-  "Questo file contiene dati personali: il nome dell'autista, le targhe e i numeri di telaio dei mezzi, gli indirizzi e le note delle tappe e dei mezzi, che possono riferirsi a persone, e il nome del titolare, che in un garage personale è il tuo. Non è cifrato: condividilo solo con chi deve riceverlo."
+  'Questo file contiene dati personali: le targhe e i numeri di telaio dei mezzi, gli indirizzi delle tappe e le note dei mezzi, che possono riferirsi a persone, e il nome del titolare, che in un garage personale è il tuo. Non è cifrato: condividilo solo con chi deve riceverlo.'
 
 /** Il file, com'è scritto e com'è letto. */
 export interface TripExportFile {
@@ -62,7 +63,10 @@ export interface TripExportFile {
   stops: Stop[]
   /** I soli mezzi che fanno un giro in questo viaggio. */
   vehicles: Vehicle[]
-  /** Di ogni autista **solo id e nome**: patente, telefono e posta non servono a un viaggio. */
+  /**
+   * Gli autisti. **I file scritti oggi lo hanno vuoto** — D49 —, ma la forma della versione 1 lo
+   * prevede (solo id e nome) e i file già scritti con un elenco si leggono ancora.
+   */
   drivers: ExportDriver[]
   /**
    * I percorsi **ancora validi** — quelli che descrivono le tappe di adesso nello stesso ordine.

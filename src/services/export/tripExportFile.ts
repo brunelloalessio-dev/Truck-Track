@@ -8,7 +8,7 @@ import {
   tripExportFileSchema,
   type TripExportFile,
 } from './tripExportSchema'
-import type { ExportDriver, TripExportInput } from './types'
+import type { TripExportInput } from './types'
 import type { Stop } from '@/entities/types'
 
 /**
@@ -34,16 +34,22 @@ function bySeq(a: Stop, b: Stop): number {
   return a.seq - b.seq
 }
 
+/**
+ * La tappa **senza la nota**: le note delle tappe sono per l'autista e stanno nel foglio stampato,
+ * non nei file che escono dal programma — D49. `notes` è opzionale nello schema, quindi un file
+ * senza si legge come ogni altro.
+ */
+function withoutNotes(stop: Stop): Stop {
+  const { notes: _notes, ...rest } = stop
+  return rest
+}
+
 /** Il file come oggetto, prima di diventare testo. Separato per poterlo confrontare nei test. */
 export function buildTripExportFile(input: TripExportInput): TripExportFile {
   const stops = new Map<string, Stop>()
-  for (const part of input.parts) for (const stop of part.stops) stops.set(stop.id, stop)
-  for (const stop of input.unassignedStops) stops.set(stop.id, stop)
-
-  const drivers = new Map<string, ExportDriver>()
-  for (const part of input.parts) {
-    if (part.driver) drivers.set(part.driver.id, { id: part.driver.id, name: part.driver.name })
-  }
+  for (const part of input.parts)
+    for (const stop of part.stops) stops.set(stop.id, withoutNotes(stop))
+  for (const stop of input.unassignedStops) stops.set(stop.id, withoutNotes(stop))
 
   return {
     app: 'truck-track',
@@ -64,7 +70,9 @@ export function buildTripExportFile(input: TripExportInput): TripExportFile {
     trip: input.trip,
     stops: [...stops.values()].sort(bySeq),
     vehicles: input.parts.map((part) => part.vehicle),
-    drivers: [...drivers.values()],
+    // Sempre vuoto: il nome dell'autista non esce dal programma in un file — D49. Il campo resta
+    // perché è nella forma della versione 1, e i file scritti prima si leggono lo stesso.
+    drivers: [],
     // Solo i percorsi che descrivono ancora le tappe, come ogni altro formato. Un percorso vecchio
     // può citare una tappa cancellata dopo il calcolo — la cancellazione non tocca i percorsi — e
     // un file con quel riferimento non lo rileggerebbe nemmeno il suo lettore.

@@ -87,7 +87,6 @@ describe('buildGpx', () => {
         'Piazza dell\'Unità <1> "centro", Verona',
         'Arrivo previsto 08:30',
         'Finestra 08:00 – 12:00',
-        'Note: =SOMMA(A1:A9)',
       ].join('\n'),
     )
   })

@@ -40,12 +40,13 @@ describe('il contenuto del file', () => {
   it("dichiara che contiene dati personali (D25), con l'avviso scritto", () => {
     expect(file.containsPersonalData).toBe(true)
     expect(file.personalDataNotice).toBe(PERSONAL_DATA_NOTICE)
-    expect(PERSONAL_DATA_NOTICE).toContain("nome dell'autista")
+    // Il nome dell'autista e le note delle tappe non escono nei file (D49): l'avviso non li cita.
+    expect(PERSONAL_DATA_NOTICE).not.toContain("nome dell'autista")
   })
 
-  it('di ogni autista porta solo id e nome: patente, telefono e posta non servono a un viaggio', () => {
-    expect(file.drivers).toEqual([{ id: 'drv_t1', name: 'Marco Bianchi' }])
-    expect(Object.keys(file.drivers[0])).toEqual(['id', 'name'])
+  it("l'elenco degli autisti è vuoto e il nome dell'autista non compare nel testo (D49)", () => {
+    expect(file.drivers).toEqual([])
+    expect(serializeTripExport(fixtureInput())).not.toContain('Marco Bianchi')
   })
 
   it('porta tutte le tappe, in ordine di viaggio, comprese quelle senza un giro', () => {
@@ -105,7 +106,7 @@ describe('il giro di andata e ritorno', () => {
 
   it('i valori che contano arrivano intatti: accenti, caratteri speciali, a capo, geometria', () => {
     const read = parseTripExport(serializeTripExport(fixtureInput()))
-    expect(read.stops[1].notes).toBe('Consegna "urgente"; chiedere di Luca\nsecondo piano')
+    expect(read.stops[1].address).toBe('Via Città di Mestre 3, Padova')
     expect(read.stops[0].label).toBe("Pasticceria L'Angolo & C.")
     expect(read.stops[1].label).toBe('Caffè Perché')
     expect(read.routes[0].geometry).toHaveLength(6)
@@ -282,7 +283,7 @@ describe('i casi che un export proprio deve reggere', () => {
     expect(serializeTripExport(fixtureInput({ company: full }))).not.toContain('data:image')
   })
 
-  it('lo stesso autista su due mezzi è un autista solo, e una tappa citata due volte è una tappa sola', () => {
+  it("una tappa citata due volte è una tappa sola, e l'autista non entra nel file", () => {
     const input = fixtureInput()
     const parts = [
       input.parts[0],
@@ -296,7 +297,7 @@ describe('i casi che un export proprio deve reggere', () => {
       parts,
       unassignedStops: [...input.unassignedStops, input.parts[0].stops[0]],
     })
-    expect(file.drivers).toEqual([{ id: 'drv_t1', name: 'Marco Bianchi' }])
+    expect(file.drivers).toEqual([])
     expect(file.stops).toHaveLength(6)
     expect(() => parseTripExport(JSON.stringify(file))).not.toThrow()
   })

@@ -51,14 +51,17 @@ export function returnArrival(trip: Trip, part: TripExportPart): string | null {
   return minutes === undefined || minutes === null ? null : clockWithDay(minutes)
 }
 
-/** La descrizione di una tappa per un navigatore: una riga per cosa, in testo semplice. */
+/**
+ * La descrizione di una tappa per un navigatore: una riga per cosa, in testo semplice. **Senza le
+ * note della tappa**: stanno nel foglio di viaggio stampato, non nei file che escono dal programma
+ * — D49.
+ */
 export function stopDescription(view: StopView): string {
   const { stop } = view
   const lines = [stop.address]
   if (view.arrival !== null) lines.push(`Arrivo previsto ${view.arrival}`)
   const window = windowLabel(stop)
   if (window !== null) lines.push(`Finestra ${window}`)
-  if (stop.notes) lines.push(`Note: ${stop.notes}`)
   return lines.join('\n')
 }
 
