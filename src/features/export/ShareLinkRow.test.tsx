@@ -21,7 +21,7 @@ describe('ShareLinkRow e codice QR', () => {
       </ul>,
     )
     expect(screen.queryByRole('img')).toBeNull()
-    const toggle = screen.getByRole('button', { name: 'Codice QR: Collegamento 1 di 2' })
+    const toggle = screen.getByRole('button', { name: 'Mostra il codice QR: Collegamento 1 di 2' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
 
     fireEvent.click(toggle)
@@ -41,7 +41,7 @@ describe('ShareLinkRow e codice QR', () => {
         <ShareLinkRow label="Troppo lungo" href={`https://example.com/${'a'.repeat(4000)}`} />
       </ul>,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Codice QR: Troppo lungo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mostra il codice QR: Troppo lungo' }))
     expect(showError).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('img')).toBeNull()
   })

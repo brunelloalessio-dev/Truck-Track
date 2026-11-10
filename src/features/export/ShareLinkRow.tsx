@@ -46,7 +46,7 @@ export function ShareLinkRow({ label, href }: ShareLinkRowProps) {
         </a>
         <Button
           size="icon-sm"
-          aria-label={`Codice QR: ${label}`}
+          aria-label={`Mostra il codice QR: ${label}`}
           aria-pressed={drawing !== null}
           title="Mostra il codice QR da inquadrare"
           className={drawing !== null ? 'bg-surface-2' : undefined}
