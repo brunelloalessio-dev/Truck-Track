@@ -23,6 +23,11 @@ export interface StopDetailDialogProps {
    * una tappa personale non deve poter lasciare in archivio una finestra oraria che non vede più.
    */
   personal?: boolean
+  /**
+   * Apre il confronto fra vettore e mezzo proprio per questa tappa. **Assente = la voce non c'è**:
+   * chi monta il dialogo la passa solo se il titolare può avere vettori (`canHaveCarriers`).
+   */
+  onCompareCarrier?: () => void
 }
 
 /**
@@ -39,7 +44,13 @@ export interface StopDetailDialogProps {
  * selettore che l'utente già conosce, e la conversione in minuti la fa `stopFormSchema`, che è
  * puro e collaudato. Lasciarli entrambi vuoti vuol dire «nessun vincolo», ed è il caso normale.
  */
-export function StopDetailDialog({ open, onClose, stop, personal }: StopDetailDialogProps) {
+export function StopDetailDialog({
+  open,
+  onClose,
+  stop,
+  personal,
+  onCompareCarrier,
+}: StopDetailDialogProps) {
   const form = useForm<StopDraft, unknown, StopDraft>({
     resolver: zodResolver(stopDraftSchema),
     defaultValues: stop ? toStopDraft(stop) : undefined,
@@ -86,6 +97,13 @@ export function StopDetailDialog({ open, onClose, stop, personal }: StopDetailDi
       description={stop?.address}
       footer={
         <>
+          {/* Ingresso unico del confronto col vettore (Step 19): il peso e la destinazione
+              esistono già qui. Compare solo se il titolare può avere vettori. */}
+          {onCompareCarrier && (
+            <Button className="mr-auto" onClick={onCompareCarrier}>
+              Confronta con un vettore
+            </Button>
+          )}
           <Button onClick={onClose}>Annulla</Button>
           <Button
             variant="primary"

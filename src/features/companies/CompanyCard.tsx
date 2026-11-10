@@ -20,9 +20,10 @@ export interface CompanyCardProps {
  *
  * **L'elenco è stato riletto contro `companyRepo.remove`, tabella per tabella**, ed è la seconda
  * volta: la frase aveva già mancato tre tabelle quando i blocchi 4 e 5 ne avevano aggiunte cinque.
- * Le dodici che la transazione svuota sono `companies`, `depots`, `vehicles`, `places`, `trips`,
- * `stops`, `routes`, `drivers`, `maintenanceRecords`, `maintenanceSchedules`, `fuelPrices`,
- * `companySettings`.
+ * Le quattordici che la transazione svuota sono `companies`, `depots`, `vehicles`, `places`,
+ * `trips`, `stops`, `routes`, `drivers`, `maintenanceRecords`, `maintenanceSchedules`,
+ * `fuelPrices`, `companySettings`, e dallo Step 19 `carriers` e `carrierRateCards`. **Il garage non
+ * nomina i vettori**, per lo stesso motivo degli autisti: non può averne.
  *
  * **Il garage non nomina gli autisti**, e non è una dimenticanza: la tabella si svuota lo stesso —
  * `remove` non guarda la specie — ma nell'area personale l'anagrafica degli autisti non esiste
@@ -35,7 +36,7 @@ function removalDescription(company: Company, vehicleCount: number): string {
     "tutti i viaggi, il registro delle manutenzioni con le sue scadenze, e i prezzi dei carburanti e le tariffe. L'operazione non è reversibile."
   return company.kind === 'personal'
     ? `Verranno eliminati anche ${vehicleCount} mezzi, i punti di partenza, i luoghi preferiti, ${tail}`
-    : `Verranno eliminati anche ${vehicleCount} mezzi, gli autisti, le sedi, i luoghi della rubrica, ${tail}`
+    : `Verranno eliminati anche ${vehicleCount} mezzi, gli autisti, le sedi, i luoghi della rubrica, i vettori con i loro listini, ${tail}`
 }
 
 export function CompanyCard({ company, isActive, onEdit }: CompanyCardProps) {
