@@ -6,6 +6,7 @@ import { useActiveCompanyId, useOrsApiKey, usePlaces } from '@/app/data'
 import { apiKeyForRequests } from '@/services/apiKey'
 import { placeRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
+import { placeInputFromPick, type PickedLocation } from '@/lib/pickedLocation'
 import { StopSearchBox } from '@/features/trips/StopSearchBox'
 import { PlaceRow } from './PlaceRow'
 import { PlaceFormDialog } from './PlaceFormDialog'
@@ -41,17 +42,9 @@ export function PlacesPage() {
     })
   }, [places, query, categoryFilter])
 
-  const add = async (item: { label: string; address: string; lng: number; lat: number }) => {
+  const add = async (item: PickedLocation) => {
     if (!companyId) return
-    await placeRepo.create({
-      companyId,
-      label: item.label,
-      address: item.address,
-      lng: item.lng,
-      lat: item.lat,
-      category: 'Cliente',
-      defaultServiceMinutes: 20,
-    })
+    await placeRepo.create(placeInputFromPick(companyId, item))
   }
 
   return (

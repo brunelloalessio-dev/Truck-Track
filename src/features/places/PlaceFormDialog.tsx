@@ -1,6 +1,8 @@
 import { toast } from 'sonner'
 import { Button, Dialog, Field, FieldGroup, Input, Select, Textarea } from '@/components/ui'
 import { LocationPicker } from '@/components/LocationPicker'
+import { RegionSelect } from '@/components/RegionSelect'
+import { canonicalRegion } from '@/entities/carrierRegions'
 import { placeRepo } from '@/db/repositories'
 import { showError } from '@/app/errors'
 import { useOrsApiKey, usePlaces, useSettings } from '@/app/data'
@@ -39,8 +41,10 @@ export function PlaceFormDialog({ open, onClose, companyId, place }: PlaceFormDi
 
   const save = handleSubmit(async (draft) => {
     try {
-      if (place) await placeRepo.update(place.id, draft)
-      else await placeRepo.create({ ...draft, companyId })
+      // Vuoto = regione non nota: `undefined` esplicito, perché `update` cancella solo così.
+      const region = canonicalRegion(draft.region)
+      if (place) await placeRepo.update(place.id, { ...draft, region })
+      else await placeRepo.create({ ...draft, region, companyId })
       toast.success(
         place ? `"${draft.label}" aggiornato.` : `"${draft.label}" aggiunto alla rubrica.`,
       )
@@ -100,6 +104,16 @@ export function PlaceFormDialog({ open, onClose, companyId, place }: PlaceFormDi
           </Field>
         </div>
 
+        <Field
+          label="Regione"
+          hint="Serve al confronto con il vettore: se il luogo non ne ha una, sceglila qui"
+        >
+          <RegionSelect
+            value={watch('region')}
+            onChange={(region) => setValue('region', region ?? '', { shouldDirty: true })}
+          />
+        </Field>
+
         <Field label="Note">
           <Textarea {...register('notes')} placeholder="Annotazioni sul luogo" />
         </Field>
@@ -123,6 +137,8 @@ export function PlaceFormDialog({ open, onClose, companyId, place }: PlaceFormDi
               setValue('lng', next.lng, { shouldDirty: true })
               setValue('lat', next.lat, { shouldDirty: true })
               setValue('address', next.address ?? '', { shouldDirty: true, shouldValidate: true })
+              // La regione segue il punto: se il geocoder non la sa, la vecchia non vale più.
+              setValue('region', next.region ?? '', { shouldDirty: true })
             }}
           />
           {errors.address && (
