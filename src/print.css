@@ -1,0 +1,112 @@
+/* ---------------------------------------------------------------------------
+   Stampa — il perché sta in D47.
+
+   Si stampa dal browser (`window.print()`), senza libreria PDF: il PDF lo fa il «Salva come PDF»
+   della finestra di stampa. Due modi, e nessuno dei due sparge `print:hidden` nei componenti:
+
+   1. **Un documento a parte** (foglio di viaggio, riepilogo costi): `PrintPortal` lo monta in
+      `#print-root` **sotto `body`**, e qui si nasconde tutto il resto del corpo. A video
+      `#print-root` non esiste: la regola `display: none` lo tiene fuori anche se resta montato un
+      istante in più.
+   2. **La pagina com'è** (cruscotto): `printCurrentPage` mette `.print-page` su `<html>`, e qui si
+      tolgono barra laterale e barra superiore e si libera lo scorrimento di `main`. **Queste
+      regole valgono anche a video**, non solo in `@media print`: la classe esiste solo durante la
+      stampa, e farle valere a video per qualche istante lascia **ridisegnare i grafici alla
+      larghezza della carta prima** che il browser fotografi la pagina — fuori da `@media print`
+      un grafico che si riempie dopo la reimpaginazione esce vuoto, come si è visto a video.
+
+   Sulla carta i colori sono **nero su bianco** qualunque sia il tema: il tema scuro stamperebbe
+   uno sfondo scuro, e nessun toner è fatto per quello. Non sono token perché i token cambiano con
+   il tema — è l'unico punto dell'applicazione in cui il tema non conta, ed è per questo che
+   usano parole chiave e non esadecimali.
+   --------------------------------------------------------------------------- */
+
+#print-root {
+  display: none;
+}
+
+/* Modo 2: la pagina com'è. Il contenitore che scorre non deve tagliare ciò che esce dallo
+   schermo, e il layout a tutta altezza deve poter crescere oltre la pagina. */
+html.print-page,
+html.print-page body,
+html.print-page #root {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+/* La larghezza della carta A4 meno i due margini di 12 mm: i grafici si misurano su questa. */
+html.print-page body {
+  max-width: 186mm;
+  margin-inline: auto;
+}
+
+html.print-page #root > div,
+html.print-page #root > div > div,
+html.print-page #root > div > div > div,
+html.print-page main {
+  display: block !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+html.print-page aside,
+html.print-page header,
+html.print-page .no-print,
+html.print-page [data-sonner-toaster] {
+  display: none !important;
+}
+
+html.print-page main {
+  padding: 0 !important;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Modo 1: il documento a parte. */
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+
+  html.print-page body > *:not(#print-root) {
+    display: block !important;
+  }
+
+  #print-root {
+    display: block;
+    color: black;
+    background: white;
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  #print-root * {
+    color: black !important;
+    background: transparent !important;
+    border-color: black !important;
+    box-shadow: none !important;
+  }
+
+  /* Un mezzo per foglio: il foglio dell'autista non si mescola con quello dell'altro. */
+  #print-root .print-break {
+    break-before: page;
+  }
+
+  #print-root .print-avoid-break,
+  #print-root tr {
+    break-inside: avoid;
+  }
+
+  #print-root thead {
+    display: table-header-group;
+  }
+}

@@ -8,6 +8,7 @@ import { useReportData } from '@/features/reports/useReportData'
 import { DashboardKpis } from './DashboardKpis'
 import { FleetSnapshot } from './FleetSnapshot'
 import { UpcomingTrips } from './UpcomingTrips'
+import { PrintPageButton } from '@/features/export'
 import { UpcomingDuties } from '@/features/maintenance/UpcomingDuties'
 import { SetupChecklist } from './SetupChecklist'
 
@@ -23,11 +24,14 @@ export function DashboardPage() {
         title={company?.name ?? 'Cruscotto'}
         subtitle="Panoramica di flotta, viaggi e costi"
         actions={
-          <Link to="/trips">
-            <Button variant="primary">
-              <Plus size={16} /> Pianifica viaggio
-            </Button>
-          </Link>
+          <>
+            <PrintPageButton />
+            <Link to="/trips" className="no-print">
+              <Button variant="primary">
+                <Plus size={16} /> Pianifica viaggio
+              </Button>
+            </Link>
+          </>
         }
       />
 

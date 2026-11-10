@@ -113,7 +113,10 @@ function ofDepot(depot: Depot): LinkPoint {
  * `useTripPlanner`, ed è ciò che si passa a `googleMapsLinks`. **Senza sede** il giro parte dalla
  * prima tappa: non si inventa un punto di partenza.
  */
-export function partPath(input: TripExportInput, part: TripExportPart): LinkPoint[] {
+export function partPath(
+  input: Pick<TripExportInput, 'depot' | 'trip'>,
+  part: TripExportPart,
+): LinkPoint[] {
   // Un mezzo senza tappe non ha un giro: `[sede, sede]` sarebbe un collegamento sede → sede.
   if (part.stops.length === 0) return []
   const { depot, trip } = input

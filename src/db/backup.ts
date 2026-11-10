@@ -1,4 +1,5 @@
 import { db } from './db'
+import { downloadFile } from '@/lib/downloadFile'
 import { backupFileSchema, BACKUP_TABLES, settingsRowForBackup } from './backupSchema'
 import { BACKUP_SCHEMA_VERSION, tooNewMessage, upgradeBackupFile } from './backupUpgrades'
 
@@ -24,14 +25,17 @@ export async function exportAll(): Promise<BackupFile> {
   }
 }
 
+/**
+ * Scrive il backup sul disco passando da `downloadFile`: **l'indirizzo temporaneo non si libera
+ * subito dopo `click()`**, che avvia il salvataggio senza completarlo — era il sospetto noto su
+ * questa funzione, ora chiuso dall'helper condiviso con gli export.
+ */
 export function downloadBackup(backup: BackupFile): void {
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `truck-track-${backup.exportedAt.slice(0, 10)}.json`
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadFile(
+    JSON.stringify(backup, null, 2),
+    `truck-track-${backup.exportedAt.slice(0, 10)}.json`,
+    'application/json',
+  )
 }
 
 export interface ImportSummary {

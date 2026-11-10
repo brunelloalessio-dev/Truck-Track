@@ -3,8 +3,8 @@
  *
  * **Non si libera subito dopo `click()`**, ed è il difetto che questo helper esiste per non avere:
  * `click()` su un `<a download>` **avvia** il salvataggio, non lo completa, e un browser che trova
- * l'indirizzo già revocato può scrivere un file vuoto o fallire (il sospetto già noto su
- * `downloadBackup`, `src/db/backup.ts`, che ha ancora il difetto e adotterà questo helper).
+ * l'indirizzo già revocato può scrivere un file vuoto o fallire (il sospetto che pesava su
+ * `downloadBackup`, `src/db/backup.ts`, che ora passa da qui).
  *
  * **Sessanta secondi sono un compromesso, non una prova.** Sono più di quanto un browser impieghi
  * a leggere un file di qualche megabyte, e poco rispetto alla memoria che un `Blob` tiene occupata

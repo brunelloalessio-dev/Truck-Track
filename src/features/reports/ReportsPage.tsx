@@ -7,6 +7,7 @@ import { DeliveryHeatmap } from './DeliveryHeatmap'
 import { DistanceChart } from './DistanceChart'
 import { MaintenanceReportSection } from './MaintenanceReportSection'
 import { OptimizationSuggestions } from './OptimizationSuggestions'
+import { ReportsExportMenu } from '@/features/export'
 import { ReportFilters } from './ReportFilters'
 import { TopStopsTable } from './TopStopsTable'
 import { VehicleKmTrendChart } from './VehicleKmTrendChart'
@@ -39,6 +40,7 @@ export function ReportsPage() {
       <PageHeader
         title="Report"
         subtitle={`Andamento da ${monthLabel(data.range.from)} a ${monthLabel(data.range.to)}`}
+        actions={data.totals.trips > 0 ? <ReportsExportMenu data={data} /> : undefined}
       />
 
       <ReportFilters

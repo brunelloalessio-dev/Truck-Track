@@ -8,6 +8,7 @@ import { settingsRepo } from './db/repositories'
 import { adoptLegacyKeyFromSettings } from './services/apiKey'
 import { pruneCache } from './services/cache'
 import './index.css'
+import './print.css'
 
 /**
  * Oltre questa attesa non si resta più zitti.

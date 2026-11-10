@@ -5,6 +5,7 @@ import { TRIP_STATUS_LABELS, vehicleType } from '@/entities/vehicleTypes'
 import { selectableOptions } from '@/lib/archivable'
 import { routeRepo, tripRepo } from '@/db/repositories'
 import { reportFailure } from '@/app/errors'
+import { ExportMenu } from '@/features/export'
 import type { Trip, TripStatus, Vehicle } from '@/entities/types'
 
 export interface TripPlannerHeaderProps {
@@ -239,6 +240,7 @@ export function TripPlannerHeader({
           La duplicazione sta accanto all'eliminazione, come nell'intestazione del mezzo: sono le
           due azioni che riguardano il viaggio intero e non una sua parte. */}
       <div className="ms-auto flex shrink-0 items-center gap-2">
+        <ExportMenu tripId={trip.id} />
         <Button size="icon-sm" onClick={onDuplicate} aria-label="Duplica viaggio" title="Duplica">
           <Copy size={15} />
         </Button>
