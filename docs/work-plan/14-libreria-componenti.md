@@ -10,8 +10,8 @@ l'accessibilità di shadcn _è_ Radix, e `src/components/ui/` è già il confine
 l'interno di `Dialog`, `Tabs` e `Switch` costa **zero call site** su 233.
 
 **Identità visiva monocromatica.** Bianco e nero ovunque; il colore resta solo per gli stati.
-Il perché e le due eccezioni dichiarate (traccia della mappa, serie dei grafici) sono in
-[D12](00-decisioni-tecniche.md).
+Il perché e le tre eccezioni dichiarate (traccia della mappa, serie dei grafici, codice QR) sono in
+[D12](00-decisioni-tecniche.md) e, per il QR, in [D49](00-decisioni-tecniche.md).
 
 Questo documento sostituisce la raccomandazione precedente, che indicava shadcn/ui. Quella
 raccomandazione poggiava sulla premessa che i token colore esistenti si sarebbero riusati senza

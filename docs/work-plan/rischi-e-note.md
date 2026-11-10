@@ -138,6 +138,15 @@ tre casi in cui il prodotto dipende dalla cortesia di qualcun altro.
 **Mitigazione:** annotare qui i limiti veri, con la fonte e la data di verifica, e confrontarli con i
 valori del limitatore. Da rifare prima di ogni distribuzione, perché sono condizioni che cambiano.
 
+**Il provider di ricerca indirizzi resta quello attuale** (OpenRouteService/Pelias, o Nominatim senza chiave).
+Il 10 novembre 2026 è stato valutato **Google Maps e scartato**: i suoi termini consentono i risultati solo
+su una mappa Google e vietano di conservarli in una cache, mentre qui la mappa è MapLibre e si salvano le
+coordinate (luoghi, tappe, `src/services/cache.ts`). **Il verdetto sui termini è del committente e non è stato
+riletto sui testi ufficiali in questa sede.** Se la ricerca va migliorata: **prima** un confronto su una ventina
+di ricerche reali che oggi falliscono, fornite dal committente — senza, si cambia provider a occhio —, poi i
+candidati **HERE** e **TomTom**, di cui vanno verificati i termini sulla stessa domanda (cache, mappa propria,
+coordinate salvate) prima di scrivere una riga di codice.
+
 **Nota separata, ma della stessa famiglia:** il repository non dichiara una licenza propria. Finché
 resta privato non produce effetti; il giorno in cui viene condiviso, l'assenza di licenza è essa
 stessa una scelta, e conviene che sia deliberata.

@@ -133,7 +133,7 @@ dei due**.
 
 ### FASE F — Distribuzione
 
-- [~] **Step 11 — [Packaging Electron](11-electron.md)** · L · _8/24, 5 a metà_ · _blocco 11, **aperto in anticipo, solo Windows** ([D41](00-decisioni-tecniche.md)): il programma tiene i dati e c'è la **prima alpha dell'installatore, 0.0.1**, non firmata. L'installatore si costruisce solo su richiesta; la prossima versione è la 1.0.0. I guardrail su `electron/` sono chiusi; menu contestuale e indurimento della finestra sono scritti ma da provare nel programma_
+- [~] **Step 11 — [Packaging Electron](11-electron.md)** · L · _8/24, 5 a metà_ · _blocco 11, **aperto in anticipo, solo Windows** ([D41](00-decisioni-tecniche.md)): il programma tiene i dati e ci sono le **alpha dell'installatore**, l'ultima la 0.0.4, non firmate. L'installatore si costruisce solo su richiesta; la prossima versione è la 1.0.0. I guardrail su `electron/` sono chiusi; menu contestuale e indurimento della finestra sono scritti ma da provare nel programma_
 - [ ] **Step 12 — [Cloud, multiutente e login](12-cloud-login.md)** · XL · _0/20_ · _blocco 12_
 
 ### Trasversali

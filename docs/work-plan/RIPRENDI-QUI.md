@@ -52,7 +52,7 @@ esattamente il modo in cui quattro numeri su sei erano già divergenti il 19 ago
 **Il blocco 11 è stato aperto prima del 10, solo per Windows**, su richiesta del committente
 ([D41](00-decisioni-tecniche.md), [Step 11](11-electron.md), 7/24 caselle). **Il programma desktop
 funziona e tiene i dati** in `%APPDATA%\Truck Track` (`npm run electron:start`; `npm run electron:dev`
-per sviluppare), ed esiste la **prima alpha dell'installatore, 0.0.1**, provata dal committente. **Il
+per sviluppare), ed esistono le **alpha dell'installatore** (la 0.0.4 è l'ultima, non firmata; le prime provate dal committente). **Il
 blocco non è chiuso**: restano macOS, firma, aggiornamento automatico e tre rifiniture del guscio, tutte
 caselle dello Step 11 con la loro condizione.
 
@@ -330,10 +330,9 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
 - **Il tetto di tappe di un collegamento Google Maps**, non verificato online ([D42](00-decisioni-tecniche.md)).
 - **L'avviso di soglia non continua**, finestra di 0,29 € in Toscana: da confermare con chi conosce il vettore
   ([D43](00-decisioni-tecniche.md)).
-- **Il provider di ricerca indirizzi** resta ORS/Pelias (o Nominatim senza chiave). Google Maps è stato valutato e
-  **scartato** (risultati solo su mappa Google, niente cache; qui si usa MapLibre e si salvano le coordinate). Per
-  migliorare: prima un confronto su una ventina di ricerche reali che falliscono, fornite dal committente; candidati
-  HERE e TomTom, **da verificare sui termini**.
+- **Il provider di ricerca indirizzi** non cambia: la valutazione di Google Maps (scartato) e i candidati HERE e
+  TomTom stanno in [R08](rischi-e-note.md). Serve prima **una ventina di ricerche reali che falliscono**, dal
+  committente.
 
 **Già decise**: la domanda di D27 (i dati restano locali e separati; il cloud, Step 12 e 13, è in sospeso);
 le cinque dello Step 19 (le raccomandate); il PDF dalla stampa del browser; la 1.0.0 locale per Windows non
