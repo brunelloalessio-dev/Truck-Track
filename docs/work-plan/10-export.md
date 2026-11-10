@@ -1,6 +1,6 @@
 # Step 10 — Esportazione e condivisione
 
-> Stato: **[~] In corso — 5/15 fatti, 8 a metà** · Taglia: **M** · Dipende da: Step 06, Step 08
+> Stato: **[~] In corso — 5/15 fatti, 9 a metà** · Taglia: **M** · Dipende da: Step 06, Step 08
 >
 > **Posizione nella sequenza ([D14](00-decisioni-tecniche.md)):** blocco 10.
 
@@ -19,7 +19,7 @@ viaggio cartaceo, o dentro un altro sistema.
 
 ### Formati tabellari
 
-- [x] CSV delle tappe: sequenza, indirizzo, coordinate, orario previsto, carico, note — menu «Esporta» del pianificatore
+- [x] CSV delle tappe: sequenza, indirizzo, coordinate, orario previsto, carico (senza note: D49) — menu «Esporta» del pianificatore
 - [x] CSV del rendiconto costi — per viaggio dal menu del pianificatore, per mese dal menu dei report
 - [~] Esportazione completa in JSON di un viaggio, reimportabile — l'esportazione c'è nel menu; **manca l'importazione** (il lettore `parseTripExport` esiste, la schermata e la scrittura in `src/db/` no). Si chiude con l'importazione
 
@@ -39,7 +39,7 @@ viaggio cartaceo, o dentro un altro sistema.
 - [~] Generazione di un collegamento Google Maps con le tappe in sequenza — elenco di collegamenti nel menu, diviso se il giro è lungo; **mai aperto in Google Maps**
 - [~] Collegamento Waze per la tappa successiva — un collegamento per tappa (il modello non sa qual è la «successiva»); **mai aperto in Waze**
 - [x] Copia negli appunti dell'elenco indirizzi — `navigator.clipboard` con ripiego sulla selezione; errore via `showError`
-- [ ] Codice QR del percorso, da inquadrare con il telefono dell'autista — **si apre quando il committente sceglie la libreria QR** (nessuna dipendenza nuova senza una scelta); i collegamenti da codificare ci sono già
+- [~] Codice QR del percorso, da inquadrare con il telefono dell'autista — `uqr` 0.1.3 (3,9 kB gzip, niente `eval`), un QR a richiesta per ogni collegamento nel dialogo; **manca la prova con uno scanner reale** (libreria scelta dal committente, D49)
 
 ## Definizione di completato
 
@@ -55,6 +55,8 @@ volta sola** — tappe, rendiconto costi e serie dei grafici sono tre chiamanti 
 lo stesso vale per il PDF.
 
 ## Note
+
+**Privacy dei file (D49).** Le note delle tappe e il nome dell'autista compaiono nel foglio di viaggio stampato e **non** nei file: CSV delle tappe e del rendiconto, GPX, KML, KMZ, GeoJSON, JSON del viaggio. Il JSON resta di formato 1 (`drivers` vuoto, `notes` assente): i file scritti prima si leggono ancora. Restano nel JSON le note del viaggio, dei mezzi e delle sedi, che la decisione non nomina.
 
 Google Maps limita a poche tappe per collegamento: per percorsi lunghi va suddiviso in più
 collegamenti, oppure si privilegia il GPX. Da verificare il limite corrente in fase di
