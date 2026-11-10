@@ -1,7 +1,7 @@
 {
   "name": "truck-track",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.2",
   "type": "module",
   "description": "Truck Track — route planner e gestione flotte per aziende di trasporto",
   "productName": "Truck Track",
