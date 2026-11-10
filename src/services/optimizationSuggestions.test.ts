@@ -5,6 +5,7 @@ import {
   lowFillFactorVehicles,
   repeatedRoutes,
   repeatedStopsInSameWeek,
+  vehiclesWithoutMeasuredConsumption,
 } from './optimizationSuggestions'
 import {
   sampleCompanySettings,
@@ -254,5 +255,20 @@ describe('fleetConsumptionAnomalies', () => {
       sampleFuelPrice(),
     ])
     expect(result).toHaveLength(0)
+  })
+})
+
+describe('vehiclesWithoutMeasuredConsumption', () => {
+  it('nomina i mezzi senza consumo reale, e lascia fuori chi lo ha e gli elettrici', () => {
+    const senza = vehicle({ id: 'a', actualConsumptionKmPerL: undefined })
+    const con = vehicle({ id: 'b', actualConsumptionKmPerL: 9.5 })
+    const elettrico = vehicle({
+      id: 'c',
+      powertrain: 'electric',
+      actualConsumptionKmPerL: undefined,
+    })
+    expect(vehiclesWithoutMeasuredConsumption([senza, con, elettrico]).map((v) => v.id)).toEqual([
+      'a',
+    ])
   })
 })

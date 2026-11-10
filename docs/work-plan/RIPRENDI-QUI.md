@@ -290,13 +290,9 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
    griglia flotta e scheda del mezzo dal blocco 7; le altre due schermate restano senza — un confine
    di perimetro dichiarato, non una svista, ma resta da fare quando quelle schermate si riaprono.
 
-7. **Il suggeritore di consumo anomalo non distingue «nessuna anomalia» da «niente da
-   confrontare».** `fleetConsumptionAnomalies` chiama `consumptionAnomaly` sui litri che
-   `computeCost` ricava dal consumo del mezzo: su un mezzo **senza** consumo misurato lo scarto è
-   zero per costruzione, quindi non produrrà mai un suggerimento — e l'elenco vuoto si legge come
-   «va tutto bene». La scheda del mezzo il caso lo dichiara già dal blocco 9; il suggeritore no.
-   Trovato dal `critic`, blocco 9. Non è una regressione: era così anche prima, ma prima lo era per
-   **tutti** i mezzi e nessuno poteva accorgersene.
+7. **Chiuso il 10 novembre.** Il pannello dei suggerimenti nomina i mezzi senza consumo reale («non verificabile per
+   …: manca il consumo reale»), sempre visibile, anche quando l'elenco è vuoto: per quei mezzi lo scarto è zero
+   per costruzione e il silenzio non vuol dire «va tutto bene». `vehiclesWithoutMeasuredConsumption`, con i suoi test.
 
 8. **Chiuso dalla pista D, blocco 10.** I siti spenti erano **dieci**, non nove, e nessuno si spegneva per
    mancanza di mezzi; ora ognuno ha la sua riga di spiegazione, con le parole del cruscotto
@@ -311,7 +307,11 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
     ([D44](00-decisioni-tecniche.md)).
 12. **Il caso del foglio del vettore è provato con ingressi ricostruiti**, non con quelli veri (km, ore, consumo, listino):
     il documento dello step non li riporta. Va rifatto con i dati del committente ([D48](00-decisioni-tecniche.md)).
-13. **`buildExportBase` ripete la composizione di `useTripPlanner`** ([D47](00-decisioni-tecniche.md)): se una cambia,
+13. **Il link «CARTO» dell'attribuzione della mappa misura 35×44 px e raggiunge 2 punti su 4**, su `/reports` a 375 px
+    (misurato il 10 novembre). È il pattern di D19 e del blocco 7 (i collegamenti di MapLibre portati a 44 px in
+    `src/index.css`, dentro `@variant touch`): su questa schermata un vicino lo restringe. Non dipende dal lavoro del
+    giorno; non verificato se compare anche sulle altre mappe.
+14. **`buildExportBase` ripete la composizione di `useTripPlanner`** ([D47](00-decisioni-tecniche.md)): se una cambia,
     cambia anche l'altra. La strada è una `buildParts` condivisa, in file della pista del pianificatore.
 
 _I debiti «`src/app/data.ts` interroga Dexie direttamente» e «un errore che non passa da `showError`

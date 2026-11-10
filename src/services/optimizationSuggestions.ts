@@ -306,3 +306,20 @@ export function fleetConsumptionAnomalies(
     .sort((a, b) => Math.abs(b.anomaly.deltaPercent ?? 0) - Math.abs(a.anomaly.deltaPercent ?? 0))
     .slice(0, MAX_SUGGESTIONS_PER_CATEGORY)
 }
+
+/**
+ * **I mezzi per cui `fleetConsumptionAnomalies` non può dire niente.**
+ *
+ * Il confronto è fra il consumo **dichiarato** e quello **ricavato dai viaggi**, ma i litri dei viaggi li
+ * calcola `computeCost` partendo dal consumo del mezzo: su un mezzo **senza consumo reale** il consumo
+ * usato è lo stesso dichiarato, e lo scarto è zero per costruzione. L'elenco dei mezzi fuori soglia
+ * resta vuoto, e un elenco vuoto si legge «va tutto bene» — mentre per questi mezzi vuol dire «niente
+ * da confrontare». Questa funzione li nomina, perché il pannello lo dica. Gli elettrici restano fuori
+ * come nel confronto: non hanno un consumo in km/l.
+ */
+export function vehiclesWithoutMeasuredConsumption(vehicles: Vehicle[]): Vehicle[] {
+  return vehicles.filter(
+    (vehicle) =>
+      vehicle.powertrain !== 'electric' && typeof vehicle.actualConsumptionKmPerL !== 'number',
+  )
+}

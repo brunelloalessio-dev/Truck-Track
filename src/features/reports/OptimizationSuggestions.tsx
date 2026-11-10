@@ -9,6 +9,7 @@ import {
 } from '@/app/data'
 import {
   fleetConsumptionAnomalies,
+  vehiclesWithoutMeasuredConsumption,
   lowFillFactorVehicles,
   repeatedRoutes,
   repeatedStopsInSameWeek,
@@ -18,6 +19,7 @@ import { RepeatedStopsSuggestionList } from './RepeatedStopsSuggestionList'
 import { LowFillVehiclesSuggestionList } from './LowFillVehiclesSuggestionList'
 import { RepeatedRoutesSuggestionList } from './RepeatedRoutesSuggestionList'
 import { ConsumptionAnomalySuggestionList } from './ConsumptionAnomalySuggestionList'
+import { ConsumptionUncheckedNote } from './ConsumptionUncheckedNote'
 import type { ReportData } from './useReportData'
 
 export interface OptimizationSuggestionsProps {
@@ -76,6 +78,8 @@ export function OptimizationSuggestions({ data }: OptimizationSuggestionsProps) 
     [vehicles, routes, trips, stops, rates, fuelPrices],
   )
 
+  const unchecked = useMemo(() => vehiclesWithoutMeasuredConsumption(vehicles), [vehicles])
+
   const hasAnySuggestion =
     repeatedStops.length > 0 ||
     lowFillVehicles.length > 0 ||
@@ -110,6 +114,7 @@ export function OptimizationSuggestions({ data }: OptimizationSuggestionsProps) 
             description="Con più viaggi registrati potrebbero emergere tappe ripetute, mezzi sottoutilizzati, percorsi da accorpare o consumi fuori soglia."
           />
         )}
+        <ConsumptionUncheckedNote vehicles={unchecked} />
       </CardBody>
     </Card>
   )
