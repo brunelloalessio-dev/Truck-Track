@@ -54,7 +54,6 @@ function stopProperties(stop: Stop): Feature['properties'] {
     // chi guarda, e in un file per chi elabora è una stringa da rileggere.
     timeWindowFromMinutes: stop.timeWindow?.fromMinutes ?? null,
     timeWindowToMinutes: stop.timeWindow?.toMinutes ?? null,
-    notes: stop.notes ?? null,
   }
 }
 

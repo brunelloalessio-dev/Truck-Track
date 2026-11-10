@@ -16,8 +16,9 @@ import type { TripExportInput } from './types'
  * vuota è «non lo so», e si distingue da una mezzanotte. Compaiono solo con un orario di partenza
  * e un percorso ancora valido — vedi `partSchedule`, che conta anche le soste.
  *
- * **Nessun nome di autista**: il CSV delle tappe gira fra magazzino e clienti, e il nome di una
- * persona non gli serve. Sta nel JSON del viaggio e nel foglio di viaggio, dove è dichiarato.
+ * **Né nome dell'autista né note delle tappe**: il CSV gira fra magazzino e clienti, e il nome di
+ * una persona o una nota scritta per l'autista non gli servono. Stanno solo nel foglio di viaggio
+ * stampato — D49.
  */
 
 const HEADER = [
@@ -37,7 +38,6 @@ const HEADER = [
   'Carico (kg)',
   'Volume (m³)',
   'Bancali',
-  'Note',
 ] as const
 
 /** Come si legge la «mezzo» di una tappa che nessun giro porta. */
@@ -65,7 +65,6 @@ export function buildTripStopsCsv(input: TripExportInput): string {
       csvQuantity(view.stop.demandKg, 1),
       csvQuantity(view.stop.demandM3, 2),
       view.stop.demandPallets === undefined ? null : csvNum(view.stop.demandPallets),
-      view.stop.notes,
     ]),
   )
 
@@ -87,7 +86,6 @@ export function buildTripStopsCsv(input: TripExportInput): string {
       csvQuantity(stop.demandKg, 1),
       csvQuantity(stop.demandM3, 2),
       stop.demandPallets === undefined ? null : csvNum(stop.demandPallets),
-      stop.notes,
     ])
   }
 

@@ -25,7 +25,6 @@ describe('buildTripStopsCsv', () => {
       'Carico (kg)',
       'Volume (m³)',
       'Bancali',
-      'Note',
     ])
     // 2 + 2 tappe dei mezzi, più 2 senza giro (una mai assegnata, una rimasta su un mezzo uscito).
     expect(rows).toHaveLength(6)
@@ -49,8 +48,6 @@ describe('buildTripStopsCsv', () => {
       'Carico (kg)': '620',
       'Volume (m³)': '4,2',
       Bancali: '3',
-      // La nota comincia per «=»: neutralizzata, e l'apostrofo si vede.
-      Note: "'=SOMMA(A1:A9)",
     })
   })
 
@@ -66,15 +63,17 @@ describe('buildTripStopsCsv', () => {
   })
 
   it('un testo con «;», virgolette e a capo si rilegge identico, e la finestra di fine giornata dice 24:00', () => {
-    expect(rows[1].Note).toBe('Consegna "urgente"; chiedere di Luca\nsecondo piano')
+    expect(rows[1].Tappa).toBe('Caffè Perché')
     expect(rows[1]['Finestra oraria']).toBe('14:00 – 24:00')
     expect(rows[1]['Arrivo previsto']).toBe('09:10')
     expect(rows[1]['Partenza prevista']).toBe('09:20')
   })
 
-  it('le note che aprirebbero una formula sono tutte neutralizzate, anche «+» e «-»', () => {
-    expect(rows[2].Note).toBe("'+39 0444 123456 citofono")
-    expect(rows[3].Note).toBe("'- porta sul retro")
+  it('le note delle tappe non sono nel file: né la colonna né il testo (D49)', () => {
+    expect(Object.keys(rows[0])).not.toContain('Note')
+    for (const text of ['SOMMA', 'Luca', 'citofono', 'porta sul retro']) {
+      expect(csv).not.toContain(text)
+    }
   })
 
   it('una tappa senza bancali ha la cella vuota, non zero', () => {
@@ -129,7 +128,7 @@ describe('buildTripStopsCsv', () => {
     expect(late[1]['Arrivo previsto']).toBe('00:10 (+1 g)')
   })
 
-  it("non contiene il nome dell'autista: non serve al CSV delle tappe", () => {
+  it("non contiene il nome dell'autista: non serve al CSV delle tappe (D49)", () => {
     expect(csv).not.toContain('Marco Bianchi')
   })
 })
