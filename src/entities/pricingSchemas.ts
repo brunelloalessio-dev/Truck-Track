@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { fuelTypeSchema, idSchema, isoDateSchema } from './schemas'
-import type { CompanySettings, FuelPrice } from './pricing'
+import {
+  MAX_MAX_DAY_HOURS,
+  MIN_MAX_DAY_HOURS,
+  type CompanySettings,
+  type FuelPrice,
+} from './pricing'
 
 /**
  * Validazione delle due entità nate da [D33](../../docs/work-plan/00-decisioni-tecniche.md).
@@ -35,4 +40,5 @@ export const companySettingsSchema = z.object({
   avoidTolls: z.boolean(),
   tollPerKm: nonNegativeNumber,
   defaultDriverCostPerHour: nonNegativeNumber,
+  maxDayHours: z.number().min(MIN_MAX_DAY_HOURS).max(MAX_MAX_DAY_HOURS).optional(),
 }) satisfies z.ZodType<CompanySettings>

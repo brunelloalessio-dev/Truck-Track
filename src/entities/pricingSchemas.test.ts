@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { companySettingsSchema, fuelPriceSchema } from './pricingSchemas'
+import { DEFAULT_MAX_DAY_HOURS, maxDayHoursOf } from './pricing'
 import { sampleCompanySettings, sampleFuelPrice } from './schemas.fixtures'
 
 /**
@@ -69,5 +70,29 @@ describe('companySettingsSchema', () => {
     expect(
       companySettingsSchema.safeParse({ ...sampleCompanySettings(), avoidTolls: 'sì' }).success,
     ).toBe(false)
+  })
+
+  describe('limite ore della giornata (opzionale, criterio di D39)', () => {
+    it('una riga senza il campo è valida: il predefinito non si scrive mai sulle righe vecchie', () => {
+      const row = sampleCompanySettings()
+      expect(row).not.toHaveProperty('maxDayHours')
+      expect(companySettingsSchema.safeParse(row).success).toBe(true)
+      expect(maxDayHoursOf(row)).toBe(DEFAULT_MAX_DAY_HOURS)
+      expect(DEFAULT_MAX_DAY_HOURS).toBe(10)
+    })
+
+    it('accetta un valore nella scala e lo conserva', () => {
+      const parsed = companySettingsSchema.safeParse({ ...sampleCompanySettings(), maxDayHours: 9 })
+      expect(parsed.success && parsed.data.maxDayHours).toBe(9)
+      expect(maxDayHoursOf({ maxDayHours: 9 })).toBe(9)
+    })
+
+    it('respinge zero e più di ventiquattro ore', () => {
+      for (const maxDayHours of [0, 0.5, 25]) {
+        expect(
+          companySettingsSchema.safeParse({ ...sampleCompanySettings(), maxDayHours }).success,
+        ).toBe(false)
+      }
+    })
   })
 })
