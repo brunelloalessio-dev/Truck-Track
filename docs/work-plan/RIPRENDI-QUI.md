@@ -303,10 +303,10 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
    ([D45](00-decisioni-tecniche.md)). Restano due copie di quelle parole, tenute allineate da un test.
 9. **Chiuso da B2, blocco 10 bis.** L'invariante «una sola sede predefinita» sta dentro `depotRepo`, in una transazione
    ([D48](00-decisioni-tecniche.md)); i due scrittori a mano sono spariti.
-10. **I testi «browser» nel desktop: a metà.** Il lessico si decide da dove gira il programma
-    ([D45](00-decisioni-tecniche.md)) e sei punti sono fatti. Restano **8 messaggi**: 5 in
-    `src/lib/errorMessage.ts`, 1 in `imageResize.ts`, 2 in `AppRoot.tsx` («un'altra scheda»). **Il committente ha
-    confermato** («questo computer») il 10 novembre: restano da portare nel lessico gli 8 messaggi.
+10. **I testi «browser» nel desktop: chiuso nel codice, da leggere nel programma.** Il lessico si decide da dove gira
+    il programma ([D45](00-decisioni-tecniche.md)); il committente ha confermato «questo computer» il 10 novembre, e
+    i messaggi d'errore (7), di `imageResize` (1) e d'avvio (3) sono passati dallo stesso lessico. Nel browser le 13 frasi
+    sono identiche (verificato). **Non letto dentro il programma desktop vero, e non sono nell'installatore 0.0.4**, costruito prima: entrano dalla prossima.
 11. **Windows: chiuso.** Percorsi dei guardrail, `.gitattributes` e rilettura del checkout sono fatti
     ([D44](00-decisioni-tecniche.md)).
 12. **Il caso del foglio del vettore è provato con ingressi ricostruiti**, non con quelli veri (km, ore, consumo, listino):
