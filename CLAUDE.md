@@ -230,7 +230,7 @@ al giorno, un'animazione decorativa è rumore che si paga tutti i giorni.
 - **Un margine sinistro negativo con una `YAxis` a larghezza fissa taglia in silenzio la cifra più
   significativa.** Si verifica con l'etichetta **più lunga** che quel grafico può produrre — [D35].
 
-### Le due eccezioni dichiarate
+### Le tre eccezioni dichiarate
 
 Sono di leggibilità, non di gusto, e non se ne aggiungono senza registrarle nell'ADR.
 
@@ -239,6 +239,7 @@ Sono di leggibilità, non di gusto, e non se ne aggiungono senza registrarle nel
   Deposito e tappa si distinguono per **forma**, non per colore.
 - **Le serie dei grafici** usano la rampa `--chart-1..5`, che si inverte nel tema scuro. Quattro serie
   sono il massimo. La legenda tiene il campione **attaccato** al proprio nome.
+- **Il codice QR** è nero su bianco in ogni tema: uno scanner non legge un QR a colori invertiti — [D49].
 
 ## Servizi esterni a quota limitata
 

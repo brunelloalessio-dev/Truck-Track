@@ -46,7 +46,16 @@ controlli su `main` dopo ogni merge. Le scelte sono in [D47](00-decisioni-tecnic
 - **Costo**: due piste con il loro `critic` hanno portato la finestra da 5 ore da circa il 19% al 57–59% in
   circa mezz'ora; A2 ha usato circa 323.000 token e B2 circa 410.000, con 187 e 246 chiamate di strumento.
 
-**Dopo i due merge**: `npm run verify` verde su `main`, 984 test su 92 file, H1–H6 a 0.
+- **A3 — privacy dei file e QR** (terza pista, [D49](00-decisioni-tecniche.md)): note delle tappe e autista fuori da
+  sette formati di file, dentro il foglio stampato; codice QR con `uqr` misurato sul pacchetto. Il `critic` ha
+  approvato senza rilievi bloccanti. **La pista è costata circa 188.000 token** — meno della metà di una delle due
+  precedenti — con il compito stretto e i file elencati.
+- **Il worktree dell'ultima pista era un checkout vecchio**: partiva da `2572772`, senza `src/features/export`, e ha
+  dovuto fare un fast-forward a `main`. **Chi lancia una pista dopo un merge deve dirle da quale commit partire.**
+- **Una dipendenza nuova entra in `main` col merge, ma non in `node_modules`**: serve un `npm install` sul
+  checkout principale prima di ogni controllo.
+
+**Dopo i merge**: `npm run verify` verde su `main`, 1.003 test su 95 file, H1–H6 a 0; l'installatore è la 0.0.4 alpha.
 
 ---
 

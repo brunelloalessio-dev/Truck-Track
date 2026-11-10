@@ -64,6 +64,7 @@ e `—` significa che è anteriore ai blocchi o che è una domanda del committen
 | [D46](#d46--cloud-in-sospeso-i-dati-restano-locali-e-prima-della-100-si-chiude-tutto-il-resto)                      | Cloud in sospeso: i dati restano locali, e prima della 1.0.0 si chiude tutto il resto                     | —      |
 | [D47](#d47--la-stampa-e-il-menu-esporta-il-pdf-è-una-stampa-e-le-voci-si-spengono-con-il-motivo)                    | La stampa e il menu Esporta: il PDF è una stampa, e le voci si spengono con il motivo                     | 10     |
 | [D48](#d48--step-19-la-schermata-un-dialogo-e-non-una-pagina-e-un-confronto-sullimponibile)                         | Step 19, la schermata: un dialogo e non una pagina, e un confronto sull'imponibile                        | 10 bis |
+| [D49](#d49--privacy-dei-file-esportati-e-codice-qr-ciò-che-esce-dal-programma-non-porta-note-né-autista)            | Privacy dei file esportati e codice QR: ciò che esce dal programma non porta note né autista              | 10     |
 
 ---
 
@@ -3495,6 +3496,44 @@ sua condizione. Il costo mostrato quando il pedaggio è inserito dice «inserito
 
 ---
 
+## D49 — Privacy dei file esportati e codice QR: ciò che esce dal programma non porta note né autista
+
+Blocco 10, seconda ondata, pista A3 ([Step 10](10-export.md)). Una dipendenza nuova, `uqr`.
+
+### La decisione del committente (10 novembre 2026)
+
+**Le note delle tappe e il nome dell'autista compaiono nel foglio di viaggio stampato, non nei file che escono
+dal programma**: CSV delle tappe e del rendiconto, GPX, KML, KMZ, GeoJSON e JSON del viaggio. Il motivo: sono
+testo scritto per l'autista e dati di una persona, e un file gira fuori dal programma, dove nessuno lo controlla.
+
+- **Il JSON del viaggio resta in formato 1**, senza rialzo di versione: `notes` è assente, `drivers` è vuoto. Lo
+  schema non cambia, quindi **un file v1 scritto prima, con autisti e note, si rilegge ancora**: un test lo prova.
+- **Restano nel JSON** `Trip.notes`, le note dei mezzi e quelle delle sedi: la decisione nomina solo le note
+  delle tappe e l'autista (`Vehicle.driverId` è un id opaco). Il `critic` lo segnala; **decide il committente**.
+- Un test per ciascuno dei sette formati dimostra l'assenza, e uno dimostra la **presenza** nel foglio stampato.
+
+### Il codice QR
+
+`uqr` 0.1.3 (MIT, **zero dipendenze**, tipi inclusi, rilascio del 3 aprile 2026). **Misurato sul pacchetto**:
+10,2 kB minificato, **3,9 kB gzip**, nessun `eval` né `new Function` (la CSP non ha `unsafe-eval`), nessuna API di
+rete o del DOM, funziona senza DOM (test in Node). Un URL da 2000 caratteri con correzione d'errore media **entra**
+(matrice fino a 177 moduli); oltre la capienza della versione 40 (3000 caratteri) lancia un errore, che il pulsante
+passa a `showError`. Un QR **a richiesta per ogni collegamento** (Google Maps per pezzo, Waze per tappa), in SVG
+`currentColor`, senza nessuna chiamata di rete. `qr.ts` è puro, `QrCode.tsx` disegna.
+
+### La terza eccezione grafica, di leggibilità
+
+**Il QR è nero su bianco in ogni tema**: uno scanner non legge un QR a colori invertiti. Registrata in `CLAUDE.md`
+accanto alla traccia sulla mappa e alle serie dei grafici, come quella regola pretende.
+
+### Limiti
+
+**Non provato con uno scanner reale**, né il QR in tema chiaro (provato solo lo scuro). Il contrasto del pulsante
+premuto (`bg-surface-2` su `Button`) va controllato a occhio. **Misurato**: il dialogo dei collegamenti con il QR
+aperto alle cinque larghezze, 0 sbordo, 0 bersagli sotto misura; il QR è 224×224 px.
+
+---
+
 ## Changelog delle decisioni
 
 | Data       | Decisione     | Modifica                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -3626,3 +3665,5 @@ sua condizione. Il costo mostrato quando il pedaggio è inserito dice «inserito
 | 2026-11-10 | D48           | Confronto con il vettore: **dialogo dalla tappa**, modulo puro sull'**imponibile**, pedaggio inserito fuori da `computeCost` (`tollSource`), portata condivisa (`exceedsCapacity`), `maxDayHours` opzionale: **nessuna migrazione**. **Step 19 a 16/21.** Debito 9 chiuso, `types.ts` spezzato con facciata                                                                                                      |
 | 2026-11-10 | D48           | **Ingressi del caso del foglio ricostruiti all'indietro** (il documento non li riporta): 224,08 / 266,65 / 403,83 € tornano, ma vanno rifatti con i dati veri. I report ora arrotondano come la fattura al limite del centesimo                                                                                                                                                                                  |
 | 2026-11-10 | D45, D41      | **Il committente ha confermato** «questo computer» nel primo avvio del desktop. Restano da portare nel lessico gli 8 messaggi del debito 10                                                                                                                                                                                                                                                                      |
+| 2026-11-10 | D49           | **Note delle tappe e autista fuori da tutti i file esportati**, dentro il foglio stampato. JSON del viaggio ancora in formato 1: i file già scritti si rileggono. Restano nel JSON `Trip.notes` e le note di mezzi e sedi: **decide il committente**                                                                                                                                                             |
+| 2026-11-10 | D49           | **Codice QR con `uqr` 0.1.3**: 3,9 kB gzip, zero dipendenze, niente `eval`, provato in Node. **Terza eccezione grafica** (nero su bianco in ogni tema), registrata in `CLAUDE.md`. Scanner reale **non provato**. Step 10 a 5/15 e 9 a metà                                                                                                                                                                      |

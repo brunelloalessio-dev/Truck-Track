@@ -9,9 +9,9 @@ del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi del
 [00-decisioni-tecniche.md](00-decisioni-tecniche.md).
 
 **Ultimo aggiornamento:** 10 novembre 2026 · **seconda ondata dei blocchi 10 e 10 bis in `main`**: export con
-interfaccia ([D47](00-decisioni-tecniche.md)) e schermata del vettore ([D48](00-decisioni-tecniche.md)) · prima, la
+interfaccia ([D47](00-decisioni-tecniche.md)), schermata del vettore ([D48](00-decisioni-tecniche.md)), privacy dei file e QR ([D49](00-decisioni-tecniche.md)) · prima, la
 prima ondata ([D42–D46](00-decisioni-tecniche.md)) · **il cloud è in sospeso e la 1.0.0 è locale**
-([D46](00-decisioni-tecniche.md)) · installatore **0.0.3 alpha costruito** (`release/Truck Track Setup 0.0.3 alpha.exe`, non firmato), **da provare dal committente**
+([D46](00-decisioni-tecniche.md)) · installatore **0.0.4 alpha costruito** (`release/Truck Track Setup 0.0.4 alpha.exe`, non firmato), **da provare dal committente**
 
 ---
 
@@ -80,7 +80,7 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
   `src/services/cache.ts` e costa **quota** ([R02](rischi-e-note.md)): l'anteprima deve dirlo prima di partire.
 - **Importazione del backup con anteprima e conferma**, tipi/Zod/enum, error boundary (Step 02, 01).
 - **Residui dello Step 10**: l'**importazione del JSON del viaggio** (`parseTripExport` esiste, nessuna interfaccia lo
-  chiama), il QR (libreria da scegliere), il PDF con mappa statica, e la **prova di ogni file in un programma reale**.
+  chiama), il PDF con mappa statica, e la **prova di ogni file in un programma reale** — QR compreso, con uno scanner vero.
 
 ## Cose da sapere prima di toccare il codice
 
@@ -320,13 +320,10 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
 
 ## Decisioni che aspettano ancora il committente
 
-- **La libreria del codice QR**: candidata `uqr` (MIT, zero dipendenze, tipi inclusi, rilascio aprile 2026),
-  alternativa `qrcode-generator` 2.0.4; `qrcode` scartata (quattro dipendenze, senza tipi). **Peso gzip, assenza di
-  `eval` (la CSP non ha `unsafe-eval`) e funzionamento in jsdom non sono verificati**: vanno misurati sul pacchetto
-  prima di aggiungerlo.
-- **Note delle tappe e nome dell'autista nei file esportati e nel foglio di viaggio**: includerli o no.
-- **Dubbi di B2**: oltre il limite di ore della giornata il mezzo proprio resta candidato a «Conviene» con il solo
-  avviso; con l'autista a zero le due righe del mezzo proprio coincidono.
+- **Che cosa resta nel JSON del viaggio**: `Trip.notes`, le note dei mezzi e delle sedi ci sono ancora; la decisione di
+  [D49](00-decisioni-tecniche.md) nomina solo le note delle tappe e l'autista. Togliere anche quelli o no?
+- **Prova nel programma 0.0.4**: stampa vera, backup salvato e reimportato, file aperti in applicazioni reali, QR con
+  uno scanner, dialogo del confronto con dati veri.
 - **Step 08, la forma del consuntivo**: quali voci si sovrascrivono e dove si registra il confronto
   preventivo/consuntivo (serve al blocco 4 dell'ordine, [D46](00-decisioni-tecniche.md)).
 - **Il tetto di tappe di un collegamento Google Maps**, non verificato online ([D42](00-decisioni-tecniche.md)).
@@ -378,9 +375,9 @@ ambigui da correggere, doppioni). Residuo dello Step 10: importazione del JSON d
 ## Prima di cominciare
 
 1. **Controlla il limite d'uso** (`get_usage`) e dillo al committente: due piste con il loro `critic` hanno portato
-   la finestra da 5 ore da circa il 19% al 57–59% in mezz'ora. Soglia 85% per parlarne, 95% per fermare tutto;
+   la finestra da 5 ore da circa il 19% al 57–59% in mezz'ora; una pista stretta (A3) è costata molto meno. Soglia 85% per parlarne, 95% per fermare tutto;
    rileggi l'uso a ogni rapporto.
-2. **Una domanda sola, subito**: il **file di esempio dei clienti** (anche con dati finti), la libreria del **QR**, e
+2. **Una domanda sola, subito**: il **file di esempio dei clienti** (anche con dati finti) — **ancora da portare** — e
    le decisioni che aspettano il committente (vedi sopra). Le piste che non dipendono da una risposta partono senza.
 3. **L'installatore non si costruisce se il committente non lo chiede.** La 1.0.0 resta per il rilascio vero.
 4. Controlla che `npm run verify` sia verde su `main` prima di far partire le piste.
@@ -408,7 +405,7 @@ C1 e C2 possono toccare lo stesso file (`PlacesPage`, `repositories.ts`): **una 
 - **`preview_start` serve il checkout principale, non il worktree**: una pista che vuole provare la propria schermata
   avvia un Vite su un'altra porta e **lo ferma a fine lavoro** (verificando la riga di comando del processo).
 - **I documenti condivisi** (README del piano, ADR, storia, questo file) li scrive solo il coordinatore a fine ondata.
-  Numeri riservati: **D49, D50**.
+  Numeri riservati: **D50, D51**. **Dì a ogni pista da quale commit partire** (`main` aggiornato), o parte da un checkout vecchio.
 - Si misura ogni schermata toccata con la skill `measure-screen`, alle cinque larghezze. **Le finestre di sistema non
   si automatizzano con i tasti.** Su un `reset --hard` o un `rm` di massa la modalità automatica si ferma: lo lancia il
   committente, o lo autorizza per iscritto.
@@ -423,7 +420,7 @@ C1 e C2 possono toccare lo stesso file (`PlacesPage`, `repositories.ts`): **una 
 
 ## Che cosa NON rifare
 
-I blocchi chiusi (1–9 bis) e **le due ondate dei blocchi 10 e 10 bis** (export, modello e schermata del vettore,
+I blocchi chiusi (1–9 bis) e **le due ondate dei blocchi 10 e 10 bis** (export con QR e privacy dei file, modello e schermata del vettore,
 rifiniture del desktop, testi e pulsanti): sono in `main` e verificati. L'origine `app://truck-track` e il nome della
 cartella dei dati «Truck Track» non si cambiano mai. Il cloud (Step 12 e 13) è in sospeso: non si apre senza il
 committente.
