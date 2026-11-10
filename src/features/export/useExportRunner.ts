@@ -50,7 +50,7 @@ export function useExportRunner(base: ExportBase | undefined) {
         if (isFileId(id)) {
           const file = buildExportedFile(id, input)
           downloadFile(file.content, file.fileName, file.mimeType)
-          toast.success(`Esportato «${file.fileName}».`)
+          toast.success(`Preparato «${file.fileName}».`)
           // Le avvertenze dicono ciò che il file **non** contiene (traccia, orari): chi lo riceve
           // non vede il pianificatore, e un GPX senza traccia sembrerebbe completo.
           const warnings = exportWarnings(input)

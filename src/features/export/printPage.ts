@@ -27,10 +27,16 @@ export const PRINT_SETTLE_MS = 800
  * `afterprint` non arrivasse mai la classe resterebbe senza effetto a video (il tema scuro, no:
  * per questo lo si rimette anche nel ramo d'errore).
  */
+let printing = false
+
 export async function printCurrentPage(): Promise<void> {
+  // Un secondo clic mentre la prima stampa si prepara non ne apre una seconda.
+  if (printing) return
+  printing = true
   const root = document.documentElement
   const wasDark = root.classList.contains(DARK_CLASS)
   const cleanup = () => {
+    printing = false
     root.classList.remove(PRINT_PAGE_CLASS)
     if (wasDark) root.classList.add(DARK_CLASS)
     window.removeEventListener('afterprint', cleanup)
@@ -41,6 +47,8 @@ export async function printCurrentPage(): Promise<void> {
   try {
     await new Promise((resolve) => setTimeout(resolve, PRINT_SETTLE_MS))
     window.print()
+    // La guardia vale per l'attesa, non per l'anteprima: se `afterprint` non arrivasse, resterebbe accesa per sempre.
+    printing = false
   } catch (error) {
     cleanup()
     showError(error, 'Non è stato possibile aprire la stampa.')

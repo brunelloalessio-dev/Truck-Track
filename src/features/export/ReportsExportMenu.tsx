@@ -32,7 +32,7 @@ export function ReportsExportMenu({ data }: ReportsExportMenuProps) {
     if (!entry) return
     try {
       downloadFile(entry.csv, entry.fileName, EXPORT_FORMATS.csv.mimeType)
-      toast.success(`Esportato «${entry.fileName}».`)
+      toast.success(`Preparato «${entry.fileName}».`)
     } catch (error) {
       showError(error, 'Non è stato possibile esportare i dati.')
     }
