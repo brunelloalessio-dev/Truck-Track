@@ -78,21 +78,58 @@ export { carrierRepo } from './carrierRepositories'
  * stesse firme: l'interfaccia utente resta invariata.
  */
 
+/**
+ * **Una sola sede predefinita per azienda**: l'invariante sta qui e non in chi scrive. Prima la
+ * mantenevano a mano `DepotFormDialog` e il passo del percorso guidato, con una pulizia non
+ * transazionale, e un terzo scrittore di `isDefault` l'avrebbe rotta in silenzio. Si chiama
+ * **dentro** una transazione su `db.depots`. Le archiviate contano: una sede archiviata conserva
+ * il proprio flag, e ripristinandola sarebbero due.
+ */
+async function clearOtherDefaults(companyId: ID, keepId: ID): Promise<void> {
+  await db.depots
+    .where('companyId')
+    .equals(companyId)
+    .filter((depot) => depot.id !== keepId && depot.isDefault)
+    .modify({ isDefault: false })
+}
+
 export const depotRepo = {
   listByCompany: (companyId: ID) => db.depots.where('companyId').equals(companyId).toArray(),
   get: (id: ID) => db.depots.get(id),
   /**
    * `archivedAt` non è nella firma, e nessun chiamante lo passa: una sede **nasce attiva**, e
    * lasciarlo decidere a chi crea vorrebbe dire ammettere che una nasca già archiviata.
+   * Se nasce predefinita, le altre dell'azienda smettono di esserlo, nella stessa transazione.
    */
   async create(data: Omit<Depot, 'id' | 'archivedAt'>): Promise<Depot> {
     const depot: Depot = { ...data, id: newId('dep'), archivedAt: null }
-    await db.depots.add(depot)
+    await db.transaction('rw', db.depots, async () => {
+      await db.depots.add(depot)
+      if (depot.isDefault) await clearOtherDefaults(depot.companyId, depot.id)
+    })
     return depot
   },
-  update: (id: ID, patch: Partial<Depot>) => db.depots.update(id, patch),
+  /** Marcarla predefinita (`isDefault: true`) toglie il flag alle altre dell'azienda, atomicamente. */
+  async update(id: ID, patch: Partial<Depot>): Promise<number> {
+    return db.transaction('rw', db.depots, async () => {
+      const updated = await db.depots.update(id, patch)
+      if (updated > 0 && patch.isDefault === true) {
+        const depot = await db.depots.get(id)
+        if (depot) await clearOtherDefaults(depot.companyId, depot.id)
+      }
+      return updated
+    })
+  },
   archive: (id: ID) => db.depots.update(id, { archivedAt: nowIso() }),
-  unarchive: (id: ID) => db.depots.update(id, { archivedAt: null }),
+  /** Ripristinare una sede predefinita la rende l'unica: le altre perdono il flag. */
+  async unarchive(id: ID): Promise<number> {
+    return db.transaction('rw', db.depots, async () => {
+      const updated = await db.depots.update(id, { archivedAt: null })
+      const depot = await db.depots.get(id)
+      if (updated > 0 && depot?.isDefault) await clearOtherDefaults(depot.companyId, depot.id)
+      return updated
+    })
+  },
   /**
    * Chi cita questa sede. Un viaggio ne porta il `depotId`, e cancellarla lo lascerebbe **senza
    * punto di partenza e non più pianificabile** — il caso peggiore dei tre di
