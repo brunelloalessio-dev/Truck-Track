@@ -55,11 +55,9 @@ export function verdictLines(comparison: CarrierComparison): string[] {
   const eligible = comparison.lines.filter((line) => line.cost !== null && !line.overCapacity)
   if (eligible.length < 2) return []
 
-  const winners = comparison.lines.filter((line) => line.cheapest)
-  const head =
-    winners.length === 1
-      ? `Conviene: ${LINE_LABELS[winners[0].key].toLowerCase()}.`
-      : 'Costano uguale.'
+  const head = comparison.winner
+    ? `Conviene: ${LINE_LABELS[comparison.winner].toLowerCase()}.`
+    : 'Costano uguale.'
 
   const lines = [head]
   if (carrier.cost !== null) {

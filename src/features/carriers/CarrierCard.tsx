@@ -24,7 +24,7 @@ export function CarrierCard({ carrier, onNewRateCard }: CarrierCardProps) {
 
   const removeCard = async (card: CarrierRateCard) => {
     const confirmed = await confirm({
-      title: `Eliminare il listino del ${dateShort(card.validFrom)}?`,
+      title: `Eliminare il listino di ${carrier.name} del ${dateShort(card.validFrom)}?`,
       description:
         'I confronti alle date coperte da questo listino useranno quello precedente, se c’è.',
       confirmLabel: 'Elimina listino',

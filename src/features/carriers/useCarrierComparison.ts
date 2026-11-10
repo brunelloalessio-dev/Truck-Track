@@ -48,7 +48,10 @@ export function useCarrierComparison(stop: Stop, trip: Trip) {
   const place = places.find((item) => item.id === stop.placeId)
 
   const [carrierChoice, setCarrierChoice] = useState<string | undefined>()
-  const carrierId = carrierChoice ?? carriers[0]?.id
+  // Un vettore archiviato da «Vettori e listino» a confronto aperto non è più una scelta.
+  const carrierId = carriers.some((item) => item.id === carrierChoice)
+    ? carrierChoice
+    : carriers[0]?.id
   const rateCards = useCarrierRateCards(carrierId)
 
   const [weightText, setWeightText] = useState(stop.demandKg > 0 ? String(stop.demandKg) : '')
@@ -78,9 +81,14 @@ export function useCarrierComparison(stop: Stop, trip: Trip) {
   const hoursValue =
     hoursText ??
     (leg ? String(Math.round((leg.durationS / 3600) * 100) / 100).replace('.', ',') : '')
-  const kmNumber = parseDecimal(kmValue)
-  const hoursNumber = parseDecimal(hoursValue)
-  const tollNumber = parseDecimal(tollText)
+  // I negativi non hanno senso: un costo negativo darebbe un «più economico» falso.
+  const nonNegative = (raw: string) => {
+    const parsed = parseDecimal(raw)
+    return parsed === null ? null : Math.max(0, parsed)
+  }
+  const kmNumber = nonNegative(kmValue)
+  const hoursNumber = nonNegative(hoursValue)
+  const tollNumber = nonNegative(tollText)
 
   /**
    * Un'origine sola per chilometri e ore: se ne ha toccato uno, è «inserito» quello. Le due cose
@@ -93,7 +101,7 @@ export function useCarrierComparison(stop: Stop, trip: Trip) {
   const comparison = compareCarrierWithOwn({
     rateCards: rateCards ?? [],
     region: regionChoice,
-    weightKg: parseDecimal(weightText) ?? 0,
+    weightKg: nonNegative(weightText) ?? 0,
     cashOnDelivery,
     date: trip.date,
     vehicle,

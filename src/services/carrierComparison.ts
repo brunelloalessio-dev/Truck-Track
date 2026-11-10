@@ -213,6 +213,12 @@ export function compareCarrierWithOwn(input: CarrierComparisonInput): CarrierCom
     workedHours,
     maxDayHours,
     overDayLimit: workedHours > maxDayHours,
-    winner: winners.length === 1 ? winners[0].key : null,
+    // Con l'autista a zero le due righe del mezzo proprio coincidono: sono un candidato solo.
+    winner:
+      winners.length === 1
+        ? winners[0].key
+        : winners.length === 2 && winners.every((line) => line.key !== 'carrier')
+          ? 'own'
+          : null,
   }
 }

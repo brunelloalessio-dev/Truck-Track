@@ -195,6 +195,20 @@ describe('quando manca qualcosa, lo dice invece di inventare', () => {
   })
 })
 
+describe('autista a zero: le due righe del mezzo proprio sono un candidato solo', () => {
+  it('vince il mezzo proprio, non una parità', () => {
+    const base = sheetInput()
+    const result = compareCarrierWithOwn({
+      ...base,
+      vehicle: { ...base.vehicle!, driverCostPerHour: 0 },
+      rates: { ...base.rates, defaultDriverCostPerHour: 0 },
+      rateCards: [{ ...sheetRateCard(), ddtFee: 500 }],
+    })
+    expect(result.lines[1].cost).toBe(result.lines[2].cost)
+    expect(result.winner).toBe('own')
+  })
+})
+
 describe('limite ore della giornata', () => {
   it('oltre il limite avvisa: pernottamento o secondo autista, costi non inclusi', () => {
     const result = compareCarrierWithOwn(sheetInput({ durationS: 11 * 3600 }))
