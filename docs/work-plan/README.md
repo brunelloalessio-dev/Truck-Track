@@ -133,7 +133,7 @@ dei due**.
 
 ### FASE F — Distribuzione
 
-- [~] **Step 11 — [Packaging Electron](11-electron.md)** · L · _8/24, 5 a metà_ · _blocco 11, **aperto in anticipo, solo Windows** ([D41](00-decisioni-tecniche.md)): il programma tiene i dati e ci sono le **alpha dell'installatore**, l'ultima la 0.0.4, non firmate. L'installatore si costruisce solo su richiesta; la prossima versione è la 1.0.0. I guardrail su `electron/` sono chiusi; menu contestuale e indurimento della finestra sono scritti ma da provare nel programma_
+- [~] **Step 11 — [Packaging Electron](11-electron.md)** · L · _8/24, 5 a metà_ · _blocco 11, **aperto in anticipo, solo Windows** ([D41](00-decisioni-tecniche.md)): il programma tiene i dati e ci sono le **alpha dell'installatore**, l'ultima la 0.0.5, non firmate. L'installatore si costruisce solo su richiesta; la prossima versione è la 1.0.0. I guardrail su `electron/` sono chiusi; menu contestuale e indurimento della finestra sono scritti ma da provare nel programma_
 - [ ] **Step 12 — [Cloud, multiutente e login](12-cloud-login.md)** · XL · _0/20_ · _blocco 12_
 
 ### Trasversali
@@ -152,7 +152,7 @@ dei due**.
 
 **La tenuta dei dati locale** — con l'**importazione dei clienti in rubrica** da CSV o righe incollate da Excel, richiesta dal committente il 10 novembre —, poi, nell'ordine approvato da [D46](00-decisioni-tecniche.md): consuntivo, mappa, itinerario, ottimizzazione, chiusura del desktop Windows e **1.0.0**. La seconda ondata dei blocchi 10 e 10 bis (A2 export con interfaccia, B2 schermata del vettore, debito 9) è in `main`. Il **cloud** (Step 12 e 13) è **in sospeso**: i dati restano locali e si spostano col backup.
 
-Le due ondate sono in `main`: la prima con [D42–D45](00-decisioni-tecniche.md), la seconda con [D47–D48](00-decisioni-tecniche.md). Il prompt pronto da incollare è in fondo a [RIPRENDI-QUI.md](RIPRENDI-QUI.md). **L'installatore si costruisce solo quando il committente lo chiede; la 0.0.4 alpha è stata costruita il 10 novembre su richiesta, la 1.0.0 resta per il rilascio vero.**
+Le due ondate sono in `main`: la prima con [D42–D45](00-decisioni-tecniche.md), la seconda con [D47–D48](00-decisioni-tecniche.md). Il prompt pronto da incollare è in fondo a [RIPRENDI-QUI.md](RIPRENDI-QUI.md). **L'installatore si costruisce solo quando il committente lo chiede; la 0.0.5 alpha è stata costruita il 10 novembre su richiesta, la 1.0.0 resta per il rilascio vero.**
 
 ---
 

@@ -11,7 +11,7 @@ del [README](README.md), che è l'unico posto in cui si aggiornano; i motivi del
 **Ultimo aggiornamento:** 10 novembre 2026 · **seconda ondata dei blocchi 10 e 10 bis in `main`**: export con
 interfaccia ([D47](00-decisioni-tecniche.md)), schermata del vettore ([D48](00-decisioni-tecniche.md)), privacy dei file e QR ([D49](00-decisioni-tecniche.md)) · prima, la
 prima ondata ([D42–D46](00-decisioni-tecniche.md)) · **il cloud è in sospeso e la 1.0.0 è locale**
-([D46](00-decisioni-tecniche.md)) · installatore **0.0.4 alpha costruito** (`release/Truck Track Setup 0.0.4 alpha.exe`, non firmato), **da provare dal committente**
+([D46](00-decisioni-tecniche.md)) · installatore **0.0.5 alpha costruito** (`release/Truck Track Setup 0.0.5 alpha.exe`, non firmato), **da provare dal committente**
 
 ---
 
@@ -52,7 +52,7 @@ esattamente il modo in cui quattro numeri su sei erano già divergenti il 19 ago
 **Il blocco 11 è stato aperto prima del 10, solo per Windows**, su richiesta del committente
 ([D41](00-decisioni-tecniche.md), [Step 11](11-electron.md), 7/24 caselle). **Il programma desktop
 funziona e tiene i dati** in `%APPDATA%\Truck Track` (`npm run electron:start`; `npm run electron:dev`
-per sviluppare), ed esistono le **alpha dell'installatore** (la 0.0.4 è l'ultima, non firmata; le prime provate dal committente). **Il
+per sviluppare), ed esistono le **alpha dell'installatore** (la 0.0.5 è l'ultima, non firmata; le prime provate dal committente). **Il
 blocco non è chiuso**: restano macOS, firma, aggiornamento automatico e tre rifiniture del guscio, tutte
 caselle dello Step 11 con la loro condizione.
 
@@ -302,7 +302,7 @@ itinerario, ottimizzazione, chiusura e **1.0.0**. Il prompt pronto da incollare 
 10. **I testi «browser» nel desktop: chiuso nel codice, da leggere nel programma.** Il lessico si decide da dove gira
     il programma ([D45](00-decisioni-tecniche.md)); il committente ha confermato «questo computer» il 10 novembre, e
     i messaggi d'errore (7), di `imageResize` (1) e d'avvio (3) sono passati dallo stesso lessico. Nel browser le 13 frasi
-    sono identiche (verificato). **Non letto dentro il programma desktop vero, e non sono nell'installatore 0.0.4**, costruito prima: entrano dalla prossima.
+    sono identiche (verificato). **Non letto dentro il programma desktop vero, e sono nell'installatore 0.0.5**, la prima a contenerli.
 11. **Windows: chiuso.** Percorsi dei guardrail, `.gitattributes` e rilettura del checkout sono fatti
     ([D44](00-decisioni-tecniche.md)).
 12. **Il caso del foglio del vettore è provato con ingressi ricostruiti**, non con quelli veri (km, ore, consumo, listino):
@@ -326,7 +326,7 @@ in `CompanyCard.tsx`» sono chiusi e non compaiono più: il primo era l'ultima e
 
 - **Che cosa resta nel JSON del viaggio**: `Trip.notes`, le note dei mezzi e delle sedi ci sono ancora; la decisione di
   [D49](00-decisioni-tecniche.md) nomina solo le note delle tappe e l'autista. Togliere anche quelli o no?
-- **Prova nel programma 0.0.4**: stampa vera, backup salvato e reimportato, file aperti in applicazioni reali, QR con
+- **Prova nel programma 0.0.5**: la ricerca con preferenza di zona (D50), stampa vera, backup salvato e reimportato, file aperti in applicazioni reali, QR con
   uno scanner, dialogo del confronto con dati veri.
 - **Step 08, la forma del consuntivo**: quali voci si sovrascrivono e dove si registra il confronto
   preventivo/consuntivo (serve al blocco 4 dell'ordine, [D46](00-decisioni-tecniche.md)).
